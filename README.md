@@ -7,8 +7,8 @@ notification channel next to e-mail, browser push and Telegram.
 
 This is the skeleton of the module: settings, the database tables, the Twilio
 provider (send, status callbacks, signature check, connection test) and the text
-rules (phone numbers, SMS length, working hours). The send API, workers, admin
-pages and the notification channel are added on top of it.
+rules (phone numbers, SMS length, working hours), the send API with its workers and
+the admin pages. The notification channel is added on top of it.
 
 ## Install
 
@@ -41,6 +41,21 @@ Stored under module `sms` (keys `sms_*`, read through `PhoenixKitSms.Config`):
 
 The Auth Token lives in the integration (encrypted by PhoenixKit), never in a
 module setting.
+
+## Admin pages
+
+Both are behind the `sms` permission (core mounts them from the tabs' `live_view`):
+
+- **SMS** in the sidebar (`/admin/sms`): the log with filters (status, source,
+  period, number, the recipient's e-mail), the details of a message with the
+  provider's status reports, and live status changes. A table on a wide screen,
+  cards on a narrow one.
+- **Settings → SMS** (`/admin/settings/sms`): the connection (only providers that
+  can send SMS), the mode and the allowed numbers, working hours, daily limits,
+  how long the log is kept, the address the provider reports delivery to, and a
+  test send. Switching to `live` asks for a second, explicit click. Banners say
+  what is wrong around the module: not in `live` mode, no working connection, the
+  host's Oban does not run the `sms` queue, no time zone for the working hours.
 
 ## Test mode
 

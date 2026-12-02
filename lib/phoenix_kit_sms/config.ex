@@ -101,6 +101,18 @@ defmodule PhoenixKitSms.Config do
     end
   end
 
+  @doc """
+  Checks a value the way `put/3` would, writing nothing: `:ok`, or the same
+  `{:error, reason}`. The settings page checks every field before it writes any.
+  """
+  @spec check(atom() | String.t(), term()) :: :ok | {:error, term()}
+  def check(key, value) do
+    case normalize_key(key) do
+      {:ok, name} -> with {:ok, _stored} <- encode(Map.fetch!(@kinds, name), value), do: :ok
+      :error -> {:error, :unknown_key}
+    end
+  end
+
   @doc "The sending mode as an atom; anything unreadable is `:log_only`."
   @spec mode() :: :log_only | :allowlist | :live
   def mode do

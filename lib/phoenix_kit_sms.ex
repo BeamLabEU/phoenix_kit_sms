@@ -43,6 +43,7 @@ defmodule PhoenixKitSms do
   use PhoenixKit.Module
   use Gettext, backend: PhoenixKitSms.Gettext
 
+  alias PhoenixKit.Dashboard.Tab
   alias PhoenixKit.Settings
 
   @enabled_key "sms_enabled"
@@ -207,6 +208,55 @@ defmodule PhoenixKitSms do
       {"17 3 * * *", PhoenixKitSms.Workers.CleanupWorker}
     ]
   end
+
+  @doc """
+  The sidebar tab of the log, `/admin/sms`. Core mounts the page from its
+  `live_view` and gates it with the permission.
+  """
+  @impl PhoenixKit.Module
+  def admin_tabs do
+    [
+      Tab.new!(
+        id: :admin_sms,
+        label: gettext_noop("SMS"),
+        gettext_backend: PhoenixKitSms.Gettext,
+        icon: "hero-chat-bubble-left-ellipsis",
+        path: "sms",
+        # After Dashboards (650) and Bookings (652), before the OG tab (654) of
+        # core's `AdminTabs.module_tab_order/0`: a position of its own.
+        priority: 651,
+        level: :admin,
+        permission: module_key(),
+        match: :prefix,
+        group: :admin_modules,
+        live_view: {PhoenixKitSms.Web.LogLive, :index}
+      )
+    ]
+  end
+
+  @doc "The settings tab, `/admin/settings/sms`."
+  @impl PhoenixKit.Module
+  def settings_tabs do
+    [
+      Tab.new!(
+        id: :admin_settings_sms,
+        label: gettext_noop("SMS"),
+        gettext_backend: PhoenixKitSms.Gettext,
+        icon: "hero-chat-bubble-left-ellipsis",
+        path: "sms",
+        priority: 936,
+        level: :admin,
+        parent: :admin_settings,
+        permission: module_key(),
+        match: :exact,
+        live_view: {PhoenixKitSms.Web.SettingsLive, :index}
+      )
+    ]
+  end
+
+  # The classes of the module's pages are found by core's Tailwind source scan.
+  @impl PhoenixKit.Module
+  def css_sources, do: [:phoenix_kit_sms]
 
   # The provider's status callback is mounted through this module.
   @impl PhoenixKit.Module

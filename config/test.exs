@@ -39,9 +39,22 @@ config :phoenix_kit, repo: PhoenixKitSms.Test.Repo
 
 config :phoenix, :json_library, Jason
 
+# PhoenixKit mounted at the root: admin paths are `/en/admin/...`, which is what
+# the test router mounts (it reads the prefix at compile time, so it is set here
+# and not at runtime).
+config :phoenix_kit, url_prefix: "/"
+
 config :phoenix_kit, secret_key_base: String.duplicate("t", 64)
 
 config :logger, level: :warning
 
 # The provider HTTP calls go through Req.Test stubs, never the network.
 config :phoenix_kit_sms, :req_options, plug: {Req.Test, PhoenixKitSms.Providers.Twilio}
+
+config :phoenix_kit_sms, PhoenixKitSms.Test.Endpoint,
+  secret_key_base: String.duplicate("t", 64),
+  live_view: [signing_salt: "sms-test-salt"],
+  pubsub_server: PhoenixKitSms.Test.PubSub,
+  server: false,
+  url: [host: "localhost"],
+  render_errors: [formats: [html: PhoenixKitSms.Test.Layouts]]

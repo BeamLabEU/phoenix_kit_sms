@@ -1,0 +1,542 @@
+defmodule PhoenixKitSms.Web.SettingsLiveTest do
+  @moduledoc """
+  Settings → SMS (`/admin/settings/sms`): the connection, mode and allowlist,
+  working hours, limits, retention, the callback address, the test send and the
+  banners — all behind the `sms` permission, checked again on every event.
+  """
+
+  use PhoenixKitSms.LiveCase
+
+  import Ecto.Query, only: [from: 2]
+
+  alias PhoenixKit.Activity.Entry
+  alias PhoenixKit.Integrations
+  alias PhoenixKit.Users.Roles
+  alias PhoenixKitSms.{Config, Health}
+
+  @path "/en/admin/settings/sms"
+
+  setup %{conn: conn, integration: integration} do
+    manager = user_with(["sms"], "manager")
+    zone = "Europe/Tallinn"
+    put_config!(:timezone, zone)
+    %{conn: log_in(conn, manager), manager: manager, integration: integration}
+  end
+
+  # A full, valid set of the form's values.
+  defp params(integration, overrides \\ %{}) do
+    Map.merge(
+      %{
+        "integration_uuid" => integration,
+        "mode" => "log_only",
+        "allowlist" => "+372 5555 0001\n+37255550002",
+        "window_enabled" => "true",
+        "days" => ["1", "2", "3", "4", "5"],
+        "window_from" => "08:30",
+        "window_to" => "17:45",
+        "timezone" => "Europe/Tallinn",
+        "limit_user_day" => "7",
+        "limit_global_day" => "70",
+        "retention_days" => "30",
+        "summary_threshold" => "3"
+      },
+      overrides
+    )
+  end
+
+  defp save(view, params), do: render_submit(view, "save", %{"settings" => params})
+
+  defp entries(action) do
+    Repo.all(from(e in Entry, where: e.module == "sms" and e.action == ^action))
+  end
+
+  describe "the page" do
+    test "shows the form with the saved values", %{conn: conn, integration: integration} do
+      {:ok, view, _} = live(conn, @path)
+
+      assert has_element?(view, "#sms-settings-form")
+      assert has_element?(view, "#sms-test-form")
+      assert has_element?(view, "#sms-integration option[selected][value='#{integration}']")
+      assert has_element?(view, "#sms-mode-log_only[checked]")
+      assert has_element?(view, "#sms-limit-user[value='20']")
+      assert has_element?(view, "#sms-retention[value='90']")
+    end
+
+    test "the mode banner is shown while the mode is not live", %{conn: conn} do
+      {:ok, view, _} = live(conn, @path)
+      assert has_element?(view, "#sms-mode-banner")
+
+      live!()
+      {:ok, view, _} = live(conn, @path)
+      refute has_element?(view, "#sms-mode-banner")
+    end
+  end
+
+  describe "connections" do
+    test "lists the connections of providers that can send SMS, and only those", %{
+      conn: conn,
+      integration: integration
+    } do
+      {:ok, %{uuid: other}} = Integrations.add_connection("twilio", "Second line")
+      {:ok, %{uuid: not_sms}} = Integrations.add_connection("openrouter", "An AI key")
+
+      {:ok, view, _} = live(conn, @path)
+
+      assert has_element?(view, "#sms-integration option[value='#{integration}']")
+      assert has_element?(view, "#sms-integration option[value='#{other}']", "Second line")
+      refute has_element?(view, "#sms-integration option[value='#{not_sms}']")
+      refute has_element?(view, "#sms-integration", "An AI key")
+      assert has_element?(view, "#sms-integrations-link.min-h-10")
+    end
+
+    test "a connection the page did not offer is refused", %{conn: conn, integration: integration} do
+      {:ok, %{uuid: not_sms}} = Integrations.add_connection("openrouter", "An AI key")
+      {:ok, view, _} = live(conn, @path)
+
+      save(view, params(integration, %{"integration_uuid" => not_sms}))
+
+      assert Config.integration_uuid() == integration
+      assert has_element?(view, "#sms-form-errors")
+    end
+
+    test "no connection set: the banner says so", %{conn: conn} do
+      put_config!(:integration_uuid, "")
+      {:ok, view, _} = live(conn, @path)
+      assert has_element?(view, "#sms-connection-banner")
+    end
+
+    test "a connection in an error state: the banner says so", %{
+      conn: conn,
+      integration: integration
+    } do
+      {:ok, view, _} = live(conn, @path)
+      refute has_element?(view, "#sms-connection-banner")
+
+      assert :ok = Integrations.record_validation(integration, {:error, "bad credentials"})
+
+      {:ok, view, _} = live(conn, @path)
+      assert has_element?(view, "#sms-connection-banner")
+    end
+  end
+
+  describe "saving" do
+    test "writes every setting and one activity entry without numbers", %{
+      conn: conn,
+      integration: integration
+    } do
+      {:ok, view, _} = live(conn, @path)
+
+      save(view, params(integration))
+
+      assert Config.get(:window_days) == [1, 2, 3, 4, 5]
+      assert Config.get(:window_from) == "08:30"
+      assert Config.get(:window_to) == "17:45"
+      assert Config.get(:timezone) == "Europe/Tallinn"
+      assert Config.limit_user_day() == 7
+      assert Config.limit_global_day() == 70
+      assert Config.retention_days() == 30
+      assert Config.summary_threshold() == 3
+      assert Config.allowlist() == ["+37255550001", "+37255550002"]
+      assert Config.mode() == :log_only
+
+      assert [entry] = entries("sms.settings_changed")
+      assert "limit_user_day" in entry.metadata["keys"]
+      assert "allowlist" in entry.metadata["keys"]
+      assert has_element?(view, "#flash-info")
+
+      # core's settings history records the old and the new value of a setting:
+      # the allowed numbers must not reach the activity feed that way
+      for entry <- Repo.all(Entry) do
+        refute inspect(entry.metadata) =~ "5555000", "a number reached the activity feed"
+      end
+
+      assert Repo.exists?(
+               from(e in Entry,
+                 where:
+                   e.action == "setting.changed" and
+                     fragment("?->>'key' = 'sms_limit_user_day'", e.metadata)
+               )
+             )
+    end
+
+    test "through the form, as a browser submits it", %{conn: conn, integration: integration} do
+      {:ok, view, _} = live(conn, @path)
+
+      view
+      |> form("#sms-settings-form",
+        settings: %{
+          mode: "allowlist",
+          allowlist: "+37255550009",
+          window_from: "10:00",
+          window_to: "16:00",
+          limit_user_day: "3"
+        }
+      )
+      |> render_submit()
+
+      assert Config.mode() == :allowlist
+      assert Config.allowlist() == ["+37255550009"]
+      assert Config.limit_user_day() == 3
+      assert Config.integration_uuid() == integration
+    end
+
+    test "a save that changes nothing writes no activity entry", %{
+      conn: conn,
+      integration: integration
+    } do
+      {:ok, view, _} = live(conn, @path)
+      save(view, params(integration))
+      save(view, params(integration))
+
+      assert length(entries("sms.settings_changed")) == 1
+    end
+
+    test "the allowlist takes commas and refuses a number with no country code", %{
+      conn: conn,
+      integration: integration
+    } do
+      {:ok, view, _} = live(conn, @path)
+
+      save(
+        view,
+        params(integration, %{"allowlist" => "+37255550001, +37255550002; 00 372 5555 0003"})
+      )
+
+      assert Config.allowlist() == ["+37255550001", "+37255550002", "+37255550003"]
+
+      save(view, params(integration, %{"allowlist" => "+37255550001\n5555 1234"}))
+      assert has_element?(view, "#sms-form-errors")
+      assert Config.allowlist() == ["+37255550001", "+37255550002", "+37255550003"]
+    end
+
+    test "from must be before to", %{conn: conn, integration: integration} do
+      {:ok, view, _} = live(conn, @path)
+
+      save(view, params(integration, %{"window_from" => "18:00", "window_to" => "09:00"}))
+      assert has_element?(view, "#sms-form-errors")
+      assert Config.get(:window_from) == "09:00"
+
+      save(view, params(integration, %{"window_from" => "09:00", "window_to" => "09:00"}))
+      assert has_element?(view, "#sms-form-errors")
+      assert Config.get(:window_to) == "18:00"
+    end
+
+    test "crafted values are refused, and nothing is stored", %{
+      conn: conn,
+      integration: integration
+    } do
+      {:ok, view, _} = live(conn, @path)
+
+      for bad <- [
+            %{"mode" => "yolo"},
+            %{"mode" => ""},
+            %{"window_from" => "25:00"},
+            %{"window_to" => "nine"},
+            %{"days" => ["9"]},
+            %{"days" => [""]},
+            %{"days" => "1"},
+            %{"limit_user_day" => "-1"},
+            %{"limit_user_day" => "0"},
+            %{"limit_global_day" => "lots"},
+            %{"retention_days" => "-5"},
+            %{"summary_threshold" => "0"},
+            %{"timezone" => "Mars/Olympus"},
+            %{"integration_uuid" => "not-a-uuid"}
+          ] do
+        save(view, params(integration, bad))
+        assert has_element?(view, "#sms-form-errors"), "accepted #{inspect(bad)}"
+      end
+
+      assert Config.limit_user_day() == 20
+      assert Config.mode() == :log_only
+      assert entries("sms.settings_changed") == []
+
+      # a LiveView event is JSON: numbers, booleans, lists and maps are not the
+      # strings the form sends, and are refused (never stored, never a crash)
+      for bad <- [
+            %{"limit_user_day" => 5},
+            %{"limit_global_day" => 5.5},
+            %{"retention_days" => 0},
+            %{"summary_threshold" => true},
+            %{"window_enabled" => true},
+            %{"window_enabled" => false},
+            %{"mode" => true},
+            %{"mode" => ["live"]},
+            %{"mode" => %{"x" => "y"}},
+            %{"days" => [1, 2]},
+            %{"days" => [["1"]]},
+            %{"days" => %{"1" => "1"}},
+            %{"window_from" => 900},
+            %{"window_to" => nil},
+            %{"allowlist" => ["+37255550001"]},
+            %{"timezone" => 5},
+            %{"integration_uuid" => 5}
+          ] do
+        # `render_submit/3` would send every value as a string: the hook sends the raw event
+        render_hook(view, "save", %{"settings" => params(integration, bad)})
+        assert has_element?(view, "#sms-form-errors"), "accepted #{inspect(bad)}"
+      end
+
+      assert Config.limit_user_day() == 20
+      # the window is off in this setup: a boolean `true` must not read as anything
+      assert Config.get(:window_enabled) == false
+      assert Config.mode() == :log_only
+
+      # events without the form's fields do not crash the page
+      render_hook(view, "save", %{})
+      render_hook(view, "save", %{"settings" => "x"})
+      render_hook(view, "validate", %{})
+      render_hook(view, "no_such_event", %{})
+      assert has_element?(view, "#sms-settings-form")
+    end
+  end
+
+  describe "switching to live" do
+    test "asks first, and changes nothing until the operator confirms", %{
+      conn: conn,
+      integration: integration
+    } do
+      {:ok, view, _} = live(conn, @path)
+      refute has_element?(view, "#sms-live-confirm")
+
+      save(view, params(integration, %{"mode" => "live"}))
+
+      assert has_element?(view, "#sms-live-confirm")
+      assert Config.mode() == :log_only
+
+      view |> element("#sms-live-confirm-yes") |> render_click()
+
+      assert Config.mode() == :live
+      refute has_element?(view, "#sms-live-confirm")
+      refute has_element?(view, "#sms-mode-banner")
+      assert Config.limit_user_day() == 7
+
+      assert [entry] = entries("sms.mode_changed")
+      assert entry.metadata["from"] == "log_only"
+      assert entry.metadata["to"] == "live"
+    end
+
+    test "a cancel leaves everything as it was", %{conn: conn, integration: integration} do
+      {:ok, view, _} = live(conn, @path)
+      save(view, params(integration, %{"mode" => "live", "limit_user_day" => "9"}))
+
+      view |> element("#sms-live-confirm-no") |> render_click()
+
+      refute has_element?(view, "#sms-live-confirm")
+      assert Config.mode() == :log_only
+      assert Config.limit_user_day() == 20
+    end
+
+    test "staying live asks nothing", %{conn: conn, integration: integration} do
+      live!()
+      {:ok, view, _} = live(conn, @path)
+
+      save(view, params(integration, %{"mode" => "live"}))
+      refute has_element?(view, "#sms-live-confirm")
+      assert Config.limit_user_day() == 7
+    end
+
+    test "a crafted confirmation with nothing pending does nothing", %{conn: conn} do
+      {:ok, view, _} = live(conn, @path)
+      render_hook(view, "confirm_live", %{})
+      assert Config.mode() == :log_only
+    end
+  end
+
+  describe "working hours and the time zone" do
+    test "switching the window on without a valid zone is refused, with a banner", %{
+      conn: conn,
+      integration: integration
+    } do
+      put_config!(:window_enabled, false)
+      put_config!(:timezone, "")
+      legacy_site_zone!()
+
+      {:ok, view, _} = live(conn, @path)
+      refute has_element?(view, "#sms-timezone-banner")
+
+      save(view, params(integration, %{"window_enabled" => "true", "timezone" => ""}))
+
+      assert has_element?(view, "#sms-timezone-banner")
+      assert has_element?(view, "#sms-form-errors")
+      assert Config.get(:window_enabled) == false
+    end
+
+    test "the window may be switched off without a zone", %{conn: conn, integration: integration} do
+      put_config!(:timezone, "")
+      legacy_site_zone!()
+
+      {:ok, view, _} = live(conn, @path)
+      save(view, params(integration, %{"window_enabled" => "false", "timezone" => ""}))
+
+      refute has_element?(view, "#sms-form-errors")
+      assert Config.get(:window_enabled) == false
+    end
+
+    test "an enabled window with no zone shows the banner on open", %{conn: conn} do
+      put_config!(:window_enabled, true)
+      put_config!(:timezone, "")
+      legacy_site_zone!()
+
+      {:ok, view, _} = live(conn, @path)
+      assert has_element?(view, "#sms-timezone-banner")
+    end
+
+    test "a valid zone, chosen with the window, is saved", %{conn: conn, integration: integration} do
+      put_config!(:window_enabled, false)
+      put_config!(:timezone, "")
+      legacy_site_zone!()
+
+      {:ok, view, _} = live(conn, @path)
+
+      save(
+        view,
+        params(integration, %{"window_enabled" => "true", "timezone" => "Europe/Tallinn"})
+      )
+
+      refute has_element?(view, "#sms-timezone-banner")
+      assert Config.get(:window_enabled) == true
+      assert Config.get(:timezone) == "Europe/Tallinn"
+    end
+  end
+
+  describe "retention" do
+    test "warns about keeping the log for ever", %{conn: conn} do
+      {:ok, view, _} = live(conn, @path)
+      refute has_element?(view, "#sms-retention-warning")
+
+      view |> form("#sms-settings-form", settings: %{retention_days: "0"}) |> render_change()
+      assert has_element?(view, "#sms-retention-warning")
+
+      put_config!(:retention_days, 0)
+      {:ok, view, _} = live(conn, @path)
+      assert has_element?(view, "#sms-retention-warning")
+    end
+  end
+
+  describe "the callback address" do
+    test "is shown read-only when the site is public", %{conn: conn, integration: integration} do
+      {:ok, view, _} = live(conn, @path)
+
+      assert has_element?(
+               view,
+               "#sms-callback-url[readonly][value*='/webhooks/sms/twilio/#{integration}']"
+             )
+
+      refute has_element?(view, "#sms-callback-warning")
+    end
+
+    test "carries a warning when the site is not public", %{conn: conn} do
+      site_url!("http://localhost:4000")
+      {:ok, view, _} = live(conn, @path)
+
+      assert has_element?(view, "#sms-callback-url")
+      assert has_element?(view, "#sms-callback-warning")
+    end
+  end
+
+  describe "the Oban queue banner" do
+    test "is shown when the host runs queues but not :sms", %{conn: conn} do
+      refute Health.queue_missing?()
+      {:ok, view, _} = live(conn, @path)
+      refute has_element?(view, "#sms-queue-banner")
+
+      # the host runs queues, but not the module's
+      stop_supervised!(Oban)
+
+      start_supervised!(
+        {Oban,
+         name: Oban,
+         repo: Repo,
+         queues: [default: [limit: 1, paused: true]],
+         plugins: false,
+         peer: false,
+         stage_interval: :infinity,
+         notifier: Oban.Notifiers.PG}
+      )
+
+      assert Health.queue_missing?()
+      {:ok, view, _} = live(conn, @path)
+      assert has_element?(view, "#sms-queue-banner")
+    end
+  end
+
+  describe "the test send" do
+    test "in log-only mode makes a logged row of source test and shows its status", %{conn: conn} do
+      {:ok, view, _} = live(conn, @path)
+
+      view
+      |> form("#sms-test-form", test: %{number: "+372 5555 7777"})
+      |> render_submit()
+
+      assert [row] = Repo.all(from(m in PhoenixKitSms.Schemas.Message, where: m.source == "test"))
+      assert row.to == "+37255557777"
+      assert row.status == "logged"
+
+      assert has_element?(view, "#sms-test-result [data-role=status]", "Logged only")
+      assert [entry] = entries("sms.test_sent")
+      refute inspect(entry.metadata) =~ "5555"
+    end
+
+    test "a number with no country code is refused and nothing is written", %{conn: conn} do
+      {:ok, view, _} = live(conn, @path)
+
+      view |> form("#sms-test-form", test: %{number: "5555 7777"}) |> render_submit()
+
+      assert Repo.all(from(m in PhoenixKitSms.Schemas.Message, where: m.source == "test")) == []
+      assert has_element?(view, "#sms-test-error")
+    end
+
+    test "in live mode the row is queued, and its badge follows the status", %{conn: conn} do
+      live!()
+      {:ok, view, _} = live(conn, @path)
+
+      view |> form("#sms-test-form", test: %{number: "+37255557778"}) |> render_submit()
+      assert has_element?(view, "#sms-test-result [data-role=status]", "Queued")
+
+      [row] = Repo.all(from(m in PhoenixKitSms.Schemas.Message, where: m.source == "test"))
+      {:ok, _} = PhoenixKitSms.Messages.transition(row, "sent")
+      _ = :sys.get_state(view.pid)
+
+      assert has_element?(view, "#sms-test-result [data-role=status]", "Sent")
+    end
+
+    test "crafted events do not crash the page", %{conn: conn} do
+      {:ok, view, _} = live(conn, @path)
+      render_hook(view, "test_send", %{})
+      render_hook(view, "test_send", %{"test" => "x"})
+      render_hook(view, "test_send", %{"test" => %{"number" => 5}})
+      assert has_element?(view, "#sms-test-form")
+    end
+  end
+
+  describe "access" do
+    test "a user without the sms permission is sent away", %{conn: conn} do
+      conn = log_in(conn, user_with(["users"], "stranger"))
+      assert {:error, {:live_redirect, %{to: to}}} = live(conn, @path)
+      assert to =~ "/admin"
+    end
+
+    test "a right taken away while the page is open stops the next save", %{
+      conn: conn,
+      manager: manager,
+      integration: integration
+    } do
+      {:ok, view, _} = live(conn, @path)
+
+      # the user loses the role that carries `sms`
+      for role <- Roles.get_user_roles(manager), do: Roles.remove_role(manager, role)
+
+      save(view, params(integration, %{"limit_user_day" => "3"}))
+
+      assert Config.limit_user_day() == 20
+    end
+  end
+
+  describe "health checks" do
+    test "duplicate protection is noted only for a core that cannot give a source id" do
+      assert Health.core_dedup?(PhoenixKit.Notifications.Channels)
+      refute Health.core_dedup?(Enum)
+    end
+  end
+end

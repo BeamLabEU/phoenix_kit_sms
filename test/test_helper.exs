@@ -79,6 +79,15 @@ Logger.put_module_level(PhoenixKit.Cache, :error)
 {:ok, _pid} = PhoenixKit.PubSub.Manager.start_link([])
 {:ok, _pid} = PhoenixKit.ModuleRegistry.start_link([])
 
+# `PhoenixKit.Users.Auth.register_user/2` goes through the Hammer-backed rate
+# limiter, which needs its ETS table.
+{:ok, _pid} = PhoenixKit.Users.RateLimiter.Backend.start_link([])
+
+if not skip_db? do
+  {:ok, _} = Phoenix.PubSub.Supervisor.start_link(name: PhoenixKitSms.Test.PubSub)
+  {:ok, _} = PhoenixKitSms.Test.Endpoint.start_link()
+end
+
 exclude = if skip_db?, do: [:integration], else: []
 
 ExUnit.start(exclude: exclude)

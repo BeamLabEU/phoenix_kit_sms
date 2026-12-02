@@ -218,4 +218,24 @@ defmodule PhoenixKitSms.ConfigTest do
       assert Config.get(:window_enabled) == true
     end
   end
+
+  describe "check/2" do
+    test "accepts what put/3 accepts and writes nothing" do
+      assert :ok = Config.check(:mode, "live")
+      assert :ok = Config.check("limit_user_day", "5")
+      assert :ok = Config.check(:allowlist, ["+372 5555 1234"])
+      assert Config.get(:mode) == "log_only"
+      assert Config.get(:limit_user_day) == 20
+    end
+
+    test "refuses what put/3 refuses, with the same reason" do
+      assert {:error, :invalid_mode} = Config.check(:mode, "yolo")
+      assert {:error, :invalid_number} = Config.check(:limit_user_day, "-1")
+      assert {:error, :invalid_days} = Config.check(:window_days, ["9"])
+      assert {:error, :invalid_time} = Config.check(:window_from, "25:00")
+      assert {:error, :invalid_timezone} = Config.check(:timezone, "Mars/Olympus")
+      assert {:error, {:invalid_number, "5555"}} = Config.check(:allowlist, ["5555"])
+      assert {:error, :unknown_key} = Config.check(:nope, "x")
+    end
+  end
 end
