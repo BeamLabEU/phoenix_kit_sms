@@ -1,0 +1,127 @@
+## This file is a PO Template file.
+##
+## "msgid"s here are often extracted from source code.
+## Add new messages manually only if they're dynamic
+## messages that can't be statically extracted.
+##
+## Run "mix gettext.extract" to bring this file up to
+## date. Leave "msgstr"s empty as changing them here has no
+## effect: edit them in PO (.po) files instead.
+#
+msgid ""
+msgstr ""
+
+#: lib/phoenix_kit_sms.ex:138
+#, elixir-autogen, elixir-format
+msgid "A phone number in international form, an alphanumeric sender name, or a Messaging Service SID (MG…)"
+msgstr ""
+
+#: lib/phoenix_kit_sms.ex:115
+#, elixir-autogen, elixir-format
+msgid "Account SID"
+msgstr ""
+
+#: lib/phoenix_kit_sms.ex:124
+#, elixir-autogen, elixir-format
+msgid "Auth Token"
+msgstr ""
+
+#: lib/phoenix_kit_sms/text.ex:109
+#, elixir-autogen, elixir-format
+msgid "Characters: %{chars} · SMS: %{parts} (%{encoding})"
+msgstr ""
+
+#: lib/phoenix_kit_sms.ex:157
+#, elixir-autogen, elixir-format
+msgid "Choose the sender"
+msgstr ""
+
+#: lib/phoenix_kit_sms.ex:168
+#, elixir-autogen, elixir-format
+msgid "Delivery status"
+msgstr ""
+
+#: lib/phoenix_kit_sms.ex:146
+#, elixir-autogen, elixir-format
+msgid "Find the credentials"
+msgstr ""
+
+#: lib/phoenix_kit_sms.ex:148
+#, elixir-autogen, elixir-format
+msgid "In the [Twilio Console](https://console.twilio.com) open the account dashboard and copy the **Account SID** and the **Auth Token**"
+msgstr ""
+
+#: lib/phoenix_kit_sms.ex:151
+#, elixir-autogen, elixir-format
+msgid "Paste them above and press **Test Connection** — the check reads your account and changes nothing"
+msgstr ""
+
+#: lib/phoenix_kit_sms.ex:87
+#, elixir-autogen, elixir-format
+msgid "SMS"
+msgstr ""
+
+#: lib/phoenix_kit_sms.ex:89
+#, elixir-autogen, elixir-format
+msgid "See the SMS log and manage the SMS settings"
+msgstr ""
+
+#: lib/phoenix_kit_sms.ex:105
+#, elixir-autogen, elixir-format
+msgid "Send SMS through Twilio"
+msgstr ""
+
+#: lib/phoenix_kit_sms.ex:133
+#, elixir-autogen, elixir-format
+msgid "Sender"
+msgstr ""
+
+#: lib/phoenix_kit_sms.ex:170
+#, elixir-autogen, elixir-format
+msgid "Twilio reports delivery to a public https address of this site. The address to use is shown in the SMS settings; on a site that is not public (a local or test stand) no status is reported and messages stay at **sent**"
+msgstr ""
+
+#: lib/phoenix_kit_sms.ex:159
+#, elixir-autogen, elixir-format
+msgid "Use a number you bought in Twilio (`+372…`), an alphanumeric sender name your country allows, or a Messaging Service (`MG…`)"
+msgstr ""
+
+#: lib/phoenix_kit_sms.ex:162
+#, elixir-autogen, elixir-format
+msgid "Whether an alphanumeric sender is allowed depends on the destination country: check Twilio's guidelines for the countries you send to"
+msgstr ""
+
+#: lib/phoenix_kit_sms/providers/twilio/validator.ex:61
+#, elixir-autogen, elixir-format
+msgid "Could not reach Twilio"
+msgstr ""
+
+#: lib/phoenix_kit_sms/providers/twilio/validator.ex:38
+#, elixir-autogen, elixir-format
+msgid "Enter the Account SID (starts with AC) and the Auth Token"
+msgstr ""
+
+#: lib/phoenix_kit_sms/providers/twilio/validator.ex:42
+#, elixir-autogen, elixir-format
+msgid "Enter the Account SID and the Auth Token"
+msgstr ""
+
+#: lib/phoenix_kit_sms/providers/twilio/validator.ex:66
+#, elixir-autogen, elixir-format
+msgid "The Twilio account is not active"
+msgstr ""
+
+#: lib/phoenix_kit_sms/providers/twilio/validator.ex:58
+#, elixir-autogen, elixir-format
+msgid "Twilio answered with HTTP %{status}"
+msgstr ""
+
+#: lib/phoenix_kit_sms/providers/twilio/validator.ex:55
+#, elixir-autogen, elixir-format
+msgid "Twilio does not know this Account SID"
+msgstr ""
+
+#: lib/phoenix_kit_sms/providers/twilio/validator.ex:52
+#, elixir-autogen, elixir-format
+msgid "Twilio refused the Account SID or the Auth Token"
+msgstr ""

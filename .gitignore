@@ -1,0 +1,12 @@
+/_build/
+/cover/
+/deps/
+/doc/
+erl_crash.dump
+*.ez
+phoenix_kit_sms-*.tar
+*.plt
+priv/plts/
+*.log
+.elixir_ls/
+.expert/
