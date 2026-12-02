@@ -50,6 +50,28 @@ defmodule PhoenixKitSms.ProvidersTest do
       assert Providers.fetch(uuid) == {:error, :no_connection}
     end
 
+    test "any_status: the credentials of a connection in an error state are read (callbacks)" do
+      uuid = connection(@creds, {:error, "Twilio refused the credentials"})
+
+      assert Providers.fetch(uuid) == {:error, :no_connection}
+
+      assert {:ok, %{module: Twilio, credentials: creds}} =
+               Providers.fetch(uuid, any_status: true)
+
+      assert creds["secret_key"] == @creds["secret_key"]
+    end
+
+    test "any_status: an unknown, deleted or foreign connection is still no connection" do
+      uuid = connection()
+      Integrations.remove_connection(uuid)
+      assert Providers.fetch(uuid, any_status: true) == {:error, :no_connection}
+      assert Providers.fetch("nope", any_status: true) == {:error, :no_connection}
+
+      {:ok, %{uuid: other}} = Integrations.add_connection("openai", "Other")
+      {:ok, _} = Integrations.save_setup(other, %{"api_key" => "fake"})
+      assert Providers.fetch(other, any_status: true) == {:error, :no_connection}
+    end
+
     test "a connection with missing fields is no connection" do
       uuid = connection(Map.delete(@creds, "sender"))
       assert Providers.fetch(uuid) == {:error, :no_connection}

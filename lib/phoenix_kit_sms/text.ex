@@ -38,6 +38,23 @@ defmodule PhoenixKitSms.Text do
     if text |> codepoints() |> Enum.all?(&gsm_char?/1), do: :gsm7, else: :ucs2
   end
 
+  @doc """
+  Cleans a free-form text (an API body): format characters (zero-width, bidi)
+  are dropped, control characters other than a line break — NUL included — and
+  line/paragraph separators become spaces, the ends are trimmed. Line breaks stay
+  (they are in the GSM-7 set and a message may use them).
+  """
+  @spec clean(String.t()) :: String.t()
+  def clean(text) when is_binary(text) do
+    text
+    |> String.replace(~r/\p{Cf}/u, "")
+    |> String.replace(~r/[\p{Cc}\p{Zl}\p{Zp}]/u, fn
+      "\n" -> "\n"
+      _ -> " "
+    end)
+    |> String.trim()
+  end
+
   @doc "The number of SMS parts the text takes (at least one)."
   @spec segments(String.t()) :: pos_integer()
   def segments(text) when is_binary(text) do

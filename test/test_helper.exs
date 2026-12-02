@@ -63,6 +63,12 @@ else
     log: false
   )
 
+  # An index added to V1 after a test database was built at V1 would be missing
+  # from it: every statement of the chain guards itself, so it is replayed.
+  for statement <- PhoenixKitSms.Migrations.up_statements("public") do
+    Ecto.Adapters.SQL.query!(TestRepo, statement, [], log: false)
+  end
+
   Ecto.Adapters.SQL.Sandbox.mode(TestRepo, :manual)
 end
 

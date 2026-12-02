@@ -228,6 +228,9 @@ defmodule PhoenixKitSms.Migrations do
       "CREATE UNIQUE INDEX IF NOT EXISTS phoenix_kit_sms_messages_provider_message_id_index ON #{msgs} (provider, provider_message_id) WHERE provider_message_id IS NOT NULL",
       "CREATE INDEX IF NOT EXISTS phoenix_kit_sms_messages_provider_message_id_lookup_index ON #{msgs} (provider_message_id) WHERE provider_message_id IS NOT NULL",
       "CREATE UNIQUE INDEX IF NOT EXISTS phoenix_kit_sms_messages_dedup_key_index ON #{msgs} (dedup_key)",
+      # the notification caps count the last day's rows by this expression
+      "CREATE INDEX IF NOT EXISTS phoenix_kit_sms_messages_counted_index ON #{msgs} ((coalesce(sent_at, queued_at, inserted_at)))",
+      ~s|CREATE INDEX IF NOT EXISTS phoenix_kit_sms_messages_to_counted_index ON #{msgs} ("to", (coalesce(sent_at, queued_at, inserted_at)))|,
       "CREATE INDEX IF NOT EXISTS phoenix_kit_sms_messages_tags_index ON #{msgs} USING gin (tags)",
       """
       CREATE TABLE IF NOT EXISTS #{events} (

@@ -27,21 +27,31 @@ defmodule PhoenixKitSms.Providers do
   checked yet) is used; one in `error` or `disconnected` state, one of a
   provider this module has no code for, a deleted one, and anything that is
   not a UUID (a bare name would be looked up by name) is `{:error, :no_connection}`.
+
+  `any_status: true` reads the credentials whatever the connection's status
+  (and without requiring a sender): for checking the signature of a status
+  callback, which needs only the Auth Token — a provider does not redeliver, so
+  a connection whose last check failed must not lose the status of a message it
+  already sent. A deleted, foreign or malformed connection is still
+  `{:error, :no_connection}`.
   """
-  @spec fetch(term()) :: {:ok, Connection.t()} | {:error, :no_connection}
-  def fetch(uuid) do
+  @spec fetch(term(), keyword()) :: {:ok, Connection.t()} | {:error, :no_connection}
+  def fetch(uuid, opts \\ []) do
+    any_status? = opts[:any_status] == true
+
     with {:ok, uuid} <- UUID.normalize(uuid),
          {:ok, %{"provider" => provider, "status" => status} = data} <-
            Integrations.get_credentials(uuid, owner: :system),
-         true <- status in ["connected", "configured"],
+         true <- any_status? or status in ["connected", "configured"],
          module when not is_nil(module) <- module(provider),
-         sender when is_binary(sender) and sender != "" <- data["sender"] do
+         sender = data["sender"],
+         true <- any_status? or (is_binary(sender) and sender != "") do
       {:ok,
        %Connection{
          module: module,
          provider: provider,
          integration_uuid: uuid,
-         sender: sender,
+         sender: if(is_binary(sender), do: sender, else: ""),
          credentials: data
        }}
     else

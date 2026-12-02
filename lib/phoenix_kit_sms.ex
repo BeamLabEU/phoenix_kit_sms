@@ -7,6 +7,23 @@ defmodule PhoenixKitSms do
   message, and is one more notification channel next to e-mail, browser push
   and Telegram.
 
+  ## Sending
+
+  `send/3` writes a log row and hands it to a worker (`PhoenixKitSms.Workers.SendWorker`)
+  that sends it through the provider; a status callback from the provider
+  (`PhoenixKitSms.Web.WebhookController`) moves the row on. The mode, the
+  working window and the daily limits apply to every message except a
+  verification code, which is sent at once.
+
+  ## What the host app needs
+
+  The module uses the host's Oban (the default instance, `PhoenixKit.RepoHelper.repo/0`
+  as its repo, so a message and its job are written in one transaction). Add the queue
+  `sms: 5` and the crons from `oban_crons/0` (`mix phoenix_kit.update` does it); without
+  the `sms` queue nothing is sent and the safety net does not run. Status callbacks need a
+  public https `site_url` setting. Oban is not declared in this module's `mix.exs`:
+  it comes with `phoenix_kit` (as in `phoenix_kit_agent`).
+
   ## System management
 
   - `enabled?/0` - whether the module is on (default: off)
@@ -176,4 +193,58 @@ defmodule PhoenixKitSms do
       }
     ]
   end
+
+  @doc """
+  The scheduled workers: the sweep (stuck and orphaned rows, held rows whose
+  time has come) every ten minutes, the retention cleanup daily. Both do nothing
+  while the module is off.
+  """
+  @impl PhoenixKit.Module
+  @spec oban_crons() :: [{String.t(), module()}]
+  def oban_crons do
+    [
+      {"*/10 * * * *", PhoenixKitSms.Workers.SweepWorker},
+      {"17 3 * * *", PhoenixKitSms.Workers.CleanupWorker}
+    ]
+  end
+
+  # The provider's status callback is mounted through this module.
+  @impl PhoenixKit.Module
+  def route_module, do: PhoenixKitSms.Web.Routes
+
+  @doc """
+  Before core deletes a user: their held messages are deleted and the number,
+  text and error text of the others are blanked (see `PhoenixKitSms.UserDeletion`).
+  Core calls it whether or not the module is on.
+  """
+  @impl PhoenixKit.Module
+  def before_user_delete(user_uuid), do: PhoenixKitSms.UserDeletion.run(user_uuid)
+
+  @doc """
+  Sends a text message, or logs it, according to the mode — always writes a log
+  row first (see `PhoenixKitSms.Outbound`).
+
+  `to` is a number in international form (`+372…` or `00372…`; spaces, dashes
+  and brackets are ignored). Options:
+
+    * `:user_uuid`, `:notification_uuid`, `:type_key`, `:tags` (a map for the
+      host's own links) — recorded on the row;
+    * `:source` — `"api"` (default), `"notification"`, `"verification"`, `"test"`;
+    * `:respect_window` — hold the message outside the working window (default
+      `false`);
+    * `:integration_uuid` — the connection to send through (default: the setting);
+    * `:dedup_key` — a second send with the same key returns the first row and
+      queues nothing more;
+    * `:mask` — for `source: "verification"`: the string (the code) that is
+      replaced by `••••••` in the stored text; such a message is sent
+      synchronously.
+
+  Returns `{:ok, row}` — `queued` (a job was enqueued), `held`, `blocked`,
+  `logged`, or for a verification message the row after the provider call — or
+  `{:error, :disabled | :invalid_number | :empty_body | :invalid_mask | changeset}`.
+  The text is cut to the module's limit (480 characters, 4 parts).
+  """
+  @spec send(term(), term(), keyword()) ::
+          {:ok, PhoenixKitSms.Schemas.Message.t()} | {:error, PhoenixKitSms.Outbound.error()}
+  def send(to, body, opts \\ []), do: PhoenixKitSms.Outbound.send(to, body, opts)
 end
