@@ -19,6 +19,18 @@ defmodule PhoenixKitSms.Workers.CleanupWorkerTest do
     assert Repo.get(Message, fresh.uuid)
   end
 
+  test "a stored retention no database date can hold does not raise" do
+    for stored <- ["10000000", "1" <> String.duplicate("0", 30)] do
+      {:ok, _} =
+        PhoenixKit.Settings.update_setting_with_module("sms_retention_days", stored, "sms")
+
+      old = insert_message!() |> age!(900 * 86_400)
+
+      assert :ok = cleanup()
+      assert Repo.get(Message, old.uuid)
+    end
+  end
+
   test "retention 0 keeps everything" do
     put_config!(:retention_days, 0)
     old = insert_message!() |> age!(900 * 86_400)

@@ -49,25 +49,53 @@ defmodule PhoenixKitSms.Web.SettingsForm do
   end
 
   @doc """
-  Checks the submitted values. `offered` is the list of connection uuids the page
-  offered. Returns `{:ok, changes}` — only what differs from the current settings,
-  as `%{key => value}` for `Config.put/3` — or `{:error, errors}` with the
-  form field and a sentence for each, and `:timezone_required` among the
-  fields when the window was switched on with no zone to count in.
+  The settings as they are, typed as `parse/3` types them: what the form was
+  loaded with, to tell later what the operator changed.
   """
-  @spec parse(term(), [String.t()]) :: {:ok, changes()} | {:error, errors()}
-  def parse(params, offered) when is_map(params) do
+  @spec snapshot() :: changes()
+  def snapshot do
+    %{
+      integration_uuid: Config.integration_uuid(),
+      mode: to_string(Config.mode()),
+      allowlist: Config.allowlist(),
+      window_enabled: Config.get(:window_enabled),
+      window_days: Config.get(:window_days),
+      window_from: Config.get(:window_from),
+      window_to: Config.get(:window_to),
+      timezone: Config.get(:timezone),
+      limit_user_day: Config.limit_user_day(),
+      limit_global_day: Config.limit_global_day(),
+      retention_days: Config.retention_days(),
+      summary_threshold: Config.summary_threshold()
+    }
+  end
+
+  @doc """
+  Checks the submitted values. `offered` is the list of connection uuids the page
+  offered, `loaded` the `snapshot/0` the form was made from.
+
+  Returns `{:ok, changes, conflicts}`: `changes` is `%{key => value}` for what the
+  operator changed and the settings do not already hold, for `save/3`;
+  `conflicts` lists the keys the operator changed that someone else changed too,
+  meanwhile, to another value — those are left as they are. Or `{:error, errors}`
+  with the form field and a sentence for each (`"timezone"` among them when the
+  window was switched on with no zone to count in).
+  """
+  @spec parse(term(), [String.t()], changes()) ::
+          {:ok, changes(), [atom()]} | {:error, errors()}
+  def parse(params, offered, loaded) when is_map(params) do
     {typed, errors} =
       Enum.reduce(@fields, {%{}, []}, fn field, acc -> read_field(field, params, offered, acc) end)
 
     errors = Enum.reverse(errors) ++ cross_checks(typed)
 
     if errors == [],
-      do: {:ok, typed |> Enum.reject(&same?/1) |> Map.new()},
+      do: typed |> Enum.reject(&unchanged?(&1, loaded)) |> resolve(loaded, snapshot()),
       else: {:error, errors}
   end
 
-  def parse(_params, _offered), do: {:error, [{"form", gettext("The form could not be read.")}]}
+  def parse(_params, _offered, _loaded),
+    do: {:error, [{"form", gettext("The form could not be read.")}]}
 
   # A field the form did not send stays as it is.
   defp read_field(field, params, offered, {typed, errors}) do
@@ -81,24 +109,34 @@ defmodule PhoenixKitSms.Web.SettingsForm do
   defp record({:error, message}, field, typed, errors), do: {typed, [{field, message} | errors]}
 
   @doc """
-  Writes the changes (from `parse/2`). `actor` is the signed-in user's uuid.
-  Returns the keys written, or `{:error, key}` for the first that could not be (the
-  values were checked before, so this is a database failure).
+  Writes the changes (from `parse/3`). `actor` is the signed-in user's uuid.
+  Returns the keys written, or `{:error, key, written}` for the first that could
+  not be (the values were checked before, so this is a database failure) with the
+  keys written before it — they stay written, and the caller records them.
+  `put` is the write, `Config.put/3`.
   """
-  @spec save(changes(), String.t() | nil) :: {:ok, [atom()]} | {:error, atom()}
-  def save(changes, actor) do
+  @spec save(changes(), String.t() | nil, (atom(), term(), keyword() -> term())) ::
+          {:ok, [atom()]} | {:error, atom(), [atom()]}
+  def save(changes, actor, put \\ &Config.put/3) do
     changes
     |> Enum.sort_by(&elem(&1, 0))
     |> Enum.reduce_while({:ok, []}, fn {key, value}, {:ok, written} ->
-      case Config.put(key, value, write_opts(key, actor)) do
+      case write(put, key, value, actor) do
         {:ok, _} -> {:cont, {:ok, [key | written]}}
-        {:error, _reason} -> {:halt, {:error, key}}
+        _failed -> {:halt, {:error, key, written}}
       end
     end)
     |> case do
       {:ok, written} -> {:ok, Enum.reverse(written)}
-      error -> error
+      {:error, key, written} -> {:error, key, Enum.reverse(written)}
     end
+  end
+
+  # A raise is a failed write too: what was written before it must still be recorded.
+  defp write(put, key, value, actor) do
+    put.(key, value, write_opts(key, actor))
+  rescue
+    _error -> :error
   end
 
   defp write_opts(:allowlist, _actor), do: [history: false]
@@ -144,16 +182,16 @@ defmodule PhoenixKitSms.Web.SettingsForm do
   end
 
   defp read("limit_user_day", raw, _offered) when is_binary(raw),
-    do: integer(:limit_user_day, raw, 1)
+    do: integer(:limit_user_day, raw)
 
   defp read("limit_global_day", raw, _offered) when is_binary(raw),
-    do: integer(:limit_global_day, raw, 1)
+    do: integer(:limit_global_day, raw)
 
   defp read("retention_days", raw, _offered) when is_binary(raw),
-    do: integer(:retention_days, raw, 0)
+    do: integer(:retention_days, raw)
 
   defp read("summary_threshold", raw, _offered) when is_binary(raw),
-    do: integer(:summary_threshold, raw, 1)
+    do: integer(:summary_threshold, raw)
 
   defp read(_field, _raw, _offered), do: {:error, gettext("The value could not be read.")}
 
@@ -164,7 +202,10 @@ defmodule PhoenixKitSms.Web.SettingsForm do
     case Config.check(:window_days, days) do
       :ok ->
         {:ok, :window_days,
-         days |> Enum.map(&(&1 |> String.trim() |> String.to_integer())) |> Enum.sort()}
+         days
+         |> Enum.map(&(&1 |> String.trim() |> String.to_integer()))
+         |> Enum.uniq()
+         |> Enum.sort()}
 
       {:error, _} ->
         {:error, empty}
@@ -190,15 +231,17 @@ defmodule PhoenixKitSms.Web.SettingsForm do
     String.pad_leading(h, 2, "0") <> ":" <> m
   end
 
-  defp integer(key, raw, min) do
+  defp integer(key, raw) do
     case Config.check(key, raw) do
       :ok -> {:ok, key, raw |> String.trim() |> String.to_integer()}
-      {:error, _} -> {:error, number_message(min)}
+      {:error, _} -> {:error, number_message(key)}
     end
   end
 
-  defp number_message(0), do: gettext("Write a whole number, 0 or more.")
-  defp number_message(_min), do: gettext("Write a whole number, 1 or more.")
+  defp number_message(key) do
+    {min, max} = Config.bounds(key)
+    gettext("Write a whole number from %{min} to %{max}.", min: min, max: max)
+  end
 
   # One number per line, or separated by commas or semicolons.
   defp allowlist(raw) do
@@ -272,11 +315,24 @@ defmodule PhoenixKitSms.Web.SettingsForm do
 
   # ── what changed ──────────────────────────────────────────────────────
 
-  defp same?({:allowlist, numbers}), do: numbers == Config.allowlist()
-  defp same?({:integration_uuid, uuid}), do: uuid == Config.integration_uuid()
-  defp same?({:mode, mode}), do: mode == to_string(Config.mode())
-  defp same?({:timezone, zone}), do: zone == Config.get(:timezone)
+  # The operator changed it: the form's value is not what the form was loaded with.
+  defp unchanged?({key, value}, loaded), do: value == Map.get(loaded, key)
 
-  defp same?({:window_days, days}), do: days == Config.get(:window_days)
-  defp same?({key, value}), do: value == Config.get(key)
+  # What the operator changed, against the settings as they are now: a key that
+  # already holds the value needs no write; one that someone else changed
+  # meanwhile to another value is a conflict, and stays as the other person set it.
+  defp resolve(changed, loaded, current) do
+    {writes, conflicts} =
+      Enum.reduce(changed, {%{}, []}, fn {key, value}, {writes, conflicts} ->
+        now = Map.get(current, key)
+
+        cond do
+          now == value -> {writes, conflicts}
+          now == Map.get(loaded, key) -> {Map.put(writes, key, value), conflicts}
+          true -> {writes, [key | conflicts]}
+        end
+      end)
+
+    {:ok, writes, Enum.sort(conflicts)}
+  end
 end

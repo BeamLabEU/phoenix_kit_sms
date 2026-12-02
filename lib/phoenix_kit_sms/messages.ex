@@ -602,6 +602,22 @@ defmodule PhoenixKitSms.Messages do
     scope |> recent_query(opts) |> RepoHelper.repo().aggregate(:count)
   end
 
+  @doc """
+  How many test messages (`source: "test"`) the person `actor_uuid` made in the
+  last `seconds` — the settings page's cap on test sends. The person is the
+  `_test_actor` tag the page puts on each one.
+  """
+  @spec count_test_sends(String.t(), pos_integer()) :: non_neg_integer()
+  def count_test_sends(actor_uuid, seconds) when is_binary(actor_uuid) do
+    since = DateTime.add(DateTime.utc_now(), -seconds, :second)
+
+    from(m in Message,
+      where: m.source == "test" and m.inserted_at >= ^since,
+      where: fragment("?->>'_test_actor' = ?", m.tags, ^actor_uuid)
+    )
+    |> RepoHelper.repo().aggregate(:count)
+  end
+
   # The range on the `coalesce(sent_at, queued_at, inserted_at)` expression
   # matches the indexes `phoenix_kit_sms_messages_counted_index` and
   # `..._to_counted_index` (migration V1), so the count reads the last day's rows

@@ -59,8 +59,8 @@ msgstr "Вставьте их выше и нажмите **Проверить с
 #: lib/phoenix_kit_sms.ex:105
 #: lib/phoenix_kit_sms.ex:221
 #: lib/phoenix_kit_sms.ex:243
-#: lib/phoenix_kit_sms/web/log_live.ex:53
-#: lib/phoenix_kit_sms/web/settings_live.ex:55
+#: lib/phoenix_kit_sms/web/log_live.ex:54
+#: lib/phoenix_kit_sms/web/settings_live.ex:60
 #, elixir-autogen, elixir-format
 msgid "SMS"
 msgstr "SMS"
@@ -76,7 +76,7 @@ msgid "Send SMS through Twilio"
 msgstr "Отправка SMS через Twilio"
 
 #: lib/phoenix_kit_sms.ex:151
-#: lib/phoenix_kit_sms/web/log_live.ex:509
+#: lib/phoenix_kit_sms/web/log_live.ex:546
 #, elixir-autogen, elixir-format
 msgid "Sender"
 msgstr "Отправитель"
@@ -131,110 +131,110 @@ msgstr "Twilio не знает этот Account SID"
 msgid "Twilio refused the Account SID or the Auth Token"
 msgstr "Twilio отклонил Account SID или Auth Token"
 
-#: lib/phoenix_kit_sms/web/log_live.ex:493
+#: lib/phoenix_kit_sms/web/log_live.ex:529
 #, elixir-autogen, elixir-format
 msgid "%{count} SMS"
 msgstr "%{count} SMS"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:557
+#: lib/phoenix_kit_sms/web/settings_live.ex:645
 #, elixir-autogen, elixir-format
 msgid "0 keeps it for ever."
 msgstr "0 — хранить без ограничения срока."
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:421
+#: lib/phoenix_kit_sms/web/settings_live.ex:498
 #, elixir-autogen, elixir-format
 msgid "Add or check connections in Integrations"
 msgstr "Добавить или проверить подключения — в «Интеграциях»"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:430
+#: lib/phoenix_kit_sms/web/settings_live.ex:508
 #, elixir-autogen, elixir-format
 msgid "Address the provider reports delivery to"
 msgstr "Адрес, на который провайдер сообщает о доставке"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:321
-#: lib/phoenix_kit_sms/web/settings_live.ex:467
+#: lib/phoenix_kit_sms/web/settings_live.ex:391
+#: lib/phoenix_kit_sms/web/settings_live.ex:546
 #, elixir-autogen, elixir-format
 msgid "Allowed numbers"
 msgstr "Разрешённые номера"
 
-#: lib/phoenix_kit_sms/web/log_live.ex:565
-#: lib/phoenix_kit_sms/web/settings_live.ex:352
+#: lib/phoenix_kit_sms/web/log_live.ex:602
+#: lib/phoenix_kit_sms/web/settings_live.ex:425
 #, elixir-autogen, elixir-format
 msgid "Allowed numbers only"
 msgstr "Только разрешённые номера"
 
-#: lib/phoenix_kit_sms/web/log_live.ex:308
+#: lib/phoenix_kit_sms/web/log_live.ex:338
 #, elixir-autogen, elixir-format
 msgid "Any source"
 msgstr "Любой источник"
 
-#: lib/phoenix_kit_sms/web/log_live.ex:304
+#: lib/phoenix_kit_sms/web/log_live.ex:334
 #, elixir-autogen, elixir-format
 msgid "Any status"
 msgstr "Любой статус"
 
-#: lib/phoenix_kit_sms/web/log_live.ex:313
+#: lib/phoenix_kit_sms/web/log_live.ex:343
 #, elixir-autogen, elixir-format
 msgid "Any time"
 msgstr "За всё время"
 
-#: lib/phoenix_kit_sms/web/settings_form.ex:212
+#: lib/phoenix_kit_sms/web/settings_form.ex:255
 #, elixir-autogen, elixir-format
 msgid "At most %{max} numbers."
 msgstr "Не больше %{max} номеров."
 
-#: lib/phoenix_kit_sms/web/log_live.ex:515
+#: lib/phoenix_kit_sms/web/log_live.ex:552
 #, elixir-autogen, elixir-format
 msgid "Attempts"
 msgstr "Попыток"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:629
+#: lib/phoenix_kit_sms/web/settings_live.ex:728
 #, elixir-autogen, elixir-format
 msgid "Cancel"
 msgstr "Отмена"
 
-#: lib/phoenix_kit_sms/web/settings_form.ex:123
+#: lib/phoenix_kit_sms/web/settings_form.ex:161
 #, elixir-autogen, elixir-format
 msgid "Choose a mode."
 msgstr "Выберите режим."
 
-#: lib/phoenix_kit_sms/web/settings_form.ex:264
+#: lib/phoenix_kit_sms/web/settings_form.ex:307
 #, elixir-autogen, elixir-format
 msgid "Choose a time zone before switching working hours on."
 msgstr "Выберите часовой пояс, прежде чем включать рабочее время."
 
-#: lib/phoenix_kit_sms/web/settings_form.ex:142
+#: lib/phoenix_kit_sms/web/settings_form.ex:180
 #, elixir-autogen, elixir-format
 msgid "Choose a time zone from the list."
 msgstr "Выберите часовой пояс из списка."
 
-#: lib/phoenix_kit_sms/web/settings_form.ex:162
+#: lib/phoenix_kit_sms/web/settings_form.ex:200
 #, elixir-autogen, elixir-format
 msgid "Choose at least one working day."
 msgstr "Выберите хотя бы один рабочий день."
 
-#: lib/phoenix_kit_sms/web/settings_form.ex:118
+#: lib/phoenix_kit_sms/web/settings_form.ex:156
 #, elixir-autogen, elixir-format
 msgid "Choose one of the connections in the list."
 msgstr "Выберите одно из подключений в списке."
 
-#: lib/phoenix_kit_sms/web/log_live.ex:428
+#: lib/phoenix_kit_sms/web/log_live.ex:463
 #, elixir-autogen, elixir-format
 msgid "Clear filters"
 msgstr "Сбросить фильтры"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:319
-#: lib/phoenix_kit_sms/web/settings_live.ex:402
+#: lib/phoenix_kit_sms/web/settings_live.ex:389
+#: lib/phoenix_kit_sms/web/settings_live.ex:478
 #, elixir-autogen, elixir-format
 msgid "Connection"
 msgstr "Подключение"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:406
+#: lib/phoenix_kit_sms/web/settings_live.ex:483
 #, elixir-autogen, elixir-format
 msgid "Connection used for sending"
 msgstr "Подключение для отправки"
 
-#: lib/phoenix_kit_sms/web/log_live.ex:510
+#: lib/phoenix_kit_sms/web/log_live.ex:547
 #, elixir-autogen, elixir-format
 msgid "Created"
 msgstr "Создано"
@@ -250,7 +250,7 @@ msgid "Daily limit for this number reached"
 msgstr "Достигнут суточный лимит для этого номера"
 
 #: lib/phoenix_kit_sms/web/components.ex:24
-#: lib/phoenix_kit_sms/web/log_live.ex:512
+#: lib/phoenix_kit_sms/web/log_live.ex:549
 #, elixir-autogen, elixir-format
 msgid "Delivered"
 msgstr "Доставлено"
@@ -260,12 +260,12 @@ msgstr "Доставлено"
 msgid "Erased"
 msgstr "Стёрто"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:354
+#: lib/phoenix_kit_sms/web/settings_live.ex:427
 #, elixir-autogen, elixir-format
 msgid "Every message is sent, and paid for."
 msgstr "Каждое сообщение отправляется и оплачивается."
 
-#: lib/phoenix_kit_sms/web/log_live.ex:54
+#: lib/phoenix_kit_sms/web/log_live.ex:55
 #, elixir-autogen, elixir-format
 msgid "Every text message the site sent or logged"
 msgstr "Все SMS, которые сайт отправил или записал в журнал"
@@ -275,12 +275,12 @@ msgstr "Все SMS, которые сайт отправил или записа
 msgid "Failed"
 msgstr "Ошибка"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:344
+#: lib/phoenix_kit_sms/web/settings_live.ex:417
 #, elixir-autogen, elixir-format
 msgid "Fri"
 msgstr "Пт"
 
-#: lib/phoenix_kit_sms/web/log_live.ex:513
+#: lib/phoenix_kit_sms/web/log_live.ex:550
 #, elixir-autogen, elixir-format
 msgid "Held until"
 msgstr "Отложено до"
@@ -290,7 +290,7 @@ msgstr "Отложено до"
 msgid "Held until working hours"
 msgstr "Отложено до рабочего времени"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:482
+#: lib/phoenix_kit_sms/web/settings_live.ex:561
 #, elixir-autogen, elixir-format
 msgid "Hold notification SMS outside working hours"
 msgstr "Откладывать SMS-уведомления вне рабочего времени"
@@ -300,62 +300,62 @@ msgstr "Откладывать SMS-уведомления вне рабочег�
 msgid "In a summary"
 msgstr "Вошло в сводку"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:623
+#: lib/phoenix_kit_sms/web/settings_live.ex:722
 #, elixir-autogen, elixir-format
 msgid "In the live mode every message is sent to its number and the provider charges for each. Make sure the connection and the limits are right."
 msgstr "В боевом режиме каждое сообщение уходит на номер, и провайдер берёт плату за каждое. Проверьте подключение и лимиты."
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:329
-#: lib/phoenix_kit_sms/web/settings_live.ex:555
+#: lib/phoenix_kit_sms/web/settings_live.ex:399
+#: lib/phoenix_kit_sms/web/settings_live.ex:643
 #, elixir-autogen, elixir-format
 msgid "Keep the log, days"
 msgstr "Хранить журнал, дней"
 
-#: lib/phoenix_kit_sms/web/log_live.ex:314
+#: lib/phoenix_kit_sms/web/log_live.ex:344
 #, elixir-autogen, elixir-format
 msgid "Last 24 hours"
 msgstr "Последние 24 часа"
 
-#: lib/phoenix_kit_sms/web/log_live.ex:316
+#: lib/phoenix_kit_sms/web/log_live.ex:346
 #, elixir-autogen, elixir-format
 msgid "Last 30 days"
 msgstr "Последние 30 дней"
 
-#: lib/phoenix_kit_sms/web/log_live.ex:315
+#: lib/phoenix_kit_sms/web/log_live.ex:345
 #, elixir-autogen, elixir-format
 msgid "Last 7 days"
 msgstr "Последние 7 дней"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:328
-#: lib/phoenix_kit_sms/web/settings_live.ex:545
+#: lib/phoenix_kit_sms/web/settings_live.ex:398
+#: lib/phoenix_kit_sms/web/settings_live.ex:631
 #, elixir-autogen, elixir-format
 msgid "Limit for the site per day"
 msgstr "Лимит на сайт в сутки"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:327
-#: lib/phoenix_kit_sms/web/settings_live.ex:535
+#: lib/phoenix_kit_sms/web/settings_live.ex:397
+#: lib/phoenix_kit_sms/web/settings_live.ex:619
 #, elixir-autogen, elixir-format
 msgid "Limit per number per day"
 msgstr "Лимит на номер в сутки"
 
-#: lib/phoenix_kit_sms/web/components.ex:118
+#: lib/phoenix_kit_sms/web/components.ex:131
 #, elixir-autogen, elixir-format
 msgid "Limited mode: SMS go only to the allowed numbers"
 msgstr "Ограниченный режим: SMS уходят только на разрешённые номера"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:527
+#: lib/phoenix_kit_sms/web/settings_live.ex:609
 #, elixir-autogen, elixir-format
 msgid "Limits and the log"
 msgstr "Лимиты и журнал"
 
-#: lib/phoenix_kit_sms/web/log_live.ex:566
-#: lib/phoenix_kit_sms/web/settings_live.ex:354
+#: lib/phoenix_kit_sms/web/log_live.ex:603
+#: lib/phoenix_kit_sms/web/settings_live.ex:427
 #, elixir-autogen, elixir-format
 msgid "Live"
 msgstr "Боевой"
 
-#: lib/phoenix_kit_sms/web/log_live.ex:564
-#: lib/phoenix_kit_sms/web/settings_live.ex:350
+#: lib/phoenix_kit_sms/web/log_live.ex:601
+#: lib/phoenix_kit_sms/web/settings_live.ex:423
 #, elixir-autogen, elixir-format
 msgid "Log only"
 msgstr "Только журнал"
@@ -365,49 +365,49 @@ msgstr "Только журнал"
 msgid "Logged only"
 msgstr "Только записано"
 
-#: lib/phoenix_kit_sms/web/components.ex:115
+#: lib/phoenix_kit_sms/web/components.ex:128
 #, elixir-autogen, elixir-format
 msgid "Messages are only written to the log."
 msgstr "Сообщения только записываются в журнал."
 
-#: lib/phoenix_kit_sms/web/components.ex:121
+#: lib/phoenix_kit_sms/web/components.ex:134
 #, elixir-autogen, elixir-format
 msgid "Messages to other numbers are stopped."
 msgstr "Сообщения на другие номера останавливаются."
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:320
-#: lib/phoenix_kit_sms/web/settings_live.ex:444
-#: lib/phoenix_kit_sms/web/settings_live.ex:445
+#: lib/phoenix_kit_sms/web/settings_live.ex:390
+#: lib/phoenix_kit_sms/web/settings_live.ex:522
+#: lib/phoenix_kit_sms/web/settings_live.ex:523
 #, elixir-autogen, elixir-format
 msgid "Mode"
 msgstr "Режим"
 
-#: lib/phoenix_kit_sms/web/log_live.ex:514
+#: lib/phoenix_kit_sms/web/log_live.ex:551
 #, elixir-autogen, elixir-format
 msgid "Mode when written"
 msgstr "Режим при записи"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:340
+#: lib/phoenix_kit_sms/web/settings_live.ex:413
 #, elixir-autogen, elixir-format
 msgid "Mon"
 msgstr "Пн"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:371
+#: lib/phoenix_kit_sms/web/settings_live.ex:447
 #, elixir-autogen, elixir-format
 msgid "No connection is chosen, so nothing can be sent. Choose one below."
 msgstr "Подключение не выбрано, поэтому ничего не отправляется. Выберите его ниже."
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:413
+#: lib/phoenix_kit_sms/web/settings_live.ex:490
 #, elixir-autogen, elixir-format
 msgid "No connection that can send SMS yet."
 msgstr "Подключений, которые умеют отправлять SMS, пока нет."
 
-#: lib/phoenix_kit_sms/web/log_live.ex:419
+#: lib/phoenix_kit_sms/web/log_live.ex:454
 #, elixir-autogen, elixir-format
 msgid "No messages yet"
 msgstr "Сообщений пока нет"
 
-#: lib/phoenix_kit_sms/web/log_live.ex:541
+#: lib/phoenix_kit_sms/web/log_live.ex:578
 #, elixir-autogen, elixir-format
 msgid "No reports from the provider yet."
 msgstr "От провайдера пока нет сообщений о статусе."
@@ -427,17 +427,17 @@ msgstr "Нет рабочего подключения"
 msgid "Not delivered"
 msgstr "Не доставлено"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:351
+#: lib/phoenix_kit_sms/web/settings_live.ex:424
 #, elixir-autogen, elixir-format
 msgid "Nothing is sent; messages are written to the log."
 msgstr "Ничего не отправляется; сообщения записываются в журнал."
 
-#: lib/phoenix_kit_sms/web/log_live.ex:419
+#: lib/phoenix_kit_sms/web/log_live.ex:454
 #, elixir-autogen, elixir-format
 msgid "Nothing matches these filters"
 msgstr "Ничего не подходит под фильтры"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:137
+#: lib/phoenix_kit_sms/web/settings_live.ex:167
 #, elixir-autogen, elixir-format
 msgid "Nothing to save: the settings are as they were."
 msgstr "Сохранять нечего: настройки не изменились."
@@ -447,10 +447,10 @@ msgstr "Сохранять нечего: настройки не изменил�
 msgid "Notification"
 msgstr "Уведомление"
 
-#: lib/phoenix_kit_sms/web/log_live.ex:380
-#: lib/phoenix_kit_sms/web/log_live.ex:381
-#: lib/phoenix_kit_sms/web/log_live.ex:403
-#: lib/phoenix_kit_sms/web/settings_live.ex:599
+#: lib/phoenix_kit_sms/web/log_live.ex:414
+#: lib/phoenix_kit_sms/web/log_live.ex:415
+#: lib/phoenix_kit_sms/web/log_live.ex:438
+#: lib/phoenix_kit_sms/web/settings_live.ex:691
 #, elixir-autogen, elixir-format
 msgid "Number"
 msgstr "Номер"
@@ -460,27 +460,27 @@ msgstr "Номер"
 msgid "Number check"
 msgstr "Подтверждение номера"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:471
+#: lib/phoenix_kit_sms/web/settings_live.ex:550
 #, elixir-autogen, elixir-format
 msgid "One number per line, with the country code. Used in the “Allowed numbers only” mode."
 msgstr "Один номер на строку, с кодом страны. Используется в режиме «Только разрешённые номера»."
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:583
+#: lib/phoenix_kit_sms/web/settings_live.ex:674
 #, elixir-autogen, elixir-format
 msgid "Open the log"
 msgstr "Открыть журнал"
 
-#: lib/phoenix_kit_sms/web/log_live.ex:406
+#: lib/phoenix_kit_sms/web/log_live.ex:441
 #, elixir-autogen, elixir-format
 msgid "Parts"
 msgstr "Частей"
 
-#: lib/phoenix_kit_sms/web/log_live.ex:368
+#: lib/phoenix_kit_sms/web/log_live.ex:401
 #, elixir-autogen, elixir-format
 msgid "Period"
 msgstr "Период"
 
-#: lib/phoenix_kit_sms/web/log_live.ex:518
+#: lib/phoenix_kit_sms/web/log_live.ex:555
 #, elixir-autogen, elixir-format
 msgid "Price"
 msgstr "Цена"
@@ -490,7 +490,7 @@ msgstr "Цена"
 msgid "Program"
 msgstr "Программа"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:387
+#: lib/phoenix_kit_sms/web/settings_live.ex:463
 #, elixir-autogen, elixir-format
 msgid "Protection against the same notification being sent twice needs a newer PhoenixKit; with this one it is off."
 msgstr "Защита от двойной отправки одного уведомления требует более нового PhoenixKit; с текущим она выключена."
@@ -500,69 +500,64 @@ msgstr "Защита от двойной отправки одного увед�
 msgid "Provider error %{code}"
 msgstr "Ошибка провайдера %{code}"
 
-#: lib/phoenix_kit_sms/web/log_live.ex:517
+#: lib/phoenix_kit_sms/web/log_live.ex:554
 #, elixir-autogen, elixir-format
 msgid "Provider's id"
 msgstr "ID у провайдера"
 
-#: lib/phoenix_kit_sms/web/log_live.ex:538
+#: lib/phoenix_kit_sms/web/log_live.ex:575
 #, elixir-autogen, elixir-format
 msgid "Provider's reports"
-msgstr "Сообщения провайдера"
+msgstr "Отчёты провайдера"
 
 #: lib/phoenix_kit_sms/web/components.ex:20
 #, elixir-autogen, elixir-format
 msgid "Queued"
 msgstr "В очереди"
 
-#: lib/phoenix_kit_sms/web/log_live.ex:508
+#: lib/phoenix_kit_sms/web/log_live.ex:545
 #, elixir-autogen, elixir-format
 msgid "Recipient"
 msgstr "Получатель"
 
-#: lib/phoenix_kit_sms/web/log_live.ex:391
-#: lib/phoenix_kit_sms/web/log_live.ex:392
+#: lib/phoenix_kit_sms/web/log_live.ex:426
+#: lib/phoenix_kit_sms/web/log_live.ex:427
 #, elixir-autogen, elixir-format
 msgid "Recipient's e-mail"
 msgstr "E-mail получателя"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:353
+#: lib/phoenix_kit_sms/web/settings_live.ex:426
 #, elixir-autogen, elixir-format
 msgid "SMS go only to the numbers on the list below; others are stopped."
 msgstr "SMS уходят только на номера из списка ниже; остальные останавливаются."
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:345
+#: lib/phoenix_kit_sms/web/settings_live.ex:418
 #, elixir-autogen, elixir-format
 msgid "Sat"
 msgstr "Сб"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:638
+#: lib/phoenix_kit_sms/web/settings_live.ex:737
 #, elixir-autogen, elixir-format
 msgid "Save and go live"
 msgstr "Сохранить и включить боевой режим"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:580
+#: lib/phoenix_kit_sms/web/settings_live.ex:671
 #, elixir-autogen, elixir-format
 msgid "Save settings"
 msgstr "Сохранить настройки"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:579
-#: lib/phoenix_kit_sms/web/settings_live.ex:636
+#: lib/phoenix_kit_sms/web/settings_live.ex:670
+#: lib/phoenix_kit_sms/web/settings_live.ex:735
 #, elixir-autogen, elixir-format
 msgid "Saving…"
 msgstr "Сохраняю…"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:588
+#: lib/phoenix_kit_sms/web/settings_live.ex:679
 #, elixir-autogen, elixir-format
 msgid "Send a test SMS"
 msgstr "Отправить тестовое SMS"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:566
-#, elixir-autogen, elixir-format
-msgid "Send one summary from this many held messages"
-msgstr "Отправлять одну сводку, начиная с такого числа отложенных сообщений"
-
-#: lib/phoenix_kit_sms/web/settings_live.ex:606
+#: lib/phoenix_kit_sms/web/settings_live.ex:698
 #, elixir-autogen, elixir-format
 msgid "Send test SMS"
 msgstr "Отправить тест"
@@ -572,47 +567,47 @@ msgstr "Отправить тест"
 msgid "Sending"
 msgstr "Отправляется"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:605
+#: lib/phoenix_kit_sms/web/settings_live.ex:697
 #, elixir-autogen, elixir-format
 msgid "Sending…"
 msgstr "Отправляю…"
 
 #: lib/phoenix_kit_sms/web/components.ex:23
-#: lib/phoenix_kit_sms/web/log_live.ex:511
+#: lib/phoenix_kit_sms/web/log_live.ex:548
 #, elixir-autogen, elixir-format
 msgid "Sent"
 msgstr "Отправлено"
 
-#: lib/phoenix_kit_sms/web/components.ex:130
-#: lib/phoenix_kit_sms/web/settings_live.ex:57
-#: lib/phoenix_kit_sms/web/settings_live.ex:331
+#: lib/phoenix_kit_sms/web/components.ex:143
+#: lib/phoenix_kit_sms/web/settings_live.ex:62
+#: lib/phoenix_kit_sms/web/settings_live.ex:401
 #, elixir-autogen, elixir-format
 msgid "Settings"
 msgstr "Настройки"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:56
+#: lib/phoenix_kit_sms/web/settings_live.ex:61
 #, elixir-autogen, elixir-format
 msgid "Settings of text messages"
 msgstr "Настройки SMS"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:172
+#: lib/phoenix_kit_sms/web/settings_live.ex:185
 #, elixir-autogen, elixir-format
 msgid "Settings saved."
 msgstr "Настройки сохранены."
 
-#: lib/phoenix_kit_sms/web/log_live.ex:363
-#: lib/phoenix_kit_sms/web/log_live.ex:407
+#: lib/phoenix_kit_sms/web/log_live.ex:396
+#: lib/phoenix_kit_sms/web/log_live.ex:442
 #, elixir-autogen, elixir-format
 msgid "Source"
 msgstr "Источник"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:620
+#: lib/phoenix_kit_sms/web/settings_live.ex:719
 #, elixir-autogen, elixir-format
 msgid "Start sending real SMS?"
 msgstr "Начать отправку настоящих SMS?"
 
-#: lib/phoenix_kit_sms/web/log_live.ex:358
-#: lib/phoenix_kit_sms/web/log_live.ex:405
+#: lib/phoenix_kit_sms/web/log_live.ex:391
+#: lib/phoenix_kit_sms/web/log_live.ex:440
 #, elixir-autogen, elixir-format
 msgid "Status"
 msgstr "Статус"
@@ -622,17 +617,12 @@ msgstr "Статус"
 msgid "Stopped"
 msgstr "Остановлено"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:330
-#, elixir-autogen, elixir-format
-msgid "Summary from"
-msgstr "Сводка от"
-
-#: lib/phoenix_kit_sms/web/settings_live.ex:346
+#: lib/phoenix_kit_sms/web/settings_live.ex:419
 #, elixir-autogen, elixir-format
 msgid "Sun"
 msgstr "Вс"
 
-#: lib/phoenix_kit_sms/web/log_live.ex:527
+#: lib/phoenix_kit_sms/web/log_live.ex:564
 #, elixir-autogen, elixir-format
 msgid "Tags"
 msgstr "Метки"
@@ -642,47 +632,47 @@ msgstr "Метки"
 msgid "Test"
 msgstr "Тест"
 
-#: lib/phoenix_kit_sms/web/components.ex:112
+#: lib/phoenix_kit_sms/web/components.ex:125
 #, elixir-autogen, elixir-format
 msgid "Test mode: no SMS are sent"
 msgstr "Тестовый режим: SMS не отправляются"
 
-#: lib/phoenix_kit_sms/web/log_live.ex:404
+#: lib/phoenix_kit_sms/web/log_live.ex:439
 #, elixir-autogen, elixir-format
 msgid "Text"
 msgstr "Текст"
 
-#: lib/phoenix_kit_sms/web/log_live.ex:423
+#: lib/phoenix_kit_sms/web/log_live.ex:458
 #, elixir-autogen, elixir-format
 msgid "Text messages the site sends or logs will appear here."
 msgstr "Здесь появятся SMS, которые сайт отправляет или записывает в журнал."
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:217
+#: lib/phoenix_kit_sms/web/settings_live.ex:257
 #, elixir-autogen, elixir-format
 msgid "That is not a phone number."
 msgstr "Это не номер телефона."
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:238
+#: lib/phoenix_kit_sms/web/settings_live.ex:301
 #, elixir-autogen, elixir-format
 msgid "The SMS module is switched off."
 msgstr "Модуль SMS выключен."
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:374
+#: lib/phoenix_kit_sms/web/settings_live.ex:450
 #, elixir-autogen, elixir-format
 msgid "The chosen connection is not working. Check it in Integrations; until then messages fail."
 msgstr "Выбранное подключение не работает. Проверьте его в «Интеграциях»; пока сообщения будут завершаться ошибкой."
 
-#: lib/phoenix_kit_sms/web/settings_form.ex:70
+#: lib/phoenix_kit_sms/web/settings_form.ex:98
 #, elixir-autogen, elixir-format
 msgid "The form could not be read."
 msgstr "Не удалось прочитать форму."
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:572
+#: lib/phoenix_kit_sms/web/settings_live.ex:663
 #, elixir-autogen, elixir-format
 msgid "The log is kept for ever: the numbers and texts of every message stay in the database. Set a number of days unless that is needed."
 msgstr "Журнал хранится бессрочно: номера и тексты всех сообщений остаются в базе. Задайте число дней, если это не нужно."
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:611
+#: lib/phoenix_kit_sms/web/settings_live.ex:703
 #, elixir-autogen, elixir-format
 msgid "The message is"
 msgstr "Статус сообщения:"
@@ -702,7 +692,7 @@ msgstr "Исход неизвестен"
 msgid "The person turned SMS off"
 msgstr "Сотрудник отключил SMS"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:434
+#: lib/phoenix_kit_sms/web/settings_live.ex:512
 #, elixir-autogen, elixir-format
 msgid "The provider calls it to tell the site that a message was delivered."
 msgstr "Провайдер обращается по нему, чтобы сообщить о доставке сообщения."
@@ -712,59 +702,60 @@ msgstr "Провайдер обращается по нему, чтобы соо
 msgid "The provider refused the message"
 msgstr "Провайдер отклонил сообщение"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:177
+#: lib/phoenix_kit_sms/web/settings_live.ex:198
 #, elixir-autogen, elixir-format
 msgid "The settings could not be saved. Try again."
 msgstr "Не удалось сохранить настройки. Попробуйте ещё раз."
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:377
+#: lib/phoenix_kit_sms/web/settings_live.ex:453
 #, elixir-autogen, elixir-format
 msgid "The site does not run the “sms” job queue, so messages wait unsent. Run the PhoenixKit update, or add the queue sms: 5 to the Oban settings."
 msgstr "Сайт не запускает очередь заданий «sms», поэтому сообщения не отправляются. Выполните обновление PhoenixKit или добавьте очередь sms: 5 в настройки Oban."
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:591
+#: lib/phoenix_kit_sms/web/settings_live.ex:682
 #, elixir-autogen, elixir-format
 msgid "The test follows the mode and the limits like any other message."
 msgstr "Тест подчиняется режиму и лимитам, как любое другое сообщение."
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:243
+#: lib/phoenix_kit_sms/web/settings_live.ex:268
+#: lib/phoenix_kit_sms/web/settings_live.ex:306
 #, elixir-autogen, elixir-format
 msgid "The test message could not be made."
 msgstr "Не удалось создать тестовое сообщение."
 
-#: lib/phoenix_kit_sms/web/settings_form.ex:133
-#: lib/phoenix_kit_sms/web/settings_form.ex:158
+#: lib/phoenix_kit_sms/web/settings_form.ex:171
+#: lib/phoenix_kit_sms/web/settings_form.ex:196
 #, elixir-autogen, elixir-format
 msgid "The value could not be read."
 msgstr "Не удалось прочитать значение."
 
-#: lib/phoenix_kit_sms/web/settings_form.ex:251
+#: lib/phoenix_kit_sms/web/settings_form.ex:294
 #, elixir-autogen, elixir-format
 msgid "The window must end after it starts."
 msgstr "Рабочее время должно заканчиваться позже, чем начинается."
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:437
+#: lib/phoenix_kit_sms/web/settings_live.ex:515
 #, elixir-autogen, elixir-format
 msgid "This address is not reachable from the internet (it needs https and a public site address). Delivery is not reported; messages stay at “Sent”."
 msgstr "Этот адрес недоступен из интернета (нужны https и публичный адрес сайта). О доставке не сообщается; сообщения остаются в статусе «Отправлено»."
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:222
+#: lib/phoenix_kit_sms/web/settings_live.ex:283
 #, elixir-autogen, elixir-format
 msgid "This is a test SMS from the site."
 msgstr "Это тестовое SMS с сайта."
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:343
+#: lib/phoenix_kit_sms/web/settings_live.ex:416
 #, elixir-autogen, elixir-format
 msgid "Thu"
 msgstr "Чт"
 
-#: lib/phoenix_kit_sms/web/log_live.ex:402
+#: lib/phoenix_kit_sms/web/log_live.ex:437
 #, elixir-autogen, elixir-format
 msgid "Time"
 msgstr "Время"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:326
-#: lib/phoenix_kit_sms/web/settings_live.ex:519
+#: lib/phoenix_kit_sms/web/settings_live.ex:396
+#: lib/phoenix_kit_sms/web/settings_live.ex:601
 #, elixir-autogen, elixir-format
 msgid "Time zone"
 msgstr "Часовой пояс"
@@ -774,12 +765,12 @@ msgstr "Часовой пояс"
 msgid "Too many held messages for one person"
 msgstr "Слишком много отложенных сообщений у одного человека"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:341
+#: lib/phoenix_kit_sms/web/settings_live.ex:414
 #, elixir-autogen, elixir-format
 msgid "Tue"
 msgstr "Вт"
 
-#: lib/phoenix_kit_sms/web/log_live.ex:516
+#: lib/phoenix_kit_sms/web/log_live.ex:553
 #, elixir-autogen, elixir-format
 msgid "Type"
 msgstr "Тип"
@@ -787,110 +778,132 @@ msgstr "Тип"
 #: lib/phoenix_kit_sms/web/components.ex:77
 #, elixir-autogen, elixir-format
 msgid "Waited too long"
-msgstr "Ждало слишком долго"
+msgstr "Ожидало слишком долго"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:342
+#: lib/phoenix_kit_sms/web/settings_live.ex:415
 #, elixir-autogen, elixir-format
 msgid "Wed"
 msgstr "Ср"
 
-#: lib/phoenix_kit_sms/web/settings_form.ex:128
+#: lib/phoenix_kit_sms/web/settings_form.ex:166
 #, elixir-autogen, elixir-format
 msgid "Window on or off could not be read."
 msgstr "Не удалось прочитать, включено ли рабочее время."
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:323
-#: lib/phoenix_kit_sms/web/settings_live.ex:484
+#: lib/phoenix_kit_sms/web/settings_live.ex:393
+#: lib/phoenix_kit_sms/web/settings_live.ex:563
 #, elixir-autogen, elixir-format
 msgid "Working days"
 msgstr "Рабочие дни"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:322
-#: lib/phoenix_kit_sms/web/settings_live.ex:476
+#: lib/phoenix_kit_sms/web/settings_live.ex:392
+#: lib/phoenix_kit_sms/web/settings_live.ex:555
 #, elixir-autogen, elixir-format
 msgid "Working hours"
 msgstr "Рабочее время"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:382
+#: lib/phoenix_kit_sms/web/settings_live.ex:458
 #, elixir-autogen, elixir-format
 msgid "Working hours need a time zone, and none is set. Until one is chosen, messages that wait for working hours are held."
 msgstr "Для рабочего времени нужен часовой пояс, а он не задан. Пока его нет, сообщения, ожидающие рабочего времени, остаются отложенными."
 
-#: lib/phoenix_kit_sms/web/settings_form.ex:200
-#, elixir-autogen, elixir-format
-msgid "Write a whole number, 0 or more."
-msgstr "Введите целое число, 0 или больше."
-
-#: lib/phoenix_kit_sms/web/settings_form.ex:201
-#, elixir-autogen, elixir-format
-msgid "Write a whole number, 1 or more."
-msgstr "Введите целое число, 1 или больше."
-
-#: lib/phoenix_kit_sms/web/settings_live.ex:213
+#: lib/phoenix_kit_sms/web/settings_live.ex:253
 #, elixir-autogen, elixir-format
 msgid "Write the number with the country code, like +372 5555 1234."
 msgstr "Введите номер с кодом страны, например +372 5555 1234."
 
-#: lib/phoenix_kit_sms/web/settings_form.ex:184
+#: lib/phoenix_kit_sms/web/settings_form.ex:225
 #, elixir-autogen, elixir-format
 msgid "Write the time as hours and minutes, like 09:00."
 msgstr "Введите время в часах и минутах, например 09:00."
 
-#: lib/phoenix_kit_sms/web/log_live.ex:72
-#: lib/phoenix_kit_sms/web/log_live.ex:136
+#: lib/phoenix_kit_sms/web/log_live.ex:76
+#: lib/phoenix_kit_sms/web/log_live.ex:162
+#: lib/phoenix_kit_sms/web/log_live.ex:167
 #, elixir-autogen, elixir-format
 msgid "You do not have access to the SMS log."
 msgstr "У вас нет доступа к журналу SMS."
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:71
-#: lib/phoenix_kit_sms/web/settings_live.ex:125
+#: lib/phoenix_kit_sms/web/settings_live.ex:76
+#: lib/phoenix_kit_sms/web/settings_live.ex:128
 #, elixir-autogen, elixir-format
 msgid "You do not have access to the SMS settings."
 msgstr "У вас нет доступа к настройкам SMS."
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:314
+#: lib/phoenix_kit_sms/web/settings_live.ex:384
 #, elixir-autogen, elixir-format
 msgid "connected"
 msgstr "подключено"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:316
+#: lib/phoenix_kit_sms/web/settings_live.ex:386
 #, elixir-autogen, elixir-format
 msgid "error"
 msgstr "ошибка"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:315
+#: lib/phoenix_kit_sms/web/settings_live.ex:385
 #, elixir-autogen, elixir-format
 msgid "not checked yet"
 msgstr "ещё не проверено"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:317
+#: lib/phoenix_kit_sms/web/settings_live.ex:387
 #, elixir-autogen, elixir-format
 msgid "not connected"
 msgstr "не подключено"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:409
+#: lib/phoenix_kit_sms/web/settings_live.ex:486
 #, elixir-autogen, elixir-format
 msgid "— not chosen —"
 msgstr "— не выбрано —"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:522
+#: lib/phoenix_kit_sms/web/settings_live.ex:604
 #, elixir-autogen, elixir-format
 msgid "— not set —"
 msgstr "— не задан —"
 
-#: lib/phoenix_kit_sms/web/settings_form.ex:233
+#: lib/phoenix_kit_sms/web/settings_form.ex:276
 #, elixir-autogen, elixir-format
 msgid "“%{number}” is not a number in international form. Write it with the country code, like +372 5555 1234."
 msgstr "«%{number}» — не номер в международном формате. Укажите его с кодом страны, например +372 5555 1234."
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:325
-#: lib/phoenix_kit_sms/web/settings_live.ex:511
+#: lib/phoenix_kit_sms/web/settings_live.ex:395
+#: lib/phoenix_kit_sms/web/settings_live.ex:592
 #, elixir-autogen, elixir-format
 msgid "Closes at"
 msgstr "Конец"
 
-#: lib/phoenix_kit_sms/web/settings_live.ex:324
-#: lib/phoenix_kit_sms/web/settings_live.ex:503
+#: lib/phoenix_kit_sms/web/settings_live.ex:394
+#: lib/phoenix_kit_sms/web/settings_live.ex:583
 #, elixir-autogen, elixir-format
 msgid "Opens at"
 msgstr "Начало"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:657
+#, elixir-autogen, elixir-format
+msgid "A person with this many held SMS or more gets one summary instead."
+msgstr "Если у человека накопилось столько отложенных SMS или больше, он получит одну сводку."
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:400
+#: lib/phoenix_kit_sms/web/settings_live.ex:656
+#, elixir-autogen, elixir-format
+msgid "Summary from how many held SMS"
+msgstr "Сводка — от скольких отложенных SMS"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:201
+#, elixir-autogen, elixir-format
+msgid "Only some of the settings were saved: %{names}. The rest could not be. Try again."
+msgstr "Сохранена только часть настроек: %{names}. Остальные сохранить не удалось. Попробуйте ещё раз."
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:212
+#, elixir-autogen, elixir-format
+msgid "Someone else changed this meanwhile, so it stays as they set it: %{names}."
+msgstr "Это уже изменил кто-то другой, поэтому остаётся как он задал: %{names}."
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:274
+#, elixir-autogen, elixir-format
+msgid "Too many test messages in a minute. Wait a little."
+msgstr "Слишком много тестовых сообщений за минуту. Подождите немного."
+
+#: lib/phoenix_kit_sms/web/settings_form.ex:243
+#, elixir-autogen, elixir-format
+msgid "Write a whole number from %{min} to %{max}."
+msgstr "Введите целое число от %{min} до %{max}."

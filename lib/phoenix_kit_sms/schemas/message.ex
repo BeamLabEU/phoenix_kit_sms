@@ -90,6 +90,10 @@ defmodule PhoenixKitSms.Schemas.Message do
   @spec statuses() :: [String.t()]
   def statuses, do: @statuses
 
+  @doc "The values of `source`."
+  @spec sources() :: [String.t()]
+  def sources, do: @sources
+
   @doc """
   The place of a status on the way forward: `held` 0, `queued` 1, `sending` 2,
   `sent` 3, every end state 4. An unknown status is `-1`, so it never wins.

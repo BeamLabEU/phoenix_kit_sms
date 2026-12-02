@@ -5,9 +5,11 @@ defmodule PhoenixKitSms.Web.SettingsLive do
   address the provider reports to, and a test send.
 
   The form is checked as a whole before anything is written
-  (`PhoenixKitSms.Web.SettingsForm`); a save writes only what changed and one
-  activity entry that names the keys, never a value. Switching the mode to `live`
-  starts paid sending, so it waits for a second, explicit click.
+  (`PhoenixKitSms.Web.SettingsForm`); a save writes only what the operator
+  changed (against what the form was loaded with) and one activity entry that
+  names the keys, never a value — also when a later write fails, for the keys
+  already written. Switching the mode to `live` starts paid sending, so it waits
+  for a second, explicit click, decided on the mode stored at that moment.
 
   Banners say what is wrong around the module: not in test mode, no usable
   connection, the host's Oban not running the `sms` queue, no time zone for the
@@ -41,6 +43,9 @@ defmodule PhoenixKitSms.Web.SettingsLive do
   alias PhoenixKitSms.{CallbackUrl, Config, Health, Messages, Phone}
   alias PhoenixKitSms.Web.{Access, SettingsForm}
   alias PhoenixKitWeb.Actor
+
+  # Test sends one person may make in a minute.
+  @test_per_minute 5
 
   @impl true
   def mount(_params, session, socket) do
@@ -86,9 +91,9 @@ defmodule PhoenixKitSms.Web.SettingsLive do
       else: {:noreply, denied(socket)}
   end
 
-  def handle_event("confirm_live", _params, %{assigns: %{pending: %{} = changes}} = socket) do
+  def handle_event("confirm_live", _params, %{assigns: %{pending: %{} = pending}} = socket) do
     if Access.allowed?(socket),
-      do: {:noreply, socket |> assign(pending: nil) |> apply_changes(changes)},
+      do: {:noreply, socket |> assign(pending: nil) |> apply_changes(pending)},
       else: {:noreply, denied(socket)}
   end
 
@@ -101,18 +106,16 @@ defmodule PhoenixKitSms.Web.SettingsLive do
       else: {:noreply, denied(socket)}
   end
 
-  # A crafted event without the fields the page sends.
-  def handle_event(event, _params, socket)
-      when event in ["validate", "save", "confirm_live", "test_send"],
-      do: {:noreply, socket}
-
+  # A crafted event without the fields the page sends, or one nobody sends.
   def handle_event(_event, _params, socket), do: {:noreply, socket}
 
   @impl true
-  def handle_info({:sms_status, uuid, status}, socket) do
+  def handle_info({:sms_status, uuid, _status}, socket) do
     case socket.assigns.test_result do
       %{uuid: ^uuid} = result ->
-        {:noreply, assign(socket, :test_result, %{result | status: status})}
+        if Access.allowed?(socket),
+          do: {:noreply, assign(socket, :test_result, test_result(Messages.get(uuid), result))},
+          else: {:noreply, denied(socket) |> push_navigate(to: Routes.path("/admin"))}
 
       _other ->
         {:noreply, socket}
@@ -128,25 +131,25 @@ defmodule PhoenixKitSms.Web.SettingsLive do
 
   defp save(socket, params) do
     offered = Enum.map(socket.assigns.connections, & &1.uuid)
+    # A new save replaces whatever waited for a confirmation.
+    socket = assign(socket, pending: nil)
 
-    case SettingsForm.parse(params, offered) do
-      {:ok, changes} when changes == %{} ->
+    case SettingsForm.parse(params, offered, socket.assigns.loaded) do
+      {:ok, changes, conflicts} when changes == %{} ->
         socket
         |> assign(errors: [], timezone_refused?: false)
-        |> assign_form(socket.assigns.values |> Map.merge(form_values(params)))
-        |> put_flash(:info, gettext("Nothing to save: the settings are as they were."))
+        |> after_nothing(conflicts, params)
 
-      {:ok, %{mode: "live"} = changes} ->
-        if socket.assigns.mode == :live do
-          apply_changes(socket, changes)
-        else
-          socket
-          |> assign(errors: [], timezone_refused?: false, pending: changes)
-          |> assign_form(Map.merge(socket.assigns.values, form_values(params)))
-        end
+      {:ok, %{mode: "live"} = changes, conflicts} ->
+        # Whatever the page showed, going live from a mode that is not live now
+        # (`parse/3` drops a mode that is) waits for the click.
+        socket
+        |> assign(errors: [], timezone_refused?: false)
+        |> assign(pending: %{changes: changes, conflicts: conflicts})
+        |> assign_form(Map.merge(socket.assigns.values, form_values(params)))
 
-      {:ok, changes} ->
-        apply_changes(socket, changes)
+      {:ok, changes, conflicts} ->
+        apply_changes(socket, %{changes: changes, conflicts: conflicts})
 
       {:error, errors} ->
         socket
@@ -158,29 +161,65 @@ defmodule PhoenixKitSms.Web.SettingsLive do
     end
   end
 
-  defp apply_changes(socket, changes) do
-    actor = Actor.uuid(socket)
-    old_mode = socket.assigns.mode
-
-    case SettingsForm.save(changes, actor) do
-      {:ok, keys} ->
-        log_saved(socket, keys, old_mode, changes)
-
-        socket
-        |> assign(errors: [], timezone_refused?: false)
-        |> refresh()
-        |> put_flash(:info, gettext("Settings saved."))
-
-      {:error, _key} ->
-        socket
-        |> refresh()
-        |> put_flash(:error, gettext("The settings could not be saved. Try again."))
-    end
+  defp after_nothing(socket, [], params) do
+    socket
+    |> assign_form(socket.assigns.values |> Map.merge(form_values(params)))
+    |> put_flash(:info, gettext("Nothing to save: the settings are as they were."))
   end
+
+  defp after_nothing(socket, conflicts, _params),
+    do: socket |> refresh() |> put_conflicts(conflicts)
+
+  defp apply_changes(socket, %{changes: changes, conflicts: conflicts}) do
+    # The mode the change starts from is the one stored now, not the page's.
+    old_mode = Config.mode()
+
+    socket =
+      case SettingsForm.save(changes, Actor.uuid(socket)) do
+        {:ok, keys} ->
+          log_saved(socket, keys, old_mode)
+
+          socket
+          |> assign(errors: [], timezone_refused?: false)
+          |> refresh()
+          |> put_flash(:info, gettext("Settings saved."))
+
+        {:error, _key, written} ->
+          if written != [], do: log_saved(socket, written, old_mode)
+
+          socket
+          |> refresh()
+          |> put_flash(:error, save_failed(written))
+      end
+
+    put_conflicts(socket, conflicts)
+  end
+
+  defp save_failed([]), do: gettext("The settings could not be saved. Try again.")
+
+  defp save_failed(written) do
+    gettext("Only some of the settings were saved: %{names}. The rest could not be. Try again.",
+      names: names(written)
+    )
+  end
+
+  defp put_conflicts(socket, []), do: socket
+
+  defp put_conflicts(socket, conflicts) do
+    put_flash(
+      socket,
+      :error,
+      gettext("Someone else changed this meanwhile, so it stays as they set it: %{names}.",
+        names: names(conflicts)
+      )
+    )
+  end
+
+  defp names(keys), do: Enum.map_join(keys, ", ", &key_label/1)
 
   # One entry for the save, naming the keys; one more for a change of mode. Never
   # a value (the allowed list is numbers), never a number or a text.
-  defp log_saved(socket, keys, old_mode, changes) do
+  defp log_saved(socket, keys, old_mode) do
     opts = Actor.opts(socket)
 
     Activity.log(
@@ -189,11 +228,12 @@ defmodule PhoenixKitSms.Web.SettingsLive do
       opts ++ [metadata: %{"keys" => Enum.map(keys, &Atom.to_string/1)}]
     )
 
-    if Map.has_key?(changes, :mode) do
+    if :mode in keys do
       Activity.log(
         "sms",
         "sms.mode_changed",
-        opts ++ [metadata: %{"from" => Atom.to_string(old_mode), "to" => changes.mode}]
+        opts ++
+          [metadata: %{"from" => Atom.to_string(old_mode), "to" => Atom.to_string(Config.mode())}]
       )
     end
 
@@ -219,7 +259,30 @@ defmodule PhoenixKitSms.Web.SettingsLive do
   end
 
   defp send_test(socket, number) do
-    case PhoenixKitSms.send(number, gettext("This is a test SMS from the site."), source: "test") do
+    actor = Actor.uuid(socket)
+
+    cond do
+      is_nil(actor) ->
+        assign(socket,
+          test_result: nil,
+          test_error: gettext("The test message could not be made.")
+        )
+
+      Messages.count_test_sends(actor, 60) >= @test_per_minute ->
+        assign(socket,
+          test_result: nil,
+          test_error: gettext("Too many test messages in a minute. Wait a little.")
+        )
+
+      true ->
+        send_test(socket, number, actor)
+    end
+  end
+
+  defp send_test(socket, number, actor) do
+    body = gettext("This is a test SMS from the site.")
+
+    case PhoenixKitSms.send(number, body, source: "test", tags: %{"_test_actor" => actor}) do
       {:ok, row} ->
         Activity.log(
           "sms",
@@ -232,7 +295,7 @@ defmodule PhoenixKitSms.Web.SettingsLive do
             ]
         )
 
-        assign(socket, test_result: %{uuid: row.uuid, status: row.status}, test_error: nil)
+        assign(socket, test_result: test_result(row, nil), test_error: nil)
 
       {:error, :disabled} ->
         assign(socket, test_result: nil, test_error: gettext("The SMS module is switched off."))
@@ -245,6 +308,12 @@ defmodule PhoenixKitSms.Web.SettingsLive do
     end
   end
 
+  # What the page keeps of the test row: its uuid, status and the reason.
+  defp test_result(%{uuid: uuid, status: status, error_code: code}, _old),
+    do: %{uuid: uuid, status: status, error_code: code}
+
+  defp test_result(nil, old), do: old
+
   # ── what the page shows ───────────────────────────────────────────────
 
   # Everything read from the settings: the form's values, the connections, the
@@ -255,6 +324,7 @@ defmodule PhoenixKitSms.Web.SettingsLive do
     socket
     |> assign(
       mode: Config.mode(),
+      loaded: SettingsForm.snapshot(),
       connections: connections,
       connection_state: Health.connection_state(connections),
       queue_missing?: Health.queue_missing?(),
@@ -327,8 +397,11 @@ defmodule PhoenixKitSms.Web.SettingsLive do
   defp field_label("limit_user_day"), do: gettext("Limit per number per day")
   defp field_label("limit_global_day"), do: gettext("Limit for the site per day")
   defp field_label("retention_days"), do: gettext("Keep the log, days")
-  defp field_label("summary_threshold"), do: gettext("Summary from")
+  defp field_label("summary_threshold"), do: gettext("Summary from how many held SMS")
   defp field_label(_other), do: gettext("Settings")
+
+  defp key_label(:window_days), do: field_label("days")
+  defp key_label(key), do: key |> Atom.to_string() |> field_label()
 
   defp error_for(errors, field) do
     case List.keyfind(errors, field, 0) do
@@ -354,6 +427,9 @@ defmodule PhoenixKitSms.Web.SettingsLive do
       {"live", gettext("Live"), gettext("Every message is sent, and paid for.")}
     ]
   end
+
+  defp bound_min(key), do: key |> Config.bounds() |> elem(0)
+  defp bound_max(key), do: key |> Config.bounds() |> elem(1)
 
   defp retention_zero?(values), do: String.trim(values["retention_days"] || "") == "0"
 
@@ -401,6 +477,7 @@ defmodule PhoenixKitSms.Web.SettingsLive do
 
         <.form_section title={gettext("Connection")} icon="hero-signal">
           <.select
+            wrap_label
             id="sms-integration"
             name="settings[integration_uuid]"
             label={gettext("Connection used for sending")}
@@ -424,6 +501,7 @@ defmodule PhoenixKitSms.Web.SettingsLive do
 
           <div :if={@callback} class="flex flex-col gap-2">
             <.input
+              wrap_label
               id="sms-callback-url"
               type="text"
               name="callback_url"
@@ -462,6 +540,7 @@ defmodule PhoenixKitSms.Web.SettingsLive do
             </label>
           </fieldset>
           <.textarea
+            wrap_label
             id="sms-allowlist"
             name="settings[allowlist]"
             label={gettext("Allowed numbers")}
@@ -497,6 +576,7 @@ defmodule PhoenixKitSms.Web.SettingsLive do
           <p :if={error_for(@errors, "days") != []} class="text-sm text-error">{error_for(@errors, "days")}</p>
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <.input
+              wrap_label
               id="sms-window-from"
               type="time"
               name="settings[window_from]"
@@ -505,6 +585,7 @@ defmodule PhoenixKitSms.Web.SettingsLive do
               errors={error_for(@errors, "window_from")}
             />
             <.input
+              wrap_label
               id="sms-window-to"
               type="time"
               name="settings[window_to]"
@@ -514,6 +595,7 @@ defmodule PhoenixKitSms.Web.SettingsLive do
             />
           </div>
           <.select
+            wrap_label
             id="sms-timezone"
             name="settings[timezone]"
             label={gettext("Time zone")}
@@ -527,9 +609,11 @@ defmodule PhoenixKitSms.Web.SettingsLive do
         <.form_section title={gettext("Limits and the log")} icon="hero-shield-check">
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <.input
+              wrap_label
               id="sms-limit-user"
               type="number"
-              min="1"
+              min={bound_min(:limit_user_day)}
+              max={bound_max(:limit_user_day)}
               inputmode="numeric"
               name="settings[limit_user_day]"
               label={gettext("Limit per number per day")}
@@ -537,9 +621,11 @@ defmodule PhoenixKitSms.Web.SettingsLive do
               errors={error_for(@errors, "limit_user_day")}
             />
             <.input
+              wrap_label
               id="sms-limit-global"
               type="number"
-              min="1"
+              min={bound_min(:limit_global_day)}
+              max={bound_max(:limit_global_day)}
               inputmode="numeric"
               name="settings[limit_global_day]"
               label={gettext("Limit for the site per day")}
@@ -547,9 +633,11 @@ defmodule PhoenixKitSms.Web.SettingsLive do
               errors={error_for(@errors, "limit_global_day")}
             />
             <.input
+              wrap_label
               id="sms-retention"
               type="number"
-              min="0"
+              min={bound_min(:retention_days)}
+              max={bound_max(:retention_days)}
               inputmode="numeric"
               name="settings[retention_days]"
               label={gettext("Keep the log, days")}
@@ -558,12 +646,15 @@ defmodule PhoenixKitSms.Web.SettingsLive do
               errors={error_for(@errors, "retention_days")}
             />
             <.input
+              wrap_label
               id="sms-threshold"
               type="number"
-              min="1"
+              min={bound_min(:summary_threshold)}
+              max={bound_max(:summary_threshold)}
               inputmode="numeric"
               name="settings[summary_threshold]"
-              label={gettext("Send one summary from this many held messages")}
+              label={gettext("Summary from how many held SMS")}
+              hint={gettext("A person with this many held SMS or more gets one summary instead.")}
               value={@values["summary_threshold"]}
               errors={error_for(@errors, "summary_threshold")}
             />
@@ -593,6 +684,7 @@ defmodule PhoenixKitSms.Web.SettingsLive do
           <div class="flex flex-col gap-2 sm:flex-row sm:items-end">
             <div class="min-w-0 flex-1">
               <.input
+                wrap_label
                 id="sms-test-number"
                 type="tel"
                 name="test[number]"
@@ -610,6 +702,13 @@ defmodule PhoenixKitSms.Web.SettingsLive do
           <p :if={@test_result} id="sms-test-result" class="flex items-center gap-2 text-sm">
             <span>{gettext("The message is")}</span>
             <.status_badge status={@test_result.status} />
+          </p>
+          <p
+            :if={@test_result && @test_result.error_code}
+            id="sms-test-reason"
+            class="text-sm text-base-content/70"
+          >
+            {error_label(@test_result.error_code)}
           </p>
         </.form>
       </.form_section>

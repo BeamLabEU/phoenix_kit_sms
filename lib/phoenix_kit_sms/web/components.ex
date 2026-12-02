@@ -84,15 +84,28 @@ defmodule PhoenixKitSms.Web.Components do
   # ── time ──────────────────────────────────────────────────────────────
 
   @doc """
-  A moment as the people of the site read it: in the working-hours time zone
-  (or the site's when none is set), `dd.mm hh:mm`, with the year when `:long`.
+  The time zone moments are shown in: the working-hours zone (or the site's when
+  none is set), `nil` when neither is a valid name — then `time/3` says "UTC".
+  Read once per page, not once per moment.
   """
-  @spec time(DateTime.t() | nil, :short | :long) :: String.t()
-  def time(nil, _style), do: "—"
+  @spec zone() :: String.t() | nil
+  def zone, do: Config.get(:timezone)
 
-  def time(%DateTime{} = at, style) do
-    local = TimeZone.shift(at, Config.get(:timezone))
-    Calendar.strftime(local, if(style == :long, do: "%d.%m.%Y %H:%M:%S", else: "%d.%m %H:%M"))
+  @doc """
+  A moment as the people of the site read it: `dd.mm hh:mm` in `zone` (see
+  `zone/0`), with the year and seconds when `:long`. Without a zone it is UTC,
+  and says so.
+  """
+  @spec time(DateTime.t() | nil, :short | :long, String.t() | nil) :: String.t()
+  def time(nil, _style, _zone), do: "—"
+
+  def time(%DateTime{} = at, style, zone) do
+    format = if style == :long, do: "%d.%m.%Y %H:%M:%S", else: "%d.%m %H:%M"
+
+    case zone do
+      nil -> Calendar.strftime(at, format) <> " UTC"
+      zone -> at |> TimeZone.shift(zone) |> Calendar.strftime(format)
+    end
   end
 
   # ── banners ───────────────────────────────────────────────────────────

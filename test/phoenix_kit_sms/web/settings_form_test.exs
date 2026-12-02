@@ -1,0 +1,73 @@
+defmodule PhoenixKitSms.Web.SettingsFormTest do
+  @moduledoc "The settings form apart from the page: what a save writes, and what it says when a write fails."
+
+  use PhoenixKitSms.SmsCase
+
+  alias PhoenixKitSms.Config
+  alias PhoenixKitSms.Web.SettingsForm
+
+  describe "save/3" do
+    test "writes the keys in order and returns them" do
+      assert {:ok, [:limit_user_day, :retention_days]} =
+               SettingsForm.save(%{retention_days: 30, limit_user_day: 5}, nil)
+
+      assert Config.limit_user_day() == 5
+      assert Config.retention_days() == 30
+    end
+
+    test "a failed write returns the keys written before it" do
+      put = fn
+        :retention_days, _value, _opts -> {:error, :boom}
+        key, value, opts -> Config.put(key, value, opts)
+      end
+
+      assert {:error, :retention_days, [:limit_user_day]} =
+               SettingsForm.save(%{retention_days: 30, limit_user_day: 5}, nil, put)
+
+      assert Config.limit_user_day() == 5
+    end
+
+    test "a raise is a failed write too" do
+      put = fn
+        :retention_days, _value, _opts -> raise "database gone"
+        key, value, opts -> Config.put(key, value, opts)
+      end
+
+      assert {:error, :retention_days, [:limit_user_day]} =
+               SettingsForm.save(%{retention_days: 30, limit_user_day: 5}, nil, put)
+    end
+
+    test "the allowlist is written without core's value history" do
+      assert {:ok, [:allowlist]} = SettingsForm.save(%{allowlist: ["+37255550001"]}, nil)
+      assert Config.allowlist() == ["+37255550001"]
+    end
+  end
+
+  describe "parse/3" do
+    test "only what differs from the loaded form is a change" do
+      loaded = SettingsForm.snapshot()
+      assert {:ok, %{}, []} = SettingsForm.parse(%{"limit_user_day" => "20"}, [], loaded)
+
+      assert {:ok, %{limit_user_day: 21}, []} =
+               SettingsForm.parse(%{"limit_user_day" => "21"}, [], loaded)
+    end
+
+    test "days given twice are one" do
+      loaded = %{SettingsForm.snapshot() | window_days: [1, 2, 3, 4, 5]}
+
+      assert {:ok, %{}, []} =
+               SettingsForm.parse(%{"days" => ["1", "1", "2", "3", "4", "5", ""]}, [], loaded)
+    end
+
+    test "a key someone else changed to another value is a conflict, not a write" do
+      loaded = SettingsForm.snapshot()
+      put_config!(:limit_user_day, 9)
+
+      assert {:ok, %{}, [:limit_user_day]} =
+               SettingsForm.parse(%{"limit_user_day" => "5"}, [], loaded)
+
+      # the same value they set needs no write and is no conflict
+      assert {:ok, %{}, []} = SettingsForm.parse(%{"limit_user_day" => "9"}, [], loaded)
+    end
+  end
+end

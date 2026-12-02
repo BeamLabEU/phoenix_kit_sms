@@ -12,10 +12,10 @@ defmodule PhoenixKitSms.Config do
   | `sms_window_days` | Monday to Friday (`1`–`7`, Monday = 1) |
   | `sms_window_from`, `sms_window_to` | `09:00`, `18:00` — local time |
   | `sms_timezone` | the site time zone when that is an IANA name, else none |
-  | `sms_limit_user_day` | `20` — SMS per recipient number per rolling 24 h |
-  | `sms_limit_global_day` | `200` — SMS for the site per rolling 24 h |
-  | `sms_retention_days` | `90` — log retention, `0` keeps everything |
-  | `sms_summary_threshold` | `2` — held messages for one person from which a summary replaces them |
+  | `sms_limit_user_day` | `20` — SMS per recipient number per rolling 24 h (1–10 000) |
+  | `sms_limit_global_day` | `200` — SMS for the site per rolling 24 h (1–1 000 000) |
+  | `sms_retention_days` | `90` — log retention, `0` keeps everything (0–3650) |
+  | `sms_summary_threshold` | `2` — held messages for one person from which a summary replaces them (2–50) |
 
   `get(:enabled)` / `put(:enabled, boolean)` read and write the same
   `sms_enabled` flag as `PhoenixKitSms.enabled?/0`.
@@ -44,10 +44,10 @@ defmodule PhoenixKitSms.Config do
     window_from: :time,
     window_to: :time,
     timezone: :timezone,
-    limit_user_day: {:integer, 1},
-    limit_global_day: {:integer, 1},
-    retention_days: {:integer, 0},
-    summary_threshold: {:integer, 1}
+    limit_user_day: {:integer, 1, 10_000},
+    limit_global_day: {:integer, 1, 1_000_000},
+    retention_days: {:integer, 0, 3650},
+    summary_threshold: {:integer, 2, 50}
   }
 
   @defaults %{
@@ -64,6 +64,17 @@ defmodule PhoenixKitSms.Config do
     retention_days: 90,
     summary_threshold: 2
   }
+
+  @doc """
+  The smallest and the largest value a numeric setting takes. A write outside is
+  refused; a stored value above the largest reads as the largest, one below the
+  smallest as the default.
+  """
+  @spec bounds(atom()) :: {integer(), integer()}
+  def bounds(name) do
+    {:integer, min, max} = Map.fetch!(@kinds, name)
+    {min, max}
+  end
 
   @doc "The setting keys this module owns, without the `sms_` prefix."
   @spec keys() :: [atom()]
@@ -209,10 +220,10 @@ defmodule PhoenixKitSms.Config do
     end
   end
 
-  defp read(name, {:integer, min}) do
+  defp read(name, {:integer, min, max}) do
     with value when is_binary(value) <- raw(name),
          {int, ""} when int >= min <- Integer.parse(String.trim(value)) do
-      int
+      min(int, max)
     else
       _ -> @defaults[name]
     end
@@ -318,9 +329,9 @@ defmodule PhoenixKitSms.Config do
 
   defp encode(:timezone, _value), do: {:error, :invalid_timezone}
 
-  defp encode({:integer, min}, value) do
+  defp encode({:integer, min, max}, value) do
     case to_int(value) do
-      int when is_integer(int) and int >= min -> {:ok, Integer.to_string(int)}
+      int when is_integer(int) and int >= min and int <= max -> {:ok, Integer.to_string(int)}
       _ -> {:error, :invalid_number}
     end
   end

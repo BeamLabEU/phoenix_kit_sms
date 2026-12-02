@@ -9,8 +9,9 @@ defmodule PhoenixKitSms.Web.LogLive do
   grid row on a wide screen, a card on a narrow one — a stream renders each item
   once, so there is no table-and-cards pair.
 
-  Needs the `sms` permission: checked on mount and on every event
-  (`PhoenixKitSms.Web.Access`). Status, source, period and page are in the
+  Needs the `sms` permission: checked on mount, on every event and before every
+  live update is rendered (`PhoenixKitSms.Web.Access`), so a person whose right
+  was taken away stops seeing new messages and is sent away. Status, source, period and page are in the
   address (a page can be shared); the number and the e-mail are not — they would
   reach the request log — and live in the page only.
 
@@ -35,10 +36,10 @@ defmodule PhoenixKitSms.Web.LogLive do
 
   @per_page 25
   @cut 100
-  @sources ~w(api notification verification test)
   @periods %{"24h" => 86_400, "7d" => 7 * 86_400, "30d" => 30 * 86_400}
   @no_user "00000000-0000-0000-0000-000000000000"
   @max_search 64
+  @max_page 100_000
 
   @impl true
   def mount(_params, session, socket) do
@@ -53,6 +54,9 @@ defmodule PhoenixKitSms.Web.LogLive do
          page_title: gettext("SMS"),
          page_subtitle: gettext("Every text message the site sent or logged"),
          mode: Config.mode(),
+         zone: zone(),
+         # The permission was just checked: the first `handle_params` need not ask again.
+         access_fresh?: true,
          settings_path: Routes.path("/admin/settings/sms"),
          base_path: Routes.path("/admin/sms"),
          filters: %{status: "", source: "", period: "", page: 1},
@@ -76,15 +80,25 @@ defmodule PhoenixKitSms.Web.LogLive do
 
   @impl true
   def handle_params(params, uri, socket) do
-    if Access.allowed?(socket) do
+    if allowed_now?(socket) do
       # The page patches to its own path: the same page is mounted under each
       # language (`/en/admin/sms`), and a patch cannot cross from one to another.
       {:noreply,
-       socket |> assign(filters: parse(params), base_path: URI.parse(uri).path) |> load()}
+       socket
+       |> assign(filters: parse(params), base_path: URI.parse(uri).path, access_fresh?: false)
+       |> assign_settings()
+       |> load()}
     else
-      {:noreply, denied(socket)}
+      {:noreply, revoked(socket)}
     end
   end
+
+  # Mount has just asked; every later patch asks again.
+  defp allowed_now?(%{assigns: %{access_fresh?: true}}), do: true
+  defp allowed_now?(socket), do: Access.allowed?(socket)
+
+  # What the page shows of the settings, read again whenever the list is.
+  defp assign_settings(socket), do: assign(socket, mode: Config.mode(), zone: zone())
 
   @impl true
   def handle_event("filter", %{"filters" => filters}, socket) when is_map(filters) do
@@ -114,23 +128,40 @@ defmodule PhoenixKitSms.Web.LogLive do
       else: {:noreply, denied(socket)}
   end
 
-  # A crafted event without the fields the page sends.
-  def handle_event(event, _params, socket) when event in ["filter", "toggle"],
-    do: {:noreply, socket}
+  # A crafted event without the fields the page sends, or one nobody sends.
+  def handle_event(_event, _params, socket), do: {:noreply, socket}
 
   @impl true
   def handle_info({:sms_status, uuid, _status}, socket) when is_binary(uuid) do
-    cond do
-      MapSet.member?(socket.assigns.shown, uuid) -> {:noreply, refresh_row(socket, uuid)}
-      socket.assigns.reload_pending? -> {:noreply, socket}
-      true -> {:noreply, schedule_reload(socket)}
-    end
+    with_access(socket, fn socket ->
+      cond do
+        MapSet.member?(socket.assigns.shown, uuid) -> refresh_row(socket, uuid)
+        socket.assigns.reload_pending? -> socket
+        true -> schedule_reload(socket)
+      end
+    end)
   end
 
-  def handle_info(:reload, socket),
-    do: {:noreply, socket |> assign(reload_pending?: false) |> load()}
+  def handle_info(:reload, socket) do
+    with_access(socket, fn socket ->
+      socket |> assign(reload_pending?: false) |> assign_settings() |> load()
+    end)
+  end
 
   def handle_info(_message, socket), do: {:noreply, socket}
+
+  # Numbers and texts go to the page only while the person may see them.
+  defp with_access(socket, fun) do
+    if Access.allowed?(socket),
+      do: {:noreply, fun.(socket)},
+      else: {:noreply, revoked(socket)}
+  end
+
+  defp revoked(socket) do
+    socket
+    |> put_flash(:error, gettext("You do not have access to the SMS log."))
+    |> push_navigate(to: Routes.path("/admin"))
+  end
 
   defp denied(socket),
     do: put_flash(socket, :error, gettext("You do not have access to the SMS log."))
@@ -191,7 +222,7 @@ defmodule PhoenixKitSms.Web.LogLive do
   defp user_uuid(""), do: nil
 
   defp user_uuid(email) do
-    case Auth.get_user_by_email(email) do
+    case Auth.get_user_by_email(String.downcase(email)) do
       %{uuid: uuid} -> uuid
       _ -> @no_user
     end
@@ -255,7 +286,7 @@ defmodule PhoenixKitSms.Web.LogLive do
   defp parse(params) do
     %{
       status: pick(params["status"], Message.statuses()),
-      source: pick(params["source"], @sources),
+      source: pick(params["source"], Message.sources()),
       period: pick(params["period"], Map.keys(@periods)),
       page: page(params["page"])
     }
@@ -265,7 +296,7 @@ defmodule PhoenixKitSms.Web.LogLive do
 
   defp page(value) when is_binary(value) do
     case Integer.parse(value) do
-      {n, ""} when n > 0 -> n
+      {n, ""} when n > 0 -> min(n, @max_page)
       _ -> 1
     end
   end
@@ -293,19 +324,18 @@ defmodule PhoenixKitSms.Web.LogLive do
   defp path(base, query) when query == %{}, do: base
   defp path(base, query), do: base <> "?" <> URI.encode_query(query)
 
-  defp page_url(assigns, page), do: path(assigns.base_path, query(assigns.filters, page))
+  # The address of page `n` under the filters now in force.
+  defp page_url(base_path, filters), do: fn page -> path(base_path, query(filters, page)) end
 
-  defp filtered?(assigns) do
-    %{status: status, source: source, period: period} = assigns.filters
-    Enum.any?([status, source, period, assigns.number, assigns.user], &(&1 != ""))
-  end
+  defp filtered?(%{status: status, source: source, period: period}, number, user),
+    do: Enum.any?([status, source, period, number, user], &(&1 != ""))
 
   defp status_options do
     [{gettext("Any status"), ""} | Enum.map(Message.statuses(), &{status_label(&1), &1})]
   end
 
   defp source_options do
-    [{gettext("Any source"), ""} | Enum.map(@sources, &{source_label(&1), &1})]
+    [{gettext("Any source"), ""} | Enum.map(Message.sources(), &{source_label(&1), &1})]
   end
 
   defp period_options do
@@ -343,6 +373,9 @@ defmodule PhoenixKitSms.Web.LogLive do
 
   @impl true
   def render(assigns) do
+    assigns =
+      assign(assigns, :filtered?, filtered?(assigns.filters, assigns.number, assigns.user))
+
     ~H"""
     <div class="flex w-full max-w-6xl flex-col gap-4 px-4 py-6">
       <.mode_banner mode={@mode} settings_path={@settings_path} />
@@ -355,23 +388,24 @@ defmodule PhoenixKitSms.Web.LogLive do
         phx-submit="filter"
         class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5"
       >
-        <select name="filters[status]" aria-label={gettext("Status")} class="select w-full">
+        <select id="sms-filter-status" name="filters[status]" aria-label={gettext("Status")} class="select w-full">
           <option :for={{label, value} <- status_options()} value={value} selected={value == @filters.status}>
             {label}
           </option>
         </select>
-        <select name="filters[source]" aria-label={gettext("Source")} class="select w-full">
+        <select id="sms-filter-source" name="filters[source]" aria-label={gettext("Source")} class="select w-full">
           <option :for={{label, value} <- source_options()} value={value} selected={value == @filters.source}>
             {label}
           </option>
         </select>
-        <select name="filters[period]" aria-label={gettext("Period")} class="select w-full">
+        <select id="sms-filter-period" name="filters[period]" aria-label={gettext("Period")} class="select w-full">
           <option :for={{label, value} <- period_options()} value={value} selected={value == @filters.period}>
             {label}
           </option>
         </select>
         <input
           type="search"
+          id="sms-filter-number"
           name="filters[number]"
           value={@number}
           maxlength="64"
@@ -383,6 +417,7 @@ defmodule PhoenixKitSms.Web.LogLive do
         />
         <input
           type="search"
+          id="sms-filter-email"
           name="filters[user]"
           value={@user}
           maxlength="64"
@@ -397,7 +432,7 @@ defmodule PhoenixKitSms.Web.LogLive do
       <div id="sms-log" class="card bg-base-100 shadow-sm">
         <div
           :if={@total > 0}
-          class="hidden gap-x-3 border-b border-base-200 px-4 py-2 text-xs font-semibold uppercase text-base-content/60 md:grid md:grid-cols-[7rem_10rem_minmax(0,1fr)_12rem_4rem_8rem]"
+          class="hidden gap-x-3 border-b border-base-200 px-4 py-2 text-xs font-semibold uppercase text-base-content/60 xl:grid xl:grid-cols-[7rem_10rem_minmax(0,1fr)_12rem_4rem_8rem]"
         >
           <span>{gettext("Time")}</span>
           <span>{gettext("Number")}</span>
@@ -409,21 +444,21 @@ defmodule PhoenixKitSms.Web.LogLive do
 
         <div id="sms-messages" phx-update="stream" class="divide-y divide-base-200">
           <div :for={{id, message} <- @streams.messages} id={id} data-role="message">
-            <.row message={message} open={Map.get(@open, message.uuid)} />
+            <.row message={message} open={Map.get(@open, message.uuid)} zone={@zone} />
           </div>
         </div>
 
         <div :if={@total == 0} id="sms-empty" class="p-6">
           <.empty_state
             icon="hero-chat-bubble-left-ellipsis"
-            title={if filtered?(assigns), do: gettext("Nothing matches these filters"), else: gettext("No messages yet")}
+            title={if(@filtered?, do: gettext("Nothing matches these filters"), else: gettext("No messages yet"))}
             description={
-              if filtered?(assigns),
+              if @filtered?,
                 do: nil,
                 else: gettext("Text messages the site sends or logs will appear here.")
             }
           >
-            <:cta :if={filtered?(assigns)}>
+            <:cta :if={@filtered?}>
               <button id="sms-clear-filters" type="button" phx-click="clear" class="btn btn-sm min-h-10">
                 {gettext("Clear filters")}
               </button>
@@ -436,7 +471,7 @@ defmodule PhoenixKitSms.Web.LogLive do
         <.pagination_controls
           page={@filters.page}
           total_pages={@total_pages}
-          build_url={&page_url(assigns, &1)}
+          build_url={page_url(@base_path, @filters)}
         />
       </div>
     </div>
@@ -445,6 +480,7 @@ defmodule PhoenixKitSms.Web.LogLive do
 
   attr(:message, :map, required: true)
   attr(:open, :map, default: nil)
+  attr(:zone, :string, default: nil)
 
   defp row(assigns) do
     ~H"""
@@ -455,26 +491,26 @@ defmodule PhoenixKitSms.Web.LogLive do
         phx-click="toggle"
         phx-value-uuid={@message.uuid}
         aria-expanded={to_string(@open != nil)}
-        class="grid min-h-12 w-full grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 py-2 text-left md:grid-cols-[7rem_10rem_minmax(0,1fr)_12rem_4rem_8rem] md:gap-y-0"
+        class="grid min-h-12 w-full grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 py-2 text-left xl:grid-cols-[7rem_10rem_minmax(0,1fr)_12rem_4rem_8rem] xl:gap-y-0"
       >
-        <span class="text-xs text-base-content/60 md:order-1 md:text-sm">
-          {time(@message.inserted_at, :short)}
+        <span class="text-xs text-base-content/60 xl:order-1 xl:text-sm">
+          {time(@message.inserted_at, :short, @zone)}
         </span>
-        <span class="justify-self-end md:order-4 md:justify-self-start">
+        <span class="justify-self-end xl:order-4 xl:justify-self-start">
           <.status_badge status={@message.status} />
         </span>
-        <span class="col-span-2 font-mono text-sm md:order-2 md:col-span-1">{@message.to}</span>
-        <span class="col-span-2 line-clamp-2 break-words text-sm md:order-3 md:col-span-1">
+        <span class="col-span-2 font-mono text-sm xl:order-2 xl:col-span-1">{@message.to}</span>
+        <span class="col-span-2 line-clamp-2 min-w-0 break-words text-sm xl:order-3 xl:col-span-1 xl:line-clamp-1">
           {cut(@message.body)}
         </span>
-        <span class="col-span-2 flex gap-2 text-xs text-base-content/60 md:contents md:text-sm">
-          <span class="md:order-5">{parts_label(@message)}</span>
-          <span class="md:order-6">{source_label(@message.source)}</span>
+        <span class="col-span-2 flex gap-2 text-xs text-base-content/60 xl:contents xl:text-sm">
+          <span class="xl:order-5">{parts_label(@message)}</span>
+          <span class="xl:order-6">{source_label(@message.source)}</span>
         </span>
       </button>
 
       <div :if={@open} id={"sms-details-#{@message.uuid}"} class="mb-3 rounded-box bg-base-200/50 p-4 text-sm">
-        <.details message={@message} open={@open} />
+        <.details message={@message} open={@open} zone={@zone} />
       </div>
     </div>
     """
@@ -496,6 +532,7 @@ defmodule PhoenixKitSms.Web.LogLive do
 
   attr(:message, :map, required: true)
   attr(:open, :map, required: true)
+  attr(:zone, :string, default: nil)
 
   defp details(assigns) do
     assigns = assign(assigns, :tags, public_tags(assigns.message))
@@ -507,10 +544,10 @@ defmodule PhoenixKitSms.Web.LogLive do
       <dl class="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
         <.fact label={gettext("Recipient")} value={@open.recipient} />
         <.fact label={gettext("Sender")} value={@message.sender} />
-        <.fact label={gettext("Created")} value={time(@message.inserted_at, :long)} />
-        <.fact label={gettext("Sent")} value={@message.sent_at && time(@message.sent_at, :long)} />
-        <.fact label={gettext("Delivered")} value={@message.delivered_at && time(@message.delivered_at, :long)} />
-        <.fact label={gettext("Held until")} value={@message.hold_until && time(@message.hold_until, :long)} />
+        <.fact label={gettext("Created")} value={time(@message.inserted_at, :long, @zone)} />
+        <.fact label={gettext("Sent")} value={@message.sent_at && time(@message.sent_at, :long, @zone)} />
+        <.fact label={gettext("Delivered")} value={@message.delivered_at && time(@message.delivered_at, :long, @zone)} />
+        <.fact label={gettext("Held until")} value={@message.hold_until && time(@message.hold_until, :long, @zone)} />
         <.fact label={gettext("Mode when written")} value={@message.mode && mode_label(@message.mode)} />
         <.fact label={gettext("Attempts")} value={@message.attempts > 0 && to_string(@message.attempts)} />
         <.fact label={gettext("Type")} value={@message.type_key} />
@@ -548,7 +585,7 @@ defmodule PhoenixKitSms.Web.LogLive do
             class="flex flex-wrap items-center gap-x-3 gap-y-1"
           >
             <.icon name="hero-clock" class="size-4 text-base-content/50" />
-            <span class="text-base-content/60">{time(event.occurred_at, :long)}</span>
+            <span class="text-base-content/60">{time(event.occurred_at, :long, @zone)}</span>
             <span :if={event.provider_status} class="font-medium">{status_label(event_status(event))}</span>
             <span :if={event.error_code} class="text-error">{error_label(event.error_code)}</span>
           </li>

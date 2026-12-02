@@ -62,6 +62,30 @@ defmodule PhoenixKitSms.Web.SettingsLiveTest do
       assert has_element?(view, "#sms-retention[value='90']")
     end
 
+    test "every label of the form wraps (a long one must not widen a phone's page)", %{conn: conn} do
+      {:ok, view, _} = live(conn, @path)
+
+      labels =
+        view
+        |> render()
+        |> LazyHTML.from_fragment()
+        |> LazyHTML.query("#sms-settings-form label.label, #sms-test-form label.label")
+
+      assert Enum.count(labels) >= 9
+
+      refute Enum.any?(
+               labels,
+               &(&1 |> LazyHTML.attribute("class") |> hd() =~ "whitespace-nowrap")
+             )
+
+      assert Enum.all?(
+               labels,
+               &(&1 |> LazyHTML.attribute("class") |> hd() =~ "whitespace-normal")
+             )
+
+      assert has_element?(view, "#sms-threshold-help")
+    end
+
     test "the mode banner is shown while the mode is not live", %{conn: conn} do
       {:ok, view, _} = live(conn, @path)
       assert has_element?(view, "#sms-mode-banner")
@@ -537,6 +561,276 @@ defmodule PhoenixKitSms.Web.SettingsLiveTest do
     test "duplicate protection is noted only for a core that cannot give a source id" do
       assert Health.core_dedup?(PhoenixKit.Notifications.Channels)
       refute Health.core_dedup?(Enum)
+    end
+  end
+
+  describe "a page that went stale" do
+    test "going live is asked for, whatever the page believed the mode was", %{
+      conn: conn,
+      integration: integration
+    } do
+      live!()
+      {:ok, view, _} = live(conn, @path)
+      assert has_element?(view, "#sms-mode-live[checked]")
+
+      # another administrator switches back, behind this page's back
+      put_config!(:mode, "log_only")
+
+      save(view, params(integration, %{"mode" => "live", "limit_user_day" => "9"}))
+
+      # the form still said "live", which is not a change the operator made: the
+      # other administrator's mode stays, and nothing went live unasked
+      assert Config.mode() == :log_only
+      refute has_element?(view, "#sms-live-confirm")
+      assert Config.limit_user_day() == 9
+    end
+
+    test "a change to live from a page showing another mode waits for the click", %{
+      conn: conn,
+      integration: integration
+    } do
+      {:ok, view, _} = live(conn, @path)
+
+      save(view, params(integration, %{"mode" => "live"}))
+      assert has_element?(view, "#sms-live-confirm")
+      assert Config.mode() == :log_only
+
+      # the entry says where the change started from at the moment of the write,
+      # not what the page showed
+      put_config!(:mode, "allowlist")
+      view |> element("#sms-live-confirm-yes") |> render_click()
+
+      assert Config.mode() == :live
+      assert [entry] = entries("sms.mode_changed")
+      assert entry.metadata["from"] == "allowlist"
+    end
+
+    test "a setting another administrator changed is not written over", %{
+      conn: conn,
+      integration: integration
+    } do
+      {:ok, view, _} = live(conn, @path)
+      put_config!(:limit_user_day, 9)
+
+      # this page still shows 20 for the limit, and the operator changed only the retention
+      save(view, params(integration, %{"limit_user_day" => "20", "retention_days" => "45"}))
+
+      assert Config.limit_user_day() == 9
+      assert Config.retention_days() == 45
+      assert [entry] = entries("sms.settings_changed")
+      refute "limit_user_day" in entry.metadata["keys"]
+      assert "retention_days" in entry.metadata["keys"]
+    end
+
+    test "a setting both changed stays as the other one set it, and the page says so", %{
+      conn: conn,
+      integration: integration
+    } do
+      {:ok, view, _} = live(conn, @path)
+      put_config!(:limit_user_day, 9)
+
+      save(view, params(integration, %{"limit_user_day" => "5"}))
+
+      assert Config.limit_user_day() == 9
+      assert has_element?(view, "#flash-error")
+      assert has_element?(view, "#sms-limit-user[value='9']")
+    end
+
+    test "a save that is not a change to live drops the question that waited", %{
+      conn: conn,
+      integration: integration
+    } do
+      {:ok, view, _} = live(conn, @path)
+      save(view, params(integration, %{"mode" => "live", "limit_user_day" => "9"}))
+      assert has_element?(view, "#sms-live-confirm")
+
+      save(view, params(integration, %{"mode" => "log_only", "limit_user_day" => "11"}))
+      refute has_element?(view, "#sms-live-confirm")
+
+      render_hook(view, "confirm_live", %{})
+      assert Config.mode() == :log_only
+      assert Config.limit_user_day() == 11
+    end
+  end
+
+  describe "a save that fails half way" do
+    test "records the keys that were written, and says which", %{
+      conn: conn,
+      integration: integration
+    } do
+      # the database refuses the retention, which is written after the allowlist
+      Repo.query!("""
+      CREATE FUNCTION sms_refuse_retention() RETURNS trigger AS $$
+      BEGIN
+        IF NEW.key = 'sms_retention_days' THEN RAISE EXCEPTION 'refused'; END IF;
+        RETURN NEW;
+      END; $$ LANGUAGE plpgsql
+      """)
+
+      Repo.query!("""
+      CREATE TRIGGER sms_refuse_retention BEFORE INSERT OR UPDATE ON phoenix_kit_settings
+      FOR EACH ROW EXECUTE FUNCTION sms_refuse_retention()
+      """)
+
+      {:ok, view, _} = live(conn, @path)
+
+      save(view, params(integration, %{"allowlist" => "+37255550044", "retention_days" => "11"}))
+
+      assert Config.allowlist() == ["+37255550044"]
+      assert Config.retention_days() == 90
+
+      assert [entry] = entries("sms.settings_changed")
+      assert "allowlist" in entry.metadata["keys"]
+      refute "retention_days" in entry.metadata["keys"]
+      refute inspect(entry.metadata) =~ "5555"
+
+      assert has_element?(view, "#flash-error")
+    end
+  end
+
+  describe "the numbers have limits" do
+    test "past the largest, or under the smallest, nothing is stored", %{
+      conn: conn,
+      integration: integration
+    } do
+      {:ok, view, _} = live(conn, @path)
+
+      for {field, bad} <- [
+            {"retention_days", "3651"},
+            {"retention_days", "10000000"},
+            {"retention_days", "1" <> String.duplicate("0", 30)},
+            {"limit_user_day", "10001"},
+            {"limit_user_day", "0"},
+            {"limit_global_day", "1000001"},
+            {"summary_threshold", "1"},
+            {"summary_threshold", "51"}
+          ] do
+        save(view, params(integration, %{field => bad}))
+        assert has_element?(view, "#sms-form-errors"), "accepted #{field} #{bad}"
+      end
+
+      assert Config.retention_days() == 90
+      assert Config.limit_user_day() == 20
+      assert Config.limit_global_day() == 200
+      assert Config.summary_threshold() == 2
+    end
+
+    test "the inputs carry the bounds", %{conn: conn} do
+      {:ok, view, _} = live(conn, @path)
+      assert has_element?(view, "#sms-retention[min='0'][max='3650']")
+      assert has_element?(view, "#sms-limit-user[min='1'][max='10000']")
+      assert has_element?(view, "#sms-limit-global[min='1'][max='1000000']")
+      assert has_element?(view, "#sms-threshold[min='2'][max='50']")
+    end
+
+    test "the largest values are accepted", %{conn: conn, integration: integration} do
+      {:ok, view, _} = live(conn, @path)
+
+      save(
+        view,
+        params(integration, %{
+          "retention_days" => "3650",
+          "limit_user_day" => "10000",
+          "limit_global_day" => "1000000",
+          "summary_threshold" => "50"
+        })
+      )
+
+      assert Config.retention_days() == 3650
+      assert Config.summary_threshold() == 50
+    end
+  end
+
+  describe "the test send, more" do
+    test "a stopped message shows why", %{conn: conn} do
+      put_config!(:mode, "allowlist")
+      {:ok, view, _} = live(conn, @path)
+
+      view |> form("#sms-test-form", test: %{number: "+37255559999"}) |> render_submit()
+
+      assert has_element?(view, "#sms-test-result [data-role=status]", "Stopped")
+      assert has_element?(view, "#sms-test-reason", "allowed")
+    end
+
+    test "one person may make five in a minute", %{conn: conn} do
+      {:ok, view, _} = live(conn, @path)
+
+      for n <- 1..5 do
+        view |> form("#sms-test-form", test: %{number: "+3725555000#{n}"}) |> render_submit()
+        refute has_element?(view, "#sms-test-error")
+      end
+
+      view |> form("#sms-test-form", test: %{number: "+37255556000"}) |> render_submit()
+
+      assert has_element?(view, "#sms-test-error")
+
+      assert Repo.aggregate(
+               from(m in PhoenixKitSms.Schemas.Message, where: m.source == "test"),
+               :count
+             ) == 5
+    end
+
+    test "the cap is per person", %{conn: conn} do
+      other = user_with(["sms"], "other")
+
+      other_conn =
+        log_in(Phoenix.ConnTest.build_conn() |> Plug.Test.init_test_session(%{}), other)
+
+      {:ok, view, _} = live(conn, @path)
+
+      for n <- 1..5,
+          do:
+            view |> form("#sms-test-form", test: %{number: "+3725555000#{n}"}) |> render_submit()
+
+      {:ok, other_view, _} = live(other_conn, @path)
+      other_view |> form("#sms-test-form", test: %{number: "+37255556001"}) |> render_submit()
+      refute has_element?(other_view, "#sms-test-error")
+      assert has_element?(other_view, "#sms-test-result")
+    end
+  end
+
+  describe "a right taken away while the page is open, more" do
+    test "the confirmation of going live is refused", %{
+      conn: conn,
+      manager: manager,
+      integration: integration
+    } do
+      {:ok, view, _} = live(conn, @path)
+      save(view, params(integration, %{"mode" => "live"}))
+      assert has_element?(view, "#sms-live-confirm")
+
+      for role <- Roles.get_user_roles(manager), do: Roles.remove_role(manager, role)
+
+      render_hook(view, "confirm_live", %{})
+      assert Config.mode() == :log_only
+    end
+
+    test "a test send is refused", %{conn: conn, manager: manager} do
+      {:ok, view, _} = live(conn, @path)
+      for role <- Roles.get_user_roles(manager), do: Roles.remove_role(manager, role)
+
+      render_hook(view, "test_send", %{"test" => %{"number" => "+37255550123"}})
+      assert Repo.all(from(m in PhoenixKitSms.Schemas.Message, where: m.source == "test")) == []
+    end
+
+    test "the status of the test row is not read after it", %{conn: conn, manager: manager} do
+      live!()
+      {:ok, view, _} = live(conn, @path)
+      view |> form("#sms-test-form", test: %{number: "+37255550124"}) |> render_submit()
+      [row] = Repo.all(from(m in PhoenixKitSms.Schemas.Message, where: m.source == "test"))
+
+      for role <- Roles.get_user_roles(manager), do: Roles.remove_role(manager, role)
+
+      {:ok, _} = PhoenixKitSms.Messages.transition(row, "sent")
+      assert_redirect(view, "/admin")
+    end
+  end
+
+  describe "a module that is switched off" do
+    test "refuses the page", %{conn: conn} do
+      {:ok, _} = PhoenixKitSms.disable_system()
+      assert {:error, {:live_redirect, %{to: to}}} = live(conn, @path)
+      assert to =~ "/admin"
     end
   end
 end

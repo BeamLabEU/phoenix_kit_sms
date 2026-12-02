@@ -186,7 +186,28 @@ defmodule PhoenixKitSms.ConfigTest do
       assert {:error, :invalid_number} = Config.put(:limit_user_day, "many")
       assert {:error, :invalid_number} = Config.put(:retention_days, -1)
       assert {:error, :invalid_number} = Config.put(:summary_threshold, 0)
+      assert {:error, :invalid_number} = Config.put(:summary_threshold, 1)
       assert Config.limit_user_day() == 5
+    end
+
+    test "numbers have an upper bound, written as the edge and refused past it" do
+      for {key, {min, max}} <- [
+            limit_user_day: {1, 10_000},
+            limit_global_day: {1, 1_000_000},
+            retention_days: {0, 3650},
+            summary_threshold: {2, 50}
+          ] do
+        assert Config.bounds(key) == {min, max}
+        assert {:ok, _} = Config.put(key, max)
+        assert {:ok, _} = Config.put(key, min)
+        assert {:error, :invalid_number} = Config.put(key, max + 1)
+
+        assert {:error, :invalid_number} =
+                 Config.put(key, 10_000_000_000_000_000_000_000_000_000_000)
+
+        assert {:error, :invalid_number} = Config.put(key, Integer.to_string(max + 1))
+        assert {:error, :invalid_number} = Config.check(key, max + 1)
+      end
     end
 
     test "an unknown key is refused" do
@@ -216,6 +237,20 @@ defmodule PhoenixKitSms.ConfigTest do
       assert Config.get(:window_from) == "09:00"
       assert Config.get(:window_days) == [1, 2, 3, 4, 5]
       assert Config.get(:window_enabled) == true
+    end
+  end
+
+  describe "a stored number past its bound" do
+    test "reads as the bound" do
+      for {key, value, read, bound} <- [
+            {"sms_retention_days", "10000000", :retention_days, 3650},
+            {"sms_limit_user_day", "1" <> String.duplicate("0", 30), :limit_user_day, 10_000},
+            {"sms_limit_global_day", "5000000", :limit_global_day, 1_000_000},
+            {"sms_summary_threshold", "500", :summary_threshold, 50}
+          ] do
+        {:ok, _} = Settings.update_setting_with_module(key, value, "sms")
+        assert Config.get(read) == bound
+      end
     end
   end
 

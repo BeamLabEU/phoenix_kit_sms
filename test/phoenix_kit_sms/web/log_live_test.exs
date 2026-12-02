@@ -7,6 +7,7 @@ defmodule PhoenixKitSms.Web.LogLiveTest do
 
   use PhoenixKitSms.LiveCase
 
+  alias PhoenixKit.Users.Roles
   alias PhoenixKitSms.Messages
 
   @path "/en/admin/sms"
@@ -296,6 +297,167 @@ defmodule PhoenixKitSms.Web.LogLiveTest do
       conn = Phoenix.ConnTest.build_conn() |> Plug.Test.init_test_session(%{}) |> log_in(owner)
       {:ok, view, _} = live(conn, @path)
       assert has_element?(view, "#sms-log")
+    end
+  end
+
+  describe "a right taken away while the page is open" do
+    setup %{manager: manager} do
+      failed = insert_message!(%{status: "failed", body: "the failed one"})
+      sent = insert_message!(%{status: "sent", body: "the sent one"})
+      %{failed: failed, sent: sent, revoke: fn -> revoke!(manager) end}
+    end
+
+    defp revoke!(user) do
+      for role <- Roles.get_user_roles(user), do: Roles.remove_role(user, role)
+    end
+
+    test "the filter event does nothing", %{conn: conn, sent: sent, revoke: revoke} do
+      {:ok, view, _} = live(conn, @path)
+      revoke.()
+
+      render_hook(view, "filter", %{"filters" => %{"status" => "failed"}})
+      assert has_element?(view, row(sent))
+    end
+
+    test "the toggle event opens nothing", %{conn: conn, sent: sent, revoke: revoke} do
+      {:ok, view, _} = live(conn, @path)
+      revoke.()
+
+      render_hook(view, "toggle", %{"uuid" => sent.uuid})
+      refute has_element?(view, "#sms-details-#{sent.uuid}")
+    end
+
+    test "the clear event keeps the filters", %{
+      conn: conn,
+      failed: failed,
+      sent: sent,
+      revoke: revoke
+    } do
+      {:ok, view, _} = live(conn, @path <> "?status=failed")
+      assert has_element?(view, row(failed))
+      revoke.()
+
+      render_hook(view, "clear", %{})
+      refute has_element?(view, row(sent))
+    end
+
+    test "a patch to another page sends the person away", %{conn: conn, revoke: revoke} do
+      {:ok, view, _} = live(conn, @path)
+      revoke.()
+
+      assert {:error, {:live_redirect, %{to: to}}} = render_patch(view, @path <> "?status=failed")
+      assert to =~ "/admin"
+    end
+
+    test "a new message is not pushed to the page, and the person is sent away", %{
+      conn: conn,
+      revoke: revoke
+    } do
+      {:ok, view, _} = live(conn, @path)
+      revoke.()
+
+      msg = insert_message!(%{body: "a secret text"})
+      Messages.broadcast_status(msg.uuid, "queued")
+      # the page sends the person away instead of loading the row (an unlimited
+      # wait would hide a page that stayed)
+      assert_redirect(view, "/admin")
+    end
+
+    test "a status change of a shown row is not pushed either", %{
+      conn: conn,
+      sent: sent,
+      revoke: revoke
+    } do
+      {:ok, view, _} = live(conn, @path)
+      revoke.()
+
+      {:ok, _} = Messages.transition(sent, "delivered")
+      assert_redirect(view, "/admin")
+    end
+  end
+
+  describe "the page" do
+    test "an unknown event does not crash it", %{conn: conn} do
+      {:ok, view, _} = live(conn, @path)
+      assert render_hook(view, "bogus", %{"x" => 1}) =~ "sms-log"
+      assert render_hook(view, "toggle", %{"uuid" => 5}) =~ "sms-log"
+    end
+
+    test "a huge or negative page number is clamped, not sent to the database", %{conn: conn} do
+      insert_message!()
+
+      for page <- ["99999999999999999999999", "-5", "0", "1e9", "abc"] do
+        {:ok, view, _} = live(conn, @path <> "?page=" <> page)
+        assert has_element?(view, "#sms-log")
+      end
+    end
+
+    test "the e-mail filter ignores case and spaces around it", %{conn: conn} do
+      person = user_fixture("recipient")
+      mine = insert_message!(%{user_uuid: person.uuid, body: "mine"})
+      other = insert_message!(%{body: "other"})
+
+      {:ok, view, _} = live(conn, @path)
+
+      view
+      |> form("#sms-filters", filters: %{user: "  " <> String.upcase(person.email) <> " "})
+      |> render_change()
+
+      assert has_element?(view, row(mine))
+      refute has_element?(view, row(other))
+    end
+
+    test "the filter fields have their ids", %{conn: conn} do
+      {:ok, view, _} = live(conn, @path)
+
+      for id <- ~w(status source period number email),
+          do: assert(has_element?(view, "#sms-filters #sms-filter-#{id}"))
+    end
+
+    test "a text with markup is shown as text", %{conn: conn} do
+      msg = insert_message!(%{body: "<script>alert(1)</script><b>bold</b>"})
+      {:ok, view, _} = live(conn, @path)
+      view |> element("#sms-toggle-#{msg.uuid}") |> render_click()
+
+      html = render(view)
+      refute html =~ "<script>alert(1)"
+      refute html =~ "<b>bold</b>"
+      assert html =~ "&lt;script&gt;alert(1)&lt;/script&gt;"
+      assert has_element?(view, "#sms-details-#{msg.uuid} [data-role=text]", "<b>bold</b>")
+    end
+
+    test "the banner follows a change of the mode made elsewhere", %{conn: conn} do
+      {:ok, view, _} = live(conn, @path)
+      assert has_element?(view, "#sms-mode-banner")
+
+      live!()
+      render_patch(view, @path <> "?status=failed")
+      refute has_element?(view, "#sms-mode-banner")
+    end
+
+    test "times are in the module's zone, or say that they are UTC", %{conn: conn} do
+      msg = insert_message!(%{status: "sent"})
+      {:ok, view, _} = live(conn, @path)
+      assert has_element?(view, row(msg), "UTC")
+
+      put_config!(:timezone, "Europe/Tallinn")
+      {:ok, view, _} = live(conn, @path)
+      refute has_element?(view, row(msg), "UTC")
+    end
+
+    test "the list is a card below the xl width, a grid row from it", %{conn: conn} do
+      msg = insert_message!()
+      {:ok, view, _} = live(conn, @path)
+
+      html = view |> element("#sms-toggle-#{msg.uuid}") |> render()
+      assert html =~ "xl:grid-cols-"
+      refute html =~ "md:grid-cols-"
+    end
+
+    test "a module that is switched off refuses the page", %{conn: conn} do
+      {:ok, _} = PhoenixKitSms.disable_system()
+      assert {:error, {:live_redirect, %{to: to}}} = live(conn, @path)
+      assert to =~ "/admin"
     end
   end
 end
