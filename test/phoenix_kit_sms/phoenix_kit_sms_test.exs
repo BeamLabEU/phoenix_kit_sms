@@ -3,6 +3,7 @@ defmodule PhoenixKitSmsTest do
 
   alias PhoenixKit.Integrations.Providers
   alias PhoenixKit.ModuleRegistry
+  alias PhoenixKitSms.Providers.Twilio
 
   describe "identity" do
     test "module callbacks" do
@@ -59,8 +60,11 @@ defmodule PhoenixKitSmsTest do
 
     test "the setup fields are the account SID, the Auth Token under secret_key, and the sender" do
       [twilio] = PhoenixKitSms.integration_providers()
-      assert Enum.map(twilio.setup_fields, & &1.key) == ["account_sid", "secret_key", "sender"]
-      assert Enum.all?(twilio.setup_fields, & &1.required)
+
+      assert Enum.map(twilio.setup_fields, & &1.key) ==
+               ["account_sid", "secret_key", "sender", "trial_template"]
+
+      assert Enum.map(twilio.setup_fields, & &1.required) == [true, true, true, false]
 
       token = Enum.find(twilio.setup_fields, &(&1.key == "secret_key"))
       assert token.type == :password
@@ -72,6 +76,20 @@ defmodule PhoenixKitSmsTest do
                  &Map.has_key?(field, &1)
                )
              end)
+    end
+
+    test "the trial template is a choice of Twilio's names, the default first" do
+      [twilio] = PhoenixKitSms.integration_providers()
+      field = Enum.find(twilio.setup_fields, &(&1.key == "trial_template"))
+
+      assert field.type == :select
+
+      assert Enum.map(field.options, & &1.value) ==
+               Twilio.trial_templates()
+
+      assert hd(field.options).value == "sms_order_confirmation"
+      assert Enum.all?(field.options, &(&1.label == &1.value))
+      assert field.help =~ "trial"
     end
 
     test "instructions have a title and steps" do

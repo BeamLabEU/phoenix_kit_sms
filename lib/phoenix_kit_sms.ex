@@ -45,6 +45,7 @@ defmodule PhoenixKitSms do
 
   alias PhoenixKit.Dashboard.Tab
   alias PhoenixKit.Settings
+  alias PhoenixKitSms.Providers.Twilio
 
   @enabled_key "sms_enabled"
 
@@ -157,6 +158,19 @@ defmodule PhoenixKitSms do
                 "A phone number in international form, an alphanumeric sender name, or a Messaging Service SID (MG…)"
               ),
             options: nil
+          },
+          %{
+            key: "trial_template",
+            label: gettext("Template for a trial account"),
+            type: :select,
+            required: false,
+            placeholder: nil,
+            help:
+              gettext(
+                "Used only on a Twilio trial account, which does not send your own text: this Twilio template goes instead. Confirmation codes are never replaced."
+              ),
+            # Twilio's names, sent as they are; the default is the first.
+            options: Enum.map(Twilio.trial_templates(), &%{value: &1, label: &1})
           }
         ],
         instructions: [

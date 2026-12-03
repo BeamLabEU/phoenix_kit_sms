@@ -1,9 +1,12 @@
 defmodule PhoenixKitSms.Schemas.Event do
   @moduledoc """
   One thing that happened to a message (`phoenix_kit_sms_events`): a status
-  callback, a state change. Every callback is stored, also one that does not
-  move the status. `message_uuid` is set by the caller; `payload` holds the
-  callback's parameters without account identifiers beyond the message id.
+  callback (`event_type` `"callback"`), or the send step's note that a Twilio
+  trial template went instead of the row's text (`"trial_template"`). Every
+  callback is stored, also one that does not move the status. `message_uuid` is
+  set by the caller; a callback's `payload` holds its parameters without account
+  identifiers beyond the message id, the trial note's holds the `"template"`
+  name.
   """
 
   use Ecto.Schema

@@ -5,7 +5,9 @@ defmodule PhoenixKitSms.Provider do
   `send/3` takes the message (a map or struct with `:to` and `:body`), the
   integration's credentials (the decrypted data map, string keys) and options
   (`:status_callback` — the URL the provider reports status to, absent when the
-  site has no public address). Its result:
+  site has no public address; `:verbatim` — `true` when only this exact text is
+  of any use, as with a confirmation code, so a provider must not send another
+  in its place). Its result:
 
     * `{:ok, %{provider_message_id: id, status: status, segments: n | nil}}` —
       the provider accepted the message; `status` is the provider's own word,
@@ -17,6 +19,10 @@ defmodule PhoenixKitSms.Provider do
     * `{:error, {:unknown_outcome, reason}}` — the request may have left and
       been accepted (a timeout, a dropped connection, an answer that cannot
       be read). Never retried blindly: the status callback decides.
+
+  A provider that sent one of its own fixed texts instead of `:body` (Twilio on
+  a trial account) names it under `:trial_template`, in the `{:ok, …}` map or in
+  the reason of an `:unknown_outcome`.
 
   A `reason` carries no credential and no response body beyond the provider's
   own error code and short message.
@@ -31,9 +37,10 @@ defmodule PhoenixKitSms.Provider do
   @type reason :: term()
 
   @type send_ok :: %{
-          provider_message_id: String.t(),
-          status: String.t(),
-          segments: pos_integer() | nil
+          required(:provider_message_id) => String.t(),
+          required(:status) => String.t(),
+          required(:segments) => pos_integer() | nil,
+          optional(:trial_template) => String.t()
         }
 
   @type send_result ::

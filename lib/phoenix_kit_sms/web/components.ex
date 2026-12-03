@@ -78,8 +78,54 @@ defmodule PhoenixKitSms.Web.Components do
   def error_label("no_timezone"), do: gettext("No time zone is set for working hours")
   def error_label("send_failed"), do: gettext("The provider refused the message")
   def error_label("erased"), do: gettext("Erased")
+
+  # Two of Twilio's own codes, for what a trial account cannot do.
+  def error_label("572006"),
+    do: gettext("A Twilio trial account does not send your own text")
+
+  def error_label("572005"),
+    do:
+      gettext(
+        "The recipient's number is not verified in Twilio (a trial account sends only to verified numbers)"
+      )
+
   def error_label(code) when is_binary(code), do: gettext("Provider error %{code}", code: code)
   def error_label(_code), do: ""
+
+  # ── trial template ────────────────────────────────────────────────────
+
+  @doc """
+  What to say of a message that a Twilio trial template went instead of.
+  `accepted?` is whether Twilio is known to have taken that request (the row has
+  the provider's id); without it the words do not claim the template was sent.
+  """
+  @spec trial_text(String.t(), boolean()) :: String.t()
+  def trial_text(template, true) do
+    gettext(
+      "Twilio trial account: the template “%{template}” was sent instead, your own text was not delivered.",
+      template: template
+    )
+  end
+
+  def trial_text(template, false) do
+    gettext(
+      "Twilio trial account: the template “%{template}” was being sent instead, and whether Twilio took it is not known. Your own text was not delivered.",
+      template: template
+    )
+  end
+
+  attr(:template, :string, required: true)
+  attr(:accepted?, :boolean, required: true)
+  attr(:rest, :global)
+
+  @doc "`trial_text/2` as the warning both pages show."
+  def trial_note(assigns) do
+    ~H"""
+    <p data-role="trial-template" class="text-sm text-warning" {@rest}>
+      {trial_text(@template, @accepted?)}
+    </p>
+    """
+  end
 
   # ── time ──────────────────────────────────────────────────────────────
 

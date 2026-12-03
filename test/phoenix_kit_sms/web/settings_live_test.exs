@@ -526,6 +526,56 @@ defmodule PhoenixKitSms.Web.SettingsLiveTest do
       assert has_element?(view, "#sms-test-result [data-role=status]", "Sent")
     end
 
+    # A trial account refuses free text; the template name gets `answer`.
+    defp trial_account!(answer \\ &default_reply/1) do
+      stub_twilio(fn form ->
+        if String.starts_with?(form["Body"], "sms_"),
+          do: answer.(form),
+          else: {400, %{"code" => 572_006, "message" => "Invalid template name", "status" => 400}}
+      end)
+    end
+
+    # Sends a test SMS from the page, then runs its job.
+    defp test_send_and_run(conn) do
+      live!()
+      {:ok, view, _} = live(conn, @path)
+      view |> form("#sms-test-form", test: %{number: "+37255557779"}) |> render_submit()
+
+      [row] = Repo.all(from(m in PhoenixKitSms.Schemas.Message, where: m.source == "test"))
+      assert :ok = perform_job(PhoenixKitSms.Workers.SendWorker, %{"message_uuid" => row.uuid})
+      _ = :sys.get_state(view.pid)
+      view
+    end
+
+    test "on a trial account says at once that a template went instead of the text",
+         %{conn: conn} do
+      trial_account!()
+      view = test_send_and_run(conn)
+
+      assert has_element?(view, "#sms-test-result [data-role=status]", "Sent")
+      assert has_element?(view, "#sms-test-trial", "sms_order_confirmation")
+      assert has_element?(view, "#sms-test-trial", "was sent instead")
+      assert has_element?(view, "#sms-test-trial", "not delivered")
+    end
+
+    test "does not claim the template was sent when that request's outcome is unknown",
+         %{conn: conn} do
+      trial_account!(fn _ -> {:transport_error, :timeout} end)
+      view = test_send_and_run(conn)
+
+      assert has_element?(view, "#sms-test-result [data-role=status]", "Sending")
+      assert has_element?(view, "#sms-test-trial", "sms_order_confirmation")
+      assert has_element?(view, "#sms-test-trial", "was being sent")
+      refute has_element?(view, "#sms-test-trial", "was sent")
+    end
+
+    test "on a full account says nothing about templates", %{conn: conn} do
+      view = test_send_and_run(conn)
+
+      assert has_element?(view, "#sms-test-result [data-role=status]", "Sent")
+      refute has_element?(view, "#sms-test-trial")
+    end
+
     test "crafted events do not crash the page", %{conn: conn} do
       {:ok, view, _} = live(conn, @path)
       render_hook(view, "test_send", %{})

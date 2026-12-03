@@ -28,6 +28,41 @@ defmodule PhoenixKitSms.Providers.Twilio.ValidatorTest do
     assert Base.decode64!(encoded) == "#{@sid}:#{@token}"
   end
 
+  test "a trial account passes, and the operator is told what that means" do
+    on_exit(fn -> Gettext.put_locale(PhoenixKitWeb.Gettext, "en") end)
+
+    Req.Test.stub(Twilio, fn conn ->
+      Req.Test.json(conn, Map.put(@secret_body, "type", "Trial"))
+    end)
+
+    facts =
+      for locale <- ~w(en et ru) do
+        Gettext.put_locale(PhoenixKitWeb.Gettext, locale)
+        assert {:ok, %{fact: fact} = note} = Validator.validate_connection(data())
+        assert Map.keys(note) == [:fact]
+        refute fact =~ "body-secret-do-not-log"
+        refute fact =~ @token
+        fact
+      end
+
+    assert length(Enum.uniq(facts)) == 3
+    assert hd(facts) =~ "template"
+  end
+
+  test "a full account has nothing to add, and an inactive trial one is still an error" do
+    Req.Test.stub(Twilio, fn conn ->
+      Req.Test.json(conn, Map.put(@secret_body, "type", "Full"))
+    end)
+
+    assert Validator.validate_connection(data()) == :ok
+
+    Req.Test.stub(Twilio, fn conn ->
+      Req.Test.json(conn, %{"status" => "suspended", "type" => "Trial"})
+    end)
+
+    assert {:error, _} = Validator.validate_connection(data())
+  end
+
   test "401 is an error with a readable message" do
     Req.Test.stub(Twilio, fn conn ->
       conn

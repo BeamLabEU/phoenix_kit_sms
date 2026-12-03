@@ -384,6 +384,18 @@ defmodule PhoenixKitSms.Messages do
     |> RepoHelper.repo().insert()
   end
 
+  @doc """
+  The Twilio trial template that went instead of the row's text, read from its
+  events (`event_type` `"trial_template"`); `nil` when none did.
+  """
+  @spec trial_template([Event.t()]) :: String.t() | nil
+  def trial_template(events) do
+    Enum.find_value(events, fn
+      %Event{event_type: "trial_template", payload: %{"template" => name}} -> name
+      _other -> nil
+    end)
+  end
+
   @doc "The events of a message, oldest first."
   @spec events(Message.t() | String.t()) :: [Event.t()]
   def events(%Message{uuid: uuid}), do: events(uuid)

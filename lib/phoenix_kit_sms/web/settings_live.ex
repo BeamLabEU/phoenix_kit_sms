@@ -387,9 +387,17 @@ defmodule PhoenixKitSms.Web.SettingsLive do
     end
   end
 
-  # What the page keeps of the test row: its uuid, status and the reason.
-  defp test_result(%{uuid: uuid, status: status, error_code: code}, _old),
-    do: %{uuid: uuid, status: status, error_code: code}
+  # What the page keeps of the test row: its uuid, status, the reason, and the
+  # trial template that went instead of the text, if one did.
+  defp test_result(%{uuid: uuid, status: status, error_code: code} = row, _old) do
+    %{
+      uuid: uuid,
+      status: status,
+      error_code: code,
+      trial_template: uuid |> Messages.events() |> Messages.trial_template(),
+      accepted?: is_binary(row.provider_message_id)
+    }
+  end
 
   defp test_result(nil, old), do: old
 
@@ -782,6 +790,12 @@ defmodule PhoenixKitSms.Web.SettingsLive do
             <span>{gettext("The message is")}</span>
             <.status_badge status={@test_result.status} />
           </p>
+          <.trial_note
+            :if={@test_result && @test_result.trial_template}
+            id="sms-test-trial"
+            template={@test_result.trial_template}
+            accepted?={@test_result.accepted?}
+          />
           <p
             :if={@test_result && @test_result.error_code}
             id="sms-test-reason"

@@ -23,7 +23,28 @@ Run `mix phoenix_kit.update`: it generates and applies the module's migration
 (two tables, `phoenix_kit_sms_messages` and `phoenix_kit_sms_events`) and adds
 the `sms` queue to the host's Oban config. Enable the module in Admin → Modules,
 then add a Twilio connection under Settings → Integrations (Account SID, Auth
-Token, Sender) and press **Test Connection**.
+Token, Sender and, for a trial account, the template) and press
+**Test Connection**.
+
+## Twilio trial accounts
+
+A trial account does not send your own text: Twilio refuses it with error 572006
+and takes only the name of one of its ready-made templates as the text. After that
+refusal the module sends the message once more with the template chosen in the
+connection (**Template for a trial account**, `sms_order_confirmation` by default).
+The row keeps your text; the test send on the settings page and the row's details
+in the log say that the template was sent instead and your own text was not
+delivered (when the answer to that second request never came, they say it was
+being sent, not that it was). A number confirmation code is never
+replaced — a template cannot carry the code — so numbers cannot be confirmed on a
+trial account in `allowlist` or `live` mode. A trial account also sends only to
+numbers verified in Twilio (572005 means the verification was not finished). A
+full account is not affected.
+
+The template replaces **every** message except number confirmation codes: a
+one-time code or link the application sends as an ordinary message
+(`source: "api"`, the default) is replaced too on a trial account, and the row
+still ends as sent.
 
 ## Settings
 

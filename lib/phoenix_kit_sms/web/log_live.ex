@@ -544,11 +544,26 @@ defmodule PhoenixKitSms.Web.LogLive do
   attr(:zone, :string, default: nil)
 
   defp details(assigns) do
-    assigns = assign(assigns, :tags, public_tags(assigns.message))
+    # The module's own note is not one of the provider's reports.
+    {trial, reports} =
+      Enum.split_with(assigns.open.events, &(&1.event_type == "trial_template"))
+
+    assigns =
+      assign(assigns,
+        tags: public_tags(assigns.message),
+        trial_template: Messages.trial_template(trial),
+        reports: reports
+      )
 
     ~H"""
     <div class="flex flex-col gap-4">
       <p class="whitespace-pre-wrap break-words" data-role="text">{@message.body}</p>
+
+      <.trial_note
+        :if={@trial_template}
+        template={@trial_template}
+        accepted?={is_binary(@message.provider_message_id)}
+      />
 
       <dl class="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
         <.fact label={gettext("Recipient")} value={@open.recipient} />
@@ -583,12 +598,12 @@ defmodule PhoenixKitSms.Web.LogLive do
         <h3 class="mb-1 text-xs font-semibold uppercase text-base-content/60">
           {gettext("Provider's reports")}
         </h3>
-        <p :if={@open.events == []} data-role="no-events" class="text-base-content/60">
+        <p :if={@reports == []} data-role="no-events" class="text-base-content/60">
           {gettext("No reports from the provider yet.")}
         </p>
-        <ol :if={@open.events != []} class="flex flex-col gap-1">
+        <ol :if={@reports != []} class="flex flex-col gap-1">
           <li
-            :for={event <- @open.events}
+            :for={event <- @reports}
             id={"sms-event-#{event.uuid}"}
             data-role="event"
             class="flex flex-wrap items-center gap-x-3 gap-y-1"

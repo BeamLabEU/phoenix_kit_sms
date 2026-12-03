@@ -235,6 +235,148 @@ defmodule PhoenixKitSms.Providers.TwilioTest do
     end
   end
 
+  describe "send/3 on a trial account (572006)" do
+    @refusal %{
+      "code" => 572_006,
+      "message" => "Invalid template name. Trial accounts can only use predefined SMS templates",
+      "status" => 400
+    }
+    @accepted %{"sid" => "SM9", "status" => "queued", "num_segments" => "1"}
+
+    # Refuses free text the way a trial account does; a template name gets `reply`.
+    defp stub_trial(reply \\ &Req.Test.json(%{&1 | status: 201}, @accepted)) do
+      test = self()
+
+      Req.Test.stub(Twilio, fn conn ->
+        {:ok, raw, conn} = Plug.Conn.read_body(conn)
+        form = URI.decode_query(raw)
+        send(test, {:form, form})
+
+        if String.starts_with?(form["Body"], "sms_"),
+          do: reply.(conn),
+          else: Req.Test.json(%{conn | status: 400}, @refusal)
+      end)
+    end
+
+    defp requests do
+      receive do
+        {:form, form} -> [form | requests()]
+      after
+        0 -> []
+      end
+    end
+
+    test "sends once more with the template name as Body, everything else the same" do
+      stub_trial()
+
+      assert Twilio.send(message(), creds(), status_callback: @callback_url) ==
+               {:ok,
+                %{
+                  provider_message_id: "SM9",
+                  status: "queued",
+                  segments: 1,
+                  trial_template: "sms_order_confirmation"
+                }}
+
+      assert [first, second] = requests()
+      assert first["Body"] == "Tere õhtust"
+      assert second["Body"] == "sms_order_confirmation"
+      assert second["StatusCallback"] == @callback_url
+      assert Map.delete(second, "Body") == Map.delete(first, "Body")
+    end
+
+    test "uses the template the connection names" do
+      stub_trial()
+      credentials = Map.put(creds(), "trial_template", "sms_appointment_reminders")
+
+      assert {:ok, %{trial_template: "sms_appointment_reminders"}} =
+               Twilio.send(message(), credentials, [])
+
+      assert [_, %{"Body" => "sms_appointment_reminders"}] = requests()
+    end
+
+    test "a name that is not one of Twilio's templates means the default" do
+      for value <- ["", "my_own_template", " sms_2fa ", nil, 7] do
+        stub_trial()
+        credentials = Map.put(creds(), "trial_template", value)
+
+        assert {:ok, %{trial_template: "sms_order_confirmation"}} =
+                 Twilio.send(message(), credentials, []),
+               inspect(value)
+
+        assert [_, %{"Body" => "sms_order_confirmation"}] = requests()
+      end
+    end
+
+    test "a refused template is returned as that refusal, with no third request" do
+      stub_trial(fn conn ->
+        Req.Test.json(%{conn | status: 400}, %{"code" => 572_005, "message" => "pending"})
+      end)
+
+      assert {:error, {:permanent, %{code: "572005", kind: :account}}} =
+               Twilio.send(message(), creds(), [])
+
+      assert [_, _] = requests()
+    end
+
+    test "a template refused with 572006 again is not tried a third time" do
+      stub_trial(fn conn -> Req.Test.json(%{conn | status: 400}, @refusal) end)
+
+      assert {:error, {:permanent, %{code: "572006"}}} = Twilio.send(message(), creds(), [])
+      assert [_, _] = requests()
+    end
+
+    test "a transient failure of the template request is returned as usual" do
+      stub_trial(fn conn -> Req.Test.json(%{conn | status: 429}, %{"code" => 20_429}) end)
+
+      assert {:error, {:transient, %{code: "20429"}}, _ms} = Twilio.send(message(), creds(), [])
+      assert [_, _] = requests()
+    end
+
+    test "an unknown outcome of the template request says which template left" do
+      stub_trial(&Req.Test.transport_error(&1, :timeout))
+
+      assert {:error, {:unknown_outcome, %{trial_template: "sms_order_confirmation"}}} =
+               Twilio.send(message(), creds(), [])
+
+      assert [_, _] = requests()
+    end
+
+    test "a message whose exact text matters (verbatim) is never replaced" do
+      stub_trial()
+
+      assert {:error, {:permanent, %{code: "572006", kind: :account}}} =
+               Twilio.send(message(), creds(), verbatim: true)
+
+      assert [%{"Body" => "Tere õhtust"}] = requests()
+    end
+
+    test "no other answer makes a second request" do
+      for {status, code} <- [{400, 21_608}, {400, 572_005}, {429, 572_006}, {500, 572_006}] do
+        stub_reply(status, %{"code" => code, "message" => "x", "status" => status})
+        Twilio.send(message(), creds(), [])
+
+        assert_received {:request, _, _, _, _}
+        refute_received {:request, _, _, _, _}, "#{status} #{code}"
+      end
+    end
+
+    test "the template names, the default first (core's select falls to the first)" do
+      assert Twilio.trial_templates() == [
+               "sms_order_confirmation",
+               "sms_2fa",
+               "sms_appointment_reminders",
+               "sms_delivery_updates",
+               "sms_customer_support",
+               "sms_marketing_promotions",
+               "sms_event_notifications",
+               "sms_account_alerts",
+               "sms_feedback_surveys",
+               "sms_internal_alerts"
+             ]
+    end
+  end
+
   describe "normalize_status/1" do
     test "maps Twilio's statuses to the module's" do
       for status <- ~w(accepted scheduled queued sending sent) do
@@ -267,6 +409,13 @@ defmodule PhoenixKitSms.Providers.TwilioTest do
 
     test "account-level codes" do
       for code <- [21_608, 21_606, 20_003, 30_002] do
+        assert Twilio.failure_kind(code) == :account
+        assert Twilio.failure_kind(Integer.to_string(code)) == :account
+      end
+    end
+
+    test "the trial account's refusals blame the account, never the number" do
+      for code <- [572_006, 572_005] do
         assert Twilio.failure_kind(code) == :account
         assert Twilio.failure_kind(Integer.to_string(code)) == :account
       end

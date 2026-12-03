@@ -5,12 +5,34 @@ defmodule PhoenixKitSms.Providers.Twilio do
 
   Credentials are the integration's data: `"account_sid"`, `"secret_key"` (the
   Auth Token) and `"sender"` (an E.164 number, an alphanumeric sender id, or a
-  Messaging Service SID `MG…`, which is sent as `MessagingServiceSid`).
+  Messaging Service SID `MG…`, which is sent as `MessagingServiceSid`), and the
+  optional `"trial_template"` (below).
+
+  ## Trial accounts
+
+  A Twilio trial account does not send a text of your own: it takes the name of
+  one of its ready-made templates (`trial_templates/0`) as `Body` and refuses
+  anything else with HTTP 400, code 572006. That refusal is how a trial account
+  is recognised; nothing is configured or guessed beforehand. It proves the
+  message was not taken, so `send/3` makes exactly one more request, identical
+  but for `Body`: the connection's `"trial_template"`, or
+  `sms_order_confirmation` when it holds none of the names. The answer to that
+  second request is the answer of `send/3`; an accepted one (and an unknown
+  outcome) carries `:trial_template`, because the recipient did not get the
+  caller's text. With `verbatim: true` in the options there is no second request:
+  a confirmation code replaced by a template would reach nobody. A transient
+  failure of the second request is a transient failure of the message: the
+  worker's next attempt makes the pair again (the caller's text, then the
+  template), up to its limit, and Twilio accepts at most one of those requests.
+
+  572005 is a recipient that was added as a verified number in Twilio without
+  finishing the verification; a trial account sends to verified numbers only.
 
   ## What a failed request means
 
-  A request is made exactly once (`retry: false`): a duplicate would be a
-  second paid message. Only what proves Twilio did not take the message is
+  A request is made once (`retry: false`; the trial template above is the one
+  case of a second one): a duplicate would be a second paid message. Only what
+  proves Twilio did not take the message is
   `:transient` — a refused connection, an unknown host, a 429, or a 5xx that
   carries a Twilio error body. A timeout, a dropped connection, a 5xx without
   an error body or a 2xx we cannot read may have been accepted:
@@ -27,7 +49,8 @@ defmodule PhoenixKitSms.Providers.Twilio do
       unreachable carrier). Only these switch a user's channel off.
     * `:account` — the site's own setup or account (20003 authentication,
       21606 `From` not usable, 21608 trial account / unverified number, 30002
-      account suspended): hits everyone, no user is blamed.
+      account suspended, 572005 and 572006 the trial account's limits): not the
+      recipient's fault, no user is blamed.
     * `:retry` — 20429 (rate limit), 30003 (handset unreachable), 30008
       (unknown error).
     * `:unknown` — anything else: the message fails, nobody is blamed.
@@ -51,13 +74,22 @@ defmodule PhoenixKitSms.Providers.Twilio do
   @service_sid_pattern ~r/\AMG[0-9a-fA-F]{32}\z/
 
   @number_codes [21_211, 21_610, 21_614, 30_005, 30_006]
-  @account_codes [20_003, 21_606, 21_608, 30_002]
+  @account_codes [20_003, 21_606, 21_608, 30_002, 572_005, 572_006]
   @retry_codes [20_429, 30_003, 30_008]
 
   # Failures that happen before a request can have reached Twilio.
   @not_sent [:econnrefused, :nxdomain, :ehostunreach, :enetunreach]
 
   @default_retry_ms 60_000
+
+  # A trial account's answer to a text of the caller's own.
+  @trial_refusal "572006"
+
+  # The default first: core's select shows the first when nothing is stored.
+  @trial_templates ~w(sms_order_confirmation sms_2fa sms_appointment_reminders
+                      sms_delivery_updates sms_customer_support sms_marketing_promotions
+                      sms_event_notifications sms_account_alerts sms_feedback_surveys
+                      sms_internal_alerts)
 
   @impl true
   def provider_key, do: "twilio"
@@ -70,17 +102,10 @@ defmodule PhoenixKitSms.Providers.Twilio do
   @impl true
   def send(%{to: to, body: body}, credentials, opts) do
     with {:ok, sid, token} <- account(credentials) do
-      form =
-        [{"To", to}, {"Body", body}] ++
-          sender_field(credentials["sender"]) ++ callback_field(opts[:status_callback])
+      route = sender_field(credentials["sender"]) ++ callback_field(opts[:status_callback])
+      post = fn text -> post_message(sid, token, [{"To", to}, {"Body", text}] ++ route) end
 
-      [
-        url: "/2010-04-01/Accounts/#{sid}/Messages.json",
-        auth: {:basic, "#{sid}:#{token}"},
-        form: form
-      ]
-      |> request(:post)
-      |> handle_send()
+      body |> post.() |> after_trial_refusal(post, credentials, opts[:verbatim])
     end
   end
 
@@ -88,6 +113,50 @@ defmodule PhoenixKitSms.Providers.Twilio do
     {:error,
      {:permanent, %{kind: :unknown, code: nil, message: "the message has no recipient or text"}}}
   end
+
+  defp post_message(sid, token, form) do
+    [
+      url: "/2010-04-01/Accounts/#{sid}/Messages.json",
+      auth: {:basic, "#{sid}:#{token}"},
+      form: form
+    ]
+    |> request(:post)
+    |> handle_send()
+  end
+
+  # A trial account refused the text: once more with a template, unless only the
+  # exact text will do.
+  defp after_trial_refusal(
+         {:error, {:permanent, %{code: @trial_refusal}}} = refusal,
+         post,
+         credentials,
+         verbatim
+       ) do
+    if verbatim, do: refusal, else: send_template(post, trial_template(credentials))
+  end
+
+  defp after_trial_refusal(answer, _post, _credentials, _verbatim), do: answer
+
+  # Whatever may have been accepted says which template it was.
+  defp send_template(post, template) do
+    case post.(template) do
+      {:ok, sent} ->
+        {:ok, Map.put(sent, :trial_template, template)}
+
+      {:error, {:unknown_outcome, reason}} ->
+        {:error, {:unknown_outcome, Map.put(reason, :trial_template, template)}}
+
+      refusal ->
+        refusal
+    end
+  end
+
+  defp trial_template(%{"trial_template" => name}) when name in @trial_templates, do: name
+  defp trial_template(_credentials), do: hd(@trial_templates)
+
+  @doc "The names a trial account accepts as the text, the default first."
+  @spec trial_templates() :: [String.t()]
+  def trial_templates, do: @trial_templates
 
   defp sender_field(sender) when is_binary(sender) do
     if Regex.match?(@service_sid_pattern, sender),

@@ -225,6 +225,39 @@ defmodule PhoenixKitSms.Web.LogLiveTest do
       assert has_element?(view, "#sms-details-#{msg.uuid} [data-role=error]")
     end
 
+    test "a message that went out as a trial template says so, apart from the reports",
+         %{conn: conn} do
+      msg = insert_message!(%{status: "sent", body: "Own text", provider_message_id: "SM7"})
+      unsure = insert_message!(%{status: "sending", body: "Own text"})
+      plain = insert_message!(%{status: "sent"})
+
+      for row <- [msg, unsure] do
+        {:ok, _} =
+          Messages.record_event(row, %{
+            event_type: "trial_template",
+            payload: %{"template" => "sms_delivery_updates"}
+          })
+      end
+
+      {:ok, view, _} = live(conn, @path)
+      view |> element("#sms-toggle-#{msg.uuid}") |> render_click()
+      view |> element("#sms-toggle-#{unsure.uuid}") |> render_click()
+      view |> element("#sms-toggle-#{plain.uuid}") |> render_click()
+
+      doubt = "#sms-details-#{unsure.uuid} [data-role=trial-template]"
+      assert has_element?(view, doubt, "was being sent")
+      assert has_element?(view, doubt, "sms_delivery_updates")
+      refute has_element?(view, doubt, "was sent")
+
+      note = "#sms-details-#{msg.uuid} [data-role=trial-template]"
+      assert has_element?(view, note, "sms_delivery_updates")
+      assert has_element?(view, note, "was sent instead")
+      assert has_element?(view, note, "not delivered")
+      assert has_element?(view, "#sms-events-#{msg.uuid} [data-role=no-events]")
+      refute has_element?(view, "#sms-events-#{msg.uuid} [data-role=event]")
+      refute has_element?(view, "#sms-details-#{plain.uuid} [data-role=trial-template]")
+    end
+
     test "a crafted toggle for an unknown row does not crash the page", %{conn: conn} do
       {:ok, view, _} = live(conn, @path)
       render_hook(view, "toggle", %{"uuid" => "nope"})

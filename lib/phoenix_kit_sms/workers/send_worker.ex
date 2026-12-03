@@ -27,10 +27,13 @@ defmodule PhoenixKitSms.Workers.SendWorker do
        same transaction that sets `sending`.
   3. After the commit, the HTTP call, with the row already `sending`. An
      exception is an unknown outcome like a timeout.
-  4. The answer is written: the provider's id and segments always, the status by
-     the rank rule (a callback may have got there first); a refusal fails the
-     row; a transient error puts it back to `queued` and the job snoozes — five
-     sends at most — and an unknown outcome leaves it `sending`.
+  4. The answer is written: the provider's id always, the status by the rank rule
+     (a callback may have got there first) and the provider's segments. A template
+     sent in place of the text (a Twilio trial account — never for a verification
+     row, which is sent `verbatim`) is kept as an event of the row, and its part
+     count is not taken: the row keeps the estimate for its own text. A refusal
+     fails the row; a transient error puts it back to `queued` and the job
+     snoozes — five sends at most — and an unknown outcome leaves it `sending`.
 
   Activity entries and PubSub broadcasts are written after the commit. Nothing
   secret reaches a log: only the class of an exception, never its message.
@@ -228,9 +231,12 @@ defmodule PhoenixKitSms.Workers.SendWorker do
   end
 
   defp call_opts(row, conn) do
+    # A confirmation code in another text would reach nobody.
+    opts = [verbatim: row.source == "verification"]
+
     case CallbackUrl.for(row, conn.integration_uuid) do
-      {:ok, url} -> [status_callback: url]
-      :not_public -> []
+      {:ok, url} -> [status_callback: url] ++ opts
+      :not_public -> opts
     end
   end
 
@@ -265,12 +271,19 @@ defmodule PhoenixKitSms.Workers.SendWorker do
   defp apply_answer({:ok, %{provider_message_id: id} = sent}, row, conn, _opts) do
     Messages.update_fields(row, %{
       provider_message_id: id,
-      segments: sent[:segments],
+      segments: text_segments(sent),
       sent_at: DateTime.utc_now()
     })
 
     status = normalize_status(conn.module, sent[:status])
-    {_, current} = Messages.transition(row, status, %{})
+    {moved, current} = Messages.transition(row, status, %{}, broadcast: false)
+    # After the move, so a failed write cannot leave the row `sending`; before the
+    # broadcast, so a page that reads the row again finds the note.
+    note_trial_template(row, sent)
+
+    if moved == :ok or Map.has_key?(sent, :trial_template),
+      do: Messages.broadcast_status(current.uuid, current.status)
+
     {:done, current}
   end
 
@@ -284,12 +297,19 @@ defmodule PhoenixKitSms.Workers.SendWorker do
   defp apply_answer({:error, {:transient, reason}, retry_ms}, row, _conn, opts),
     do: transient(row, reason, retry_ms, opts)
 
-  defp apply_answer({:error, {:unknown_outcome, _reason}}, row, _conn, _opts) do
+  defp apply_answer({:error, {:unknown_outcome, reason}}, row, _conn, _opts) do
     Logger.warning(
       "[PhoenixKitSms] the outcome of message #{row.uuid} is unknown; left to the callback"
     )
 
-    {:done, Messages.get(row.uuid) || row}
+    note_trial_template(row, reason)
+    current = Messages.get(row.uuid) || row
+
+    # Nothing moved, but a page that shows the row has the note to read.
+    if match?(%{trial_template: _}, reason),
+      do: Messages.broadcast_status(current.uuid, current.status)
+
+    {:done, current}
   end
 
   defp apply_answer(_other, row, _conn, _opts) do
@@ -299,6 +319,22 @@ defmodule PhoenixKitSms.Workers.SendWorker do
 
     {:done, Messages.get(row.uuid) || row}
   end
+
+  # A template's part count says nothing about the row's text: `nil` keeps the
+  # estimate the row was written with.
+  defp text_segments(%{trial_template: _}), do: nil
+  defp text_segments(sent), do: sent[:segments]
+
+  # The row keeps the caller's text; the event says what left instead of it.
+  defp note_trial_template(row, %{trial_template: template}) do
+    event = %{event_type: "trial_template", payload: %{"template" => template}}
+
+    with {:error, _changeset} <- Messages.record_event(row, event) do
+      Logger.warning("[PhoenixKitSms] the trial template of message #{row.uuid} was not noted")
+    end
+  end
+
+  defp note_trial_template(_row, _answer), do: :ok
 
   defp transient(row, reason, retry_ms, opts) do
     if row.attempts >= @max_sends or opts[:sync] == true do

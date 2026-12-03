@@ -4,10 +4,15 @@ defmodule PhoenixKitSms.Providers.Twilio.Validator do
   reads the account with the Account SID and Auth Token.
 
   The answer of that request carries the account's own Auth Token. The body is
-  read for one thing only — whether the account's `status` is `active` — and is
-  never logged, stored or put in a message: the messages below are fixed texts.
+  read for two things only — whether the account's `status` is `active`, and
+  whether its `type` is `Trial` — and is never logged, stored or put in a
+  message: the messages below are fixed texts.
   They are translated into the operator's locale, which core's probe sets on
   its own Gettext backend in the checking process.
+
+  A trial account passes with a `:fact` that says its messages go out as a
+  Twilio template. It is a notice for the operator only: sending does not read
+  it (`PhoenixKitSms.Providers.Twilio` learns it from the refusal itself).
   """
 
   @behaviour PhoenixKit.Integrations.Validator
@@ -64,6 +69,10 @@ defmodule PhoenixKitSms.Providers.Twilio.Validator do
 
   defp account_status(%{"status" => status}) when is_binary(status) and status != "active",
     do: {:error, gettext("The Twilio account is not active")}
+
+  defp account_status(%{"type" => "Trial"}),
+    do:
+      {:ok, %{fact: gettext("Trial account: a Twilio template is sent instead of your own text")}}
 
   defp account_status(_body), do: :ok
 
