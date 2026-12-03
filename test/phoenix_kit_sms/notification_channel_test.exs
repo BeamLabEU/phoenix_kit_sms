@@ -373,6 +373,22 @@ defmodule PhoenixKitSms.NotificationChannelTest do
       assert is_binary(NotificationChannel.message_note(%{}, nil))
     end
 
+    test "the note is interface text: in the operator's locale, not the edited language" do
+      parts = %{"text" => "Tere"}
+
+      Gettext.with_locale(PhoenixKitSms.Gettext, "ru", fn ->
+        # core passes the language being edited (here Estonian) as the argument
+        note = NotificationChannel.message_note(parts, "et")
+        assert note == PhoenixKitSms.Text.note("Tere", "ru")
+        refute note == PhoenixKitSms.Text.note("Tere", "et")
+      end)
+
+      Gettext.with_locale(PhoenixKitSms.Gettext, "et", fn ->
+        assert NotificationChannel.message_note(parts, "ru") ==
+                 PhoenixKitSms.Text.note("Tere", "et")
+      end)
+    end
+
     test "none of them raises on junk" do
       assert NotificationChannel.message_preview(:junk, :junk, :junk) == nil
       assert NotificationChannel.message_note(:junk, :junk) |> is_binary()

@@ -120,15 +120,23 @@ defmodule PhoenixKitSms.Text do
   """
   @spec note(String.t(), String.t()) :: String.t()
   def note(text, locale) when is_binary(text) do
+    Gettext.with_locale(PhoenixKitSms.Gettext, base_locale(locale), fn -> note(text) end)
+  end
+
+  @doc """
+  The same note in the locale of the process (the signed-in person's own, as
+  everything else on a page). For text shown to someone about text in another
+  language: the editor of a notification's wording.
+  """
+  @spec note(String.t()) :: String.t()
+  def note(text) when is_binary(text) do
     encoding = if encoding(text) == :gsm7, do: "GSM-7", else: "Unicode"
 
-    Gettext.with_locale(PhoenixKitSms.Gettext, base_locale(locale), fn ->
-      gettext("Characters: %{chars} · SMS: %{parts} (%{encoding})",
-        chars: String.length(text),
-        parts: segments(text),
-        encoding: encoding
-      )
-    end)
+    gettext("Characters: %{chars} · SMS: %{parts} (%{encoding})",
+      chars: String.length(text),
+      parts: segments(text),
+      encoding: encoding
+    )
   end
 
   # ── internals ─────────────────────────────────────────────────────────

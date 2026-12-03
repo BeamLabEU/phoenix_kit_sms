@@ -204,8 +204,10 @@ defmodule PhoenixKitSms.NotificationChannel do
     )
   end
 
-  def message_note(parts, locale) do
-    safely(fn -> parts |> part() |> Kernel.||(@default) |> Text.note(locale || "en") end, nil)
+  # `locale` is the language being edited. The note is interface text, so it is
+  # in the operator's own locale (the process's), not in that language.
+  def message_note(parts, _locale) do
+    safely(fn -> parts |> part() |> Kernel.||(@default) |> Text.note() end, nil)
   end
 
   defp part(%{"text" => text}) when is_binary(text) and text != "", do: text

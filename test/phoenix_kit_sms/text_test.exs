@@ -313,6 +313,11 @@ defmodule PhoenixKitSms.TextTest do
 
     test "is translated" do
       assert Text.note("Tere", "et") != Text.note("Tere", "en")
+      # with no locale given, the process's own
+      Gettext.with_locale(PhoenixKitSms.Gettext, "et", fn ->
+        assert Text.note("Tere") == Text.note("Tere", "et")
+      end)
+
       assert Text.note("Tere", "ru") != Text.note("Tere", "en")
       assert Text.note("Tere", "et-EE") == Text.note("Tere", "et")
     end

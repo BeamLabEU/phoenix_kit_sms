@@ -395,7 +395,7 @@ defmodule PhoenixKitSms.Web.LogLive do
         id="sms-filters"
         phx-change="filter"
         phx-submit="filter"
-        class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5"
+        class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
       >
         <select id="sms-filter-status" name="filters[status]" aria-label={gettext("Status")} class="select w-full">
           <option :for={{label, value} <- status_options()} value={value} selected={value == @filters.status}>

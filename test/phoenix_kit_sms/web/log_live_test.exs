@@ -451,6 +451,19 @@ defmodule PhoenixKitSms.Web.LogLiveTest do
       refute has_element?(view, row(other))
     end
 
+    test "five filters in a row only where the page is wide enough for their texts", %{
+      conn: conn
+    } do
+      {:ok, view, _} = live(conn, @path)
+      classes = view |> element("#sms-filters") |> render()
+
+      # at about 1024 px (lg) the sidebar leaves ~770 px: three to a row, not five,
+      # or «Любой источник» runs under the dropdown arrow
+      assert classes =~ "xl:grid-cols-5"
+      refute classes =~ "lg:grid-cols-5"
+      assert classes =~ "lg:grid-cols-3"
+    end
+
     test "the filter fields have their ids", %{conn: conn} do
       {:ok, view, _} = live(conn, @path)
 
