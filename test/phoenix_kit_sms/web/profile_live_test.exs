@@ -33,6 +33,14 @@ defmodule PhoenixKitSms.Web.ProfileLiveTest do
     view |> form("#sms-code-form", %{"code" => %{"value" => code}}) |> render_submit()
   end
 
+  defp flush_requests do
+    receive do
+      {:twilio_request, _} -> flush_requests()
+    after
+      0 -> :ok
+    end
+  end
+
   defp sent_code do
     assert_received {:twilio_request, %{form: %{"Body" => body}}}
     [code] = Regex.run(~r/\d{6}/, body)
@@ -222,6 +230,28 @@ defmodule PhoenixKitSms.Web.ProfileLiveTest do
       assert view |> element("#sms-code-error") |> render() =~ "Too many"
     end
 
+    test "the code shown in test mode goes from the page when it has expired", %{
+      conn: conn,
+      user: user
+    } do
+      put_config!(:mode, "log_only")
+      {:ok, view, _} = open(conn)
+      send_code(view)
+      assert has_element?(view, "#sms-test-mode-code")
+
+      past = DateTime.utc_now() |> DateTime.add(-5) |> DateTime.to_iso8601()
+      put_sms_config(user, %{"code_expires_at" => past})
+      confirm(view, "000000")
+
+      assert has_element?(view, "#sms-code-error")
+      refute has_element?(view, "#sms-test-mode-code")
+    end
+
+    test "the number field has a length limit", %{conn: conn} do
+      {:ok, view, _} = open(conn)
+      assert has_element?(view, "#sms-phone[maxlength]")
+    end
+
     test "test mode: confirmed through the shown code", %{conn: conn, user: user} do
       put_config!(:mode, "log_only")
       {:ok, view, _} = open(conn)
@@ -320,6 +350,35 @@ defmodule PhoenixKitSms.Web.ProfileLiveTest do
 
       assert has_element?(view, "#sms-verified")
       refute has_element?(view, "#sms-reconfirm")
+    end
+
+    test "a borrowed session cannot ask for a code or confirm one, even by a raw event", %{
+      user: user
+    } do
+      # a code that the person themselves asked for
+      assert {:ok, :sent} = PhoenixKitSms.Verification.request_code(user, @number, false)
+      code = sent_code()
+      flush_requests()
+
+      conn =
+        Plug.Test.init_test_session(Phoenix.ConnTest.build_conn(), %{
+          "user_token" => PhoenixKitSms.Fixtures.session_token(user),
+          "pk_session_accounts" => ["somebody-elses-root-token", "x"]
+        })
+
+      {:ok, view, _} = open(conn)
+
+      before = sms_config(user)
+
+      render_hook(view, "send_code", %{"phone" => %{"number" => "+37255550999"}})
+      refute_received {:twilio_request, _}
+      assert sms_config(user) == before
+
+      render_hook(view, "confirm", %{"code" => %{"value" => code}})
+      # the code was not even looked at: not consumed, not counted as an attempt
+      assert sms_config(user) == before
+      assert sms_config(user)["code_attempts"] == 0
+      assert sms_config(user)["code_hash"]
     end
 
     test "a borrowed session cannot remove the number", %{user: user} do

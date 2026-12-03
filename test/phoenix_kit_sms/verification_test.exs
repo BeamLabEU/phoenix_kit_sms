@@ -250,11 +250,49 @@ defmodule PhoenixKitSms.VerificationTest do
       assert {:error, :budget} = request(user)
     end
 
-    test "a refusal that provably never left does not use the budget", %{user: user} do
+    test "a refusal by the provider uses the budget too: no unlimited provider calls", %{
+      user: user
+    } do
       stub_twilio(fn _ -> {400, %{"code" => 21_211, "message" => "bad number"}} end)
-      for _ <- 1..4, do: assert({:error, :send_failed} = request(user))
-      stub_twilio()
-      assert {:ok, :sent} = request(user)
+      for _ <- 1..3, do: assert({:error, :send_failed} = request(user))
+
+      # the fourth is stopped before any call to the provider
+      flush_twilio()
+      assert {:error, :budget} = request(user)
+      refute_received {:twilio_request, _}
+      assert length(verification_rows()) == 3
+    end
+
+    test "refusals count against the number across accounts, and against the site" do
+      stub_twilio(fn _ -> {400, %{"code" => 21_211, "message" => "bad number"}} end)
+      users = for _ <- 1..3, do: sms_user()
+      for u <- users, do: assert({:error, :send_failed} = request(u))
+
+      other = sms_user()
+      assert {:error, :budget} = request(other)
+
+      for n <- 1..47 do
+        insert_message!(%{
+          source: "verification",
+          status: "failed",
+          to: "+3725551#{String.pad_leading("#{n}", 4, "0")}"
+        })
+      end
+
+      assert {:error, :budget} = request(other, "+37255559999")
+    end
+
+    test "no connection: no row is written and nothing is counted", %{user: user} do
+      put_config!(:integration_uuid, nil)
+      for _ <- 1..5, do: assert({:error, :send_failed} = request(user))
+      assert verification_rows() == []
+    end
+
+    test "a number that is not allowed writes no row and costs nothing", %{user: user} do
+      put_config!(:mode, "allowlist")
+      put_config!(:allowlist, ["+37255559999"])
+      for _ <- 1..5, do: assert({:error, :not_allowed} = request(user))
+      assert verification_rows() == []
     end
   end
 
@@ -302,6 +340,55 @@ defmodule PhoenixKitSms.VerificationTest do
       assert {:ok, :sent} = request(user)
       assert :ok = Verification.confirm(user, sent_code(), @own)
       assert sms_config(user)["phone_verified_via"] == "sms"
+    end
+  end
+
+  describe "a code with no recorded way of sending (fail closed)" do
+    test "is never a confirmation", %{user: user} do
+      number = @number
+      hash = Verification.code_hash(user.uuid, number, "123456")
+      expires = DateTime.utc_now() |> DateTime.add(600) |> DateTime.to_iso8601()
+
+      put_sms_config(user, %{
+        "phone_pending" => number,
+        "code_hash" => hash,
+        "code_expires_at" => expires,
+        "code_attempts" => 0
+      })
+
+      assert {:error, :none} = Verification.confirm(user, "123456", @own)
+      refute sms_config(user)["phone_verified_at"]
+    end
+
+    test "nor is one with a way nobody writes", %{user: user} do
+      hash = Verification.code_hash(user.uuid, @number, "123456")
+      expires = DateTime.utc_now() |> DateTime.add(600) |> DateTime.to_iso8601()
+
+      put_sms_config(user, %{
+        "phone_pending" => @number,
+        "code_hash" => hash,
+        "code_expires_at" => expires,
+        "code_attempts" => 0,
+        "code_via" => "carrier-pigeon"
+      })
+
+      assert {:error, :none} = Verification.confirm(user, "123456", @own)
+    end
+  end
+
+  describe "the mode changes between asking and confirming" do
+    test "a code shown in test mode confirms as a test-mode number, which live mode ignores", %{
+      user: user
+    } do
+      put_config!(:mode, "log_only")
+      assert {:ok, {:shown, code}} = request(user)
+
+      put_config!(:mode, "live")
+      assert :ok = Verification.confirm(user, code, @own)
+
+      config = sms_config(user)
+      assert config["phone_verified_via"] == "log_only"
+      refute PhoenixKitSms.NotificationChannel.configured?(user.uuid, config)
     end
   end
 
@@ -431,7 +518,7 @@ defmodule PhoenixKitSms.VerificationTest do
 
       put_sms_config(
         other,
-        Map.take(stolen, ~w(phone_pending code_hash code_expires_at code_attempts))
+        Map.take(stolen, ~w(phone_pending code_hash code_expires_at code_attempts code_via))
       )
 
       assert {:error, :wrong} = Verification.confirm(other, code, @own)
@@ -508,17 +595,18 @@ defmodule PhoenixKitSms.VerificationTest do
       for _ <- 1..3, do: assert({:ok, :sent} = request(user))
     end
 
-    test "a blocked or failed row is not a code that left", %{user: user} do
-      for status <- ["blocked", "failed"] do
+    test "a blocked row is not an attempt, a failed one is", %{user: user} do
+      for _ <- 1..3 do
         insert_message!(%{
           source: "verification",
-          status: status,
+          status: "blocked",
           to: @number,
           user_uuid: user.uuid
         })
       end
 
       for _ <- 1..3, do: assert({:ok, :sent} = request(user))
+      assert {:error, :budget} = request(user)
     end
   end
 

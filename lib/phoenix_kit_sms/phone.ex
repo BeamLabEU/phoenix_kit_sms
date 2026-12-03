@@ -9,6 +9,7 @@ defmodule PhoenixKitSms.Phone do
   """
 
   @separators ~r/[\s\-()]/u
+  @max_input 64
 
   @doc """
   Normalises `input` to E.164.
@@ -27,6 +28,8 @@ defmodule PhoenixKitSms.Phone do
   @spec normalize(term()) :: {:ok, String.t()} | {:error, :invalid | :no_country_code}
   def normalize(input) when is_binary(input) do
     cond do
+      # No number is this long: refuse it before it is worked on.
+      byte_size(input) > @max_input -> {:error, :invalid}
       not String.valid?(input) -> {:error, :invalid}
       # A trunk prefix written as "(0)" is not part of the number.
       String.contains?(input, "(0)") -> {:error, :invalid}

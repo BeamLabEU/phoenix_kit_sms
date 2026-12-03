@@ -142,7 +142,10 @@ defmodule PhoenixKitSms.Web.ProfileLive do
         reason =
           if reason == :wrong and socket.assigns.pending == nil, do: :too_many, else: reason
 
-        assign(socket, code_error: error_text(reason))
+        # A shown code stays only while a wrong guess can still be followed by
+        # another try with it; an expired or used-up one is gone from the page.
+        shown = if reason == :wrong, do: socket.assigns.shown_code
+        assign(socket, code_error: error_text(reason), shown_code: shown)
     end
   end
 
@@ -368,6 +371,7 @@ defmodule PhoenixKitSms.Web.ProfileLive do
                   value={@phone_form[:number].value}
                   placeholder="+372 5555 1234"
                   autocomplete="tel"
+                  maxlength="32"
                   hint={gettext("With the country code, for example +372 5555 1234.")}
                 />
                 <p :if={@phone_error} id="sms-phone-error" role="alert" class="text-sm text-error">

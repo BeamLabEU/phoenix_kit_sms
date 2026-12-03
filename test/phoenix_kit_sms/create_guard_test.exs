@@ -116,6 +116,20 @@ defmodule PhoenixKitSms.CreateGuardTest do
     end
   end
 
+  describe "transition/4 and the number" do
+    test "is not changed by a move that is not the release of a held row" do
+      row = insert_message!(%{status: "queued", to: "+37255550000"})
+
+      assert {:ok, %Message{to: "+37255550000", status: "sent"}} =
+               Messages.transition(row, "sent", %{to: "+37255551234"})
+
+      row = insert_message!(%{status: "held", to: "+37255550000"})
+
+      assert {:ok, %Message{to: "+37255550000", status: "queued"}} =
+               Messages.transition(row, "queued", %{to: "+37255551234"})
+    end
+  end
+
   describe "transition/4 can set the number" do
     test "a held row is retargeted while it is taken" do
       row = insert_message!(%{status: "held", to: "+37255550000"})

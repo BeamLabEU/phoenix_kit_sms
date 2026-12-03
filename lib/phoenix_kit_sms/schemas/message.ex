@@ -47,6 +47,9 @@ defmodule PhoenixKitSms.Schemas.Message do
 
   @type t :: %__MODULE__{}
 
+  # `inspect` of a row (a log line, an error text, a crash report) must not
+  # carry the recipient's number, the text or the provider's error text.
+  @derive {Inspect, except: [:to, :body, :error_message]}
   schema "phoenix_kit_sms_messages" do
     field(:to, :string)
     field(:sender, :string)

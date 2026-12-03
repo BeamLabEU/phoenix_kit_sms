@@ -72,7 +72,13 @@ message leaves and the code is shown on the page. A number confirmed in test mod
 asks to be confirmed again once the mode changes. When the provider reports that a
 number cannot receive messages, the module switches the channel off for that
 person and says why on the tab. The page works only on the signed-in account, never
-in a borrowed session, and logs neither the number nor the code.
+in a borrowed session. The code is never written to a log, a job, an activity
+entry or the message log. The module and the page write no number to the log
+either, but Ecto prints every query with its bound parameters at the `:debug`
+level, and the number is one of them (the module's own queries and core's writes to
+the user's profile carry it): run production above `:debug`. Every attempt to send a
+code that reaches the provider counts against the hourly and daily limits,
+whether it was delivered or refused.
 
 Codes are stored only as an HMAC keyed from the host's `secret_key_base`
 (`config :phoenix_kit, :secret_key_base`, else the endpoint's); without a key of at

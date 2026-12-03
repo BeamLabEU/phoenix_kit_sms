@@ -82,6 +82,23 @@ defmodule PhoenixKitSms.NumberFailureTest do
     assert sms_config(user)["enabled"] == true
   end
 
+  test "the activity entry is written only when the channel was switched off", %{user: user} do
+    # a number that is not the person's: no change, no entry
+    assert :ok = Messages.on_number_failure(failed!(user, %{to: "+37255559999"}))
+    assert entries() |> Enum.filter(&(&1.metadata["channel_off"] == false)) == []
+    assert sms_config(user)["enabled"] == true
+
+    # an account-level code: no entry either
+    assert :ok = Messages.on_number_failure(failed!(user, %{error_code: "20003"}))
+    assert entries() == [] or Enum.all?(entries(), & &1.metadata["channel_off"])
+
+    # the current number: switched off and recorded, once
+    assert :ok = Messages.on_number_failure(failed!(user))
+    assert [entry] = entries()
+    assert entry.metadata["channel_off"] == true
+    refute inspect(entry.metadata) =~ "5555"
+  end
+
   test "an account-level code never switches it off", %{user: user} do
     for code <- ["20003", "20429", "30003"] do
       assert :ok = Messages.on_number_failure(failed!(user, %{error_code: code}))

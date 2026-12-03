@@ -36,9 +36,35 @@ defmodule PhoenixKitSms.NotificationChannelTest do
       assert NotificationChannel in PhoenixKitSms.notification_channels()
     end
 
+    test "the profile tab, as core reads it" do
+      if Code.ensure_loaded?(PhoenixKit.ProfileSettingsTab) and
+           function_exported?(PhoenixKit.ProfileSettingsTab, :from_module, 1) do
+        assert [tab] = PhoenixKit.ProfileSettingsTab.from_module(PhoenixKitSms)
+        assert tab.id == "sms"
+        assert tab.after == "notifications"
+        assert match?({PhoenixKitSms.Web.ProfileLive, _}, tab.live_view)
+        assert tab.icon == "hero-device-phone-mobile"
+        # the label is computed at render time, after the locale is set
+        assert is_function(tab.label, 0) or is_binary(tab.label)
+        # and the page the channel sends people to is this tab
+        assert NotificationChannel.connect_path() =~ "/profile/settings/#{tab.id}"
+      end
+    end
+
     test "connect_path/0 is nil while the module is off" do
       {:ok, _} = PhoenixKitSms.disable_system()
       assert NotificationChannel.connect_path() == nil
+    end
+  end
+
+  describe "Account.fetch/1" do
+    test "tells a user who is gone from a lookup that failed", %{user: user} do
+      assert {:ok, %{uuid: uuid}} = PhoenixKitSms.Account.fetch(user.uuid)
+      assert uuid == user.uuid
+      assert PhoenixKitSms.Account.fetch(Ecto.UUID.generate()) == :missing
+      assert {:error, :lookup} = PhoenixKitSms.Account.fetch(nil)
+      assert PhoenixKitSms.Account.load(nil) == nil
+      assert PhoenixKitSms.Account.load(Ecto.UUID.generate()) == nil
     end
   end
 
@@ -213,6 +239,14 @@ defmodule PhoenixKitSms.NotificationChannelTest do
         assert :ok = NotificationChannel.deliver(envelope(user), sms_config(user))
         assert [%{body: "Hey: Moved to production"}] = rows(user)
       end
+    end
+
+    test "a number that does not normalise is not retried", %{user: user} do
+      config = Map.put(sms_config(user), "phone", "+1")
+      env = envelope(user)
+      # confirmed_number accepts any stored text, the send step refuses it
+      assert :ok = NotificationChannel.deliver(env, config)
+      assert rows(user) == []
     end
 
     test "a failure inside is a transient error, never a raise", %{user: user} do

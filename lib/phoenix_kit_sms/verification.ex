@@ -61,8 +61,12 @@ defmodule PhoenixKitSms.Verification do
   @hour 3600
   @day 86_400
 
-  # What counts against the budget: a code that was sent, or may have been.
-  @not_counted ~w(blocked failed)
+  # What counts against the budget: every attempt that reached the provider or
+  # wrote a row — sent, refused (`failed`), outcome unknown (`sending`). Only a
+  # row the module itself stopped (`blocked`) is free. A refusal by the provider
+  # is still a synchronous call and a log row, so it must not be unlimited.
+  @not_counted ~w(blocked)
+  @ways ~w(sms log_only)
 
   @pending_keys ~w(phone_pending code_hash code_expires_at code_attempts code_via)
   @confirmed_keys ~w(phone phone_verified_at phone_verified_via)
@@ -97,7 +101,9 @@ defmodule PhoenixKitSms.Verification do
   `{:ok, {:shown, code}}` in test mode (the page shows the code) or an error.
   Only a message that really went out is `:sent`: a provider that refused, a
   timeout (the outcome is unknown) and a missing connection are
-  `{:error, :send_failed}` and store nothing.
+  `{:error, :send_failed}` and store nothing. An attempt that reached the
+  provider counts against the budgets whatever came of it (a missing connection
+  writes nothing and counts nothing).
   """
   @spec request_code(map(), term(), term()) ::
           {:ok, :sent | {:shown, String.t()}} | {:error, request_error()}
@@ -107,8 +113,10 @@ defmodule PhoenixKitSms.Verification do
          :ok <- available(),
          {:ok, number} <- number(phone),
          :ok <- allowed(number) do
-      code = new_code()
-      send_code(user, number, code)
+      # No connection: nothing to call and no row to write, so nothing to count.
+      if is_nil(Config.integration_uuid()),
+        do: {:error, :send_failed},
+        else: send_code(user, number, new_code())
     end
   end
 
@@ -356,7 +364,9 @@ defmodule PhoenixKitSms.Verification do
     hash = config["code_hash"]
 
     cond do
-      not (is_binary(pending) and is_binary(hash)) ->
+      # A code with no recorded way of sending is not one this module wrote:
+      # fail closed, ask for a new one.
+      not (is_binary(pending) and is_binary(hash) and config["code_via"] in @ways) ->
         {{:error, :none}, config}
 
       expired?(config) ->
@@ -410,7 +420,7 @@ defmodule PhoenixKitSms.Verification do
   # The number is confirmed; the channel is on again (a person who confirms after
   # the module switched it off wants it back); no notification type is touched.
   defp confirmed(config, number) do
-    via = if config["code_via"] == "log_only", do: "log_only", else: "sms"
+    via = config["code_via"]
 
     config
     |> Map.drop(@pending_keys ++ @state_keys)

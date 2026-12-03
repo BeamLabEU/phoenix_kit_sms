@@ -21,9 +21,26 @@ defmodule PhoenixKitSms.ProvidersTest do
   describe "module/1" do
     test "maps a provider key to its module" do
       assert Providers.module("twilio") == Twilio
-      assert Providers.module("log_only") == LogOnly
       assert Providers.module("nope") == nil
       assert Providers.module(nil) == nil
+    end
+
+    test "the do-nothing provider is not a provider a stored connection can use" do
+      assert Providers.module("log_only") == nil
+    end
+
+    test "a test can add one through the application environment" do
+      previous = Application.get_env(:phoenix_kit_sms, :providers)
+      Application.put_env(:phoenix_kit_sms, :providers, %{"log_only" => LogOnly})
+
+      on_exit(fn ->
+        if previous,
+          do: Application.put_env(:phoenix_kit_sms, :providers, previous),
+          else: Application.delete_env(:phoenix_kit_sms, :providers)
+      end)
+
+      assert Providers.module("log_only") == LogOnly
+      assert Providers.module("twilio") == Twilio
     end
   end
 

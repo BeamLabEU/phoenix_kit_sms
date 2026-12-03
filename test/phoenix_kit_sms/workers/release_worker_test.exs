@@ -46,6 +46,53 @@ defmodule PhoenixKitSms.Workers.ReleaseWorkerTest do
 
   defp send_jobs, do: all_enqueued(worker: SendWorker)
 
+  describe "a held row with no type" do
+    test "is released like the others while the channel is on", %{user: user} do
+      row = held!(user, %{type_key: nil})
+      assert :ok = release(user)
+      assert %Message{status: "queued"} = Repo.get!(Message, row.uuid)
+    end
+
+    test "is still stopped by the channel's own switch", %{user: user} do
+      row = held!(user, %{type_key: nil})
+      put_sms_config(user, %{"enabled" => false})
+      assert :ok = release(user)
+      assert %Message{status: "blocked", error_code: "turned_off"} = Repo.get!(Message, row.uuid)
+    end
+  end
+
+  describe "what a failed release says" do
+    test "never carries a number or a text" do
+      changeset =
+        Message.create_changeset(%{
+          to: "+37255551234",
+          body: "Your order 77 is ready",
+          status: "queued",
+          source: "notification",
+          mode: "live",
+          encoding: "gsm7",
+          segments: 1,
+          tags: %{},
+          queued_at: DateTime.utc_now()
+        })
+
+      for reason <- [
+            {:summary, {:error, changeset}},
+            {:summary, {:error, :budget}},
+            {:job, changeset},
+            {:job, %{secret: "+37255551234"}},
+            :other
+          ] do
+        text = ReleaseWorker.failure_text(reason)
+        assert is_binary(text)
+        refute text =~ "37255551234"
+        refute text =~ "order 77"
+      end
+
+      assert ReleaseWorker.failure_text({:summary, {:error, :budget}}) =~ "budget"
+    end
+  end
+
   describe "fewer rows than the summary threshold" do
     test "a single held row is sent as it is, to the current number", %{user: user} do
       row = held!(user, %{to: "+37255550000"})

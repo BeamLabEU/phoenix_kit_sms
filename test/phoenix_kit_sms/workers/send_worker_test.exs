@@ -323,7 +323,8 @@ defmodule PhoenixKitSms.Workers.SendWorkerTest do
         {400, %{"code" => 21_211, "message" => "Invalid 'To' +37255551234"}}
       end)
 
-      msg = queued!()
+      user = PhoenixKitSms.Fixtures.sms_user()
+      msg = queued!(user_uuid: user.uuid)
 
       log =
         capture_log(fn ->

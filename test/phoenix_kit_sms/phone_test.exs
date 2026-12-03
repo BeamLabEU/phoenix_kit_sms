@@ -4,6 +4,13 @@ defmodule PhoenixKitSms.PhoneTest do
   alias PhoenixKitSms.Phone
 
   describe "normalize/1" do
+    test "an absurdly long input is refused before it is worked on" do
+      assert Phone.normalize("+" <> String.duplicate("1", 10_000)) == {:error, :invalid}
+
+      assert Phone.normalize(String.duplicate(" ", 10_000) <> "+37255551234") ==
+               {:error, :invalid}
+    end
+
     test "strips spaces, dashes and brackets from a number with a plus" do
       assert Phone.normalize("+372 5555 1234") == {:ok, "+37255551234"}
       assert Phone.normalize("+372-5555-1234") == {:ok, "+37255551234"}

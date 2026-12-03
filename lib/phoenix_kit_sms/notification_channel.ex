@@ -111,10 +111,21 @@ defmodule PhoenixKitSms.NotificationChannel do
       ] ++ dedup(envelope)
 
     case PhoenixKitSms.send(number, text, opts) do
-      {:ok, _row} -> :ok
+      {:ok, _row} ->
+        :ok
+
       # Nothing to say, or the module went off meanwhile: nothing to retry.
-      {:error, reason} when reason in [:empty_body, :invalid_body, :disabled] -> :ok
-      {:error, reason} -> {:error, {:transient, error_class(reason)}}
+      {:error, reason} when reason in [:empty_body, :invalid_body, :disabled] ->
+        :ok
+
+      # What retrying cannot change (a stored number that is no number): one
+      # line, not five retries that end in a silent discard.
+      {:error, reason} when reason in [:invalid_number, :invalid_tags, :invalid_mask] ->
+        Logger.warning("[PhoenixKitSms] a notification cannot be sent (#{reason})")
+        :ok
+
+      {:error, reason} ->
+        {:error, {:transient, error_class(reason)}}
     end
   end
 

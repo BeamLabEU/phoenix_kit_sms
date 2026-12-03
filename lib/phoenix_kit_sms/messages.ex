@@ -275,6 +275,9 @@ defmodule PhoenixKitSms.Messages do
   end
 
   defp move(%Message{uuid: uuid} = message, status, attrs, opts) do
+    # The number of a row is set once; only the release of a held row (the one
+    # who asks says `from: "held"`) may point it at the person's current number.
+    attrs = if opts[:from] == "held", do: attrs, else: Map.delete(attrs, :to)
     from_statuses = narrow(sources(status), opts[:from])
     query = from(m in Message, where: m.uuid == ^uuid and m.status in ^from_statuses, select: m)
 
@@ -511,17 +514,19 @@ defmodule PhoenixKitSms.Messages do
   """
   @spec on_number_failure(Message.t()) :: :ok
   def on_number_failure(%Message{} = message) do
-    off? = number_level?(message) and switch_off(message)
-
-    Activity.log("sms", "sms.number_failure",
-      resource_type: "sms_message",
-      resource_uuid: message.uuid,
-      metadata: %{
-        "error_code" => message.error_code,
-        "source" => message.source,
-        "channel_off" => off?
-      }
-    )
+    # One entry, and only when this call really switched a channel off: a refused
+    # number that is nobody's confirmed one changes nothing and writes nothing.
+    if number_level?(message) and switch_off(message) do
+      Activity.log("sms", "sms.number_failure",
+        resource_type: "sms_message",
+        resource_uuid: message.uuid,
+        metadata: %{
+          "error_code" => message.error_code,
+          "source" => message.source,
+          "channel_off" => true
+        }
+      )
+    end
 
     :ok
   end

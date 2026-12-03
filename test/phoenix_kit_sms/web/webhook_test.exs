@@ -238,6 +238,12 @@ defmodule PhoenixKitSms.Web.WebhookTest do
 
   test "a number-level failure callback calls the hook (activity entry without the number)",
        ctx do
+    user = PhoenixKitSms.Fixtures.sms_user()
+
+    Repo.update_all(from(m in Message, where: m.uuid == ^ctx.msg.uuid),
+      set: [user_uuid: user.uuid]
+    )
+
     params = status(ctx.sid, "undelivered", %{"ErrorCode" => "30005"})
     assert callback(ctx.msg, ctx.integration, params).status == 200
 

@@ -570,7 +570,7 @@ msgstr "Отправить тест"
 msgid "Sending"
 msgstr "Отправляется"
 
-#: lib/phoenix_kit_sms/web/profile_live.ex:377
+#: lib/phoenix_kit_sms/web/profile_live.ex:381
 #: lib/phoenix_kit_sms/web/settings_live.ex:776
 #, elixir-autogen, elixir-format
 msgid "Sending…"
@@ -912,52 +912,52 @@ msgstr "Слишком много тестовых сообщений за ми�
 msgid "Write a whole number from %{min} to %{max}."
 msgstr "Введите целое число от %{min} до %{max}."
 
-#: lib/phoenix_kit_sms/web/profile_live.ex:397
+#: lib/phoenix_kit_sms/web/profile_live.ex:401
 #, elixir-autogen, elixir-format
 msgid "A code was sent to %{number}. It is valid for 10 minutes."
 msgstr "Код отправлен на номер %{number}. Он действует 10 минут."
 
-#: lib/phoenix_kit_sms/web/profile_live.ex:412
+#: lib/phoenix_kit_sms/web/profile_live.ex:416
 #, elixir-autogen, elixir-format
 msgid "Checking…"
 msgstr "Проверяю…"
 
-#: lib/phoenix_kit_sms/web/profile_live.ex:343
+#: lib/phoenix_kit_sms/web/profile_live.ex:346
 #, elixir-autogen, elixir-format
 msgid "Choose notifications"
 msgstr "Выбрать уведомления"
 
-#: lib/phoenix_kit_sms/web/profile_live.ex:404
+#: lib/phoenix_kit_sms/web/profile_live.ex:408
 #, elixir-autogen, elixir-format
 msgid "Code from the message"
 msgstr "Код из сообщения"
 
-#: lib/phoenix_kit_sms/web/profile_live.ex:413
+#: lib/phoenix_kit_sms/web/profile_live.ex:417
 #, elixir-autogen, elixir-format
 msgid "Confirm the number"
 msgstr "Подтвердить номер"
 
-#: lib/phoenix_kit_sms/web/profile_live.ex:330
+#: lib/phoenix_kit_sms/web/profile_live.ex:333
 #, elixir-autogen, elixir-format
 msgid "Confirmed on %{date}"
 msgstr "Подтверждён %{date}"
 
-#: lib/phoenix_kit_sms/web/profile_live.ex:269
+#: lib/phoenix_kit_sms/web/profile_live.ex:272
 #, elixir-autogen, elixir-format
 msgid "No code is waiting. Ask for a new one."
-msgstr "Ни один код не ожидает. Запросите новый."
+msgstr "Нет ожидающего кода. Запросите новый."
 
-#: lib/phoenix_kit_sms/web/profile_live.ex:335
+#: lib/phoenix_kit_sms/web/profile_live.ex:338
 #, elixir-autogen, elixir-format
 msgid "Nothing is sent yet: choose what you want to receive by SMS in the notification settings."
 msgstr "Пока ничего не отправляется: в настройках уведомлений выберите, что вы хотите получать по SMS."
 
-#: lib/phoenix_kit_sms/web/profile_live.ex:259
+#: lib/phoenix_kit_sms/web/profile_live.ex:262
 #, elixir-autogen, elixir-format
 msgid "Number confirmation is not available now."
 msgstr "Подтверждение номера сейчас недоступно."
 
-#: lib/phoenix_kit_sms/web/profile_live.ex:367
+#: lib/phoenix_kit_sms/web/profile_live.ex:370
 #, elixir-autogen, elixir-format
 msgid "Number for text messages"
 msgstr "Номер для SMS"
@@ -967,27 +967,27 @@ msgstr "Номер для SMS"
 msgid "Profile Settings"
 msgstr "Настройки профиля"
 
-#: lib/phoenix_kit_sms/web/profile_live.ex:354
+#: lib/phoenix_kit_sms/web/profile_live.ex:357
 #, elixir-autogen, elixir-format
 msgid "Remove the number"
 msgstr "Убрать номер"
 
-#: lib/phoenix_kit_sms/web/profile_live.ex:312
+#: lib/phoenix_kit_sms/web/profile_live.ex:315
 #, elixir-autogen, elixir-format
 msgid "Remove the number and confirm it again, or enter another one."
 msgstr "Уберите номер и подтвердите его заново или введите другой."
 
-#: lib/phoenix_kit_sms/web/profile_live.ex:351
+#: lib/phoenix_kit_sms/web/profile_live.ex:354
 #, elixir-autogen, elixir-format
 msgid "Remove this number?"
 msgstr "Убрать этот номер?"
 
-#: lib/phoenix_kit_sms/web/profile_live.ex:378
+#: lib/phoenix_kit_sms/web/profile_live.ex:382
 #, elixir-autogen, elixir-format
 msgid "Send a new code"
 msgstr "Отправить новый код"
 
-#: lib/phoenix_kit_sms/web/profile_live.ex:378
+#: lib/phoenix_kit_sms/web/profile_live.ex:382
 #, elixir-autogen, elixir-format
 msgid "Send the code"
 msgstr "Отправить код"
@@ -997,52 +997,52 @@ msgstr "Отправить код"
 msgid "Something went wrong. Try again."
 msgstr "Что-то пошло не так. Попробуйте ещё раз."
 
-#: lib/phoenix_kit_sms/web/profile_live.ex:386
+#: lib/phoenix_kit_sms/web/profile_live.ex:390
 #, elixir-autogen, elixir-format
 msgid "Test mode: no message is sent. Your code is"
 msgstr "Тестовый режим: сообщение не отправляется. Ваш код:"
 
-#: lib/phoenix_kit_sms/web/profile_live.ex:293
+#: lib/phoenix_kit_sms/web/profile_live.ex:296
 #, elixir-autogen, elixir-format
 msgid "Text messages are not available on this site now."
 msgstr "SMS на этом сайте сейчас недоступны."
 
-#: lib/phoenix_kit_sms/web/profile_live.ex:297
+#: lib/phoenix_kit_sms/web/profile_live.ex:300
 #, elixir-autogen, elixir-format
 msgid "Text messages are not set up on this site yet. Ask an administrator."
 msgstr "SMS на этом сайте ещё не настроены. Обратитесь к администратору."
 
-#: lib/phoenix_kit_sms/web/profile_live.ex:309
+#: lib/phoenix_kit_sms/web/profile_live.ex:312
 #, elixir-autogen, elixir-format
 msgid "Text messages to you are switched off:"
-msgstr "SMS вам отключены:"
+msgstr "Отправка SMS вам отключена:"
 
-#: lib/phoenix_kit_sms/web/profile_live.ex:254
+#: lib/phoenix_kit_sms/web/profile_live.ex:257
 #, elixir-autogen, elixir-format
 msgid "That does not look like a phone number."
 msgstr "Это не похоже на номер телефона."
 
-#: lib/phoenix_kit_sms/web/profile_live.ex:265
+#: lib/phoenix_kit_sms/web/profile_live.ex:268
 #, elixir-autogen, elixir-format
 msgid "The code could not be sent. Try again later."
 msgstr "Не удалось отправить код. Попробуйте позже."
 
-#: lib/phoenix_kit_sms/web/profile_live.ex:267
+#: lib/phoenix_kit_sms/web/profile_live.ex:270
 #, elixir-autogen, elixir-format
 msgid "The code has expired. Ask for a new one."
 msgstr "Срок действия кода истёк. Запросите новый."
 
-#: lib/phoenix_kit_sms/web/profile_live.ex:266
+#: lib/phoenix_kit_sms/web/profile_live.ex:269
 #, elixir-autogen, elixir-format
 msgid "The code is wrong."
 msgstr "Код неверный."
 
-#: lib/phoenix_kit_sms/web/profile_live.ex:328
+#: lib/phoenix_kit_sms/web/profile_live.ex:331
 #, elixir-autogen, elixir-format
 msgid "The number %{number} is confirmed."
 msgstr "Номер %{number} подтверждён."
 
-#: lib/phoenix_kit_sms/web/profile_live.ex:262
+#: lib/phoenix_kit_sms/web/profile_live.ex:265
 #, elixir-autogen, elixir-format
 msgid "The number cannot be changed in a borrowed session."
 msgstr "В чужом сеансе номер изменить нельзя."
@@ -1052,43 +1052,43 @@ msgstr "В чужом сеансе номер изменить нельзя."
 msgid "The number your text messages go to"
 msgstr "Номер, на который приходят ваши SMS"
 
-#: lib/phoenix_kit_sms/web/profile_live.ex:199
+#: lib/phoenix_kit_sms/web/profile_live.ex:202
 #, elixir-autogen, elixir-format
 msgid "The provider reports that this number cannot receive messages"
 msgstr "Провайдер сообщает, что этот номер не может принимать сообщения"
 
-#: lib/phoenix_kit_sms/web/profile_live.ex:264
-#: lib/phoenix_kit_sms/web/profile_live.ex:305
+#: lib/phoenix_kit_sms/web/profile_live.ex:267
+#: lib/phoenix_kit_sms/web/profile_live.ex:308
 #, elixir-autogen, elixir-format
 msgid "This account cannot receive text messages."
 msgstr "Эта учётная запись не может получать SMS."
 
-#: lib/phoenix_kit_sms/web/profile_live.ex:250
+#: lib/phoenix_kit_sms/web/profile_live.ex:253
 #, elixir-autogen, elixir-format
 msgid "This number is not on the list of numbers allowed while the module is being tested."
 msgstr "Этого номера нет в списке номеров, разрешённых на время проверки модуля."
 
-#: lib/phoenix_kit_sms/web/profile_live.ex:246
+#: lib/phoenix_kit_sms/web/profile_live.ex:249
 #, elixir-autogen, elixir-format
 msgid "Too many codes were requested. Try again in an hour."
 msgstr "Запрошено слишком много кодов. Попробуйте через час."
 
-#: lib/phoenix_kit_sms/web/profile_live.ex:268
+#: lib/phoenix_kit_sms/web/profile_live.ex:271
 #, elixir-autogen, elixir-format
 msgid "Too many wrong codes. Ask for a new one."
 msgstr "Слишком много неверных кодов. Запросите новый."
 
-#: lib/phoenix_kit_sms/web/profile_live.ex:371
+#: lib/phoenix_kit_sms/web/profile_live.ex:375
 #, elixir-autogen, elixir-format
 msgid "With the country code, for example +372 5555 1234."
 msgstr "С кодом страны, например +372 5555 1234."
 
-#: lib/phoenix_kit_sms/web/profile_live.ex:257
+#: lib/phoenix_kit_sms/web/profile_live.ex:260
 #, elixir-autogen, elixir-format
 msgid "Write the number with the country code, for example +372 5555 1234."
 msgstr "Введите номер с кодом страны, например +372 5555 1234."
 
-#: lib/phoenix_kit_sms/web/profile_live.ex:301
+#: lib/phoenix_kit_sms/web/profile_live.ex:304
 #, elixir-autogen, elixir-format
 msgid "You are in someone else's session: the number cannot be changed here."
 msgstr "Вы в чужом сеансе: номер здесь изменить нельзя."
@@ -1101,12 +1101,12 @@ msgstr[0] "У вас %{count} новое уведомление: %{url}"
 msgstr[1] "У вас %{count} новых уведомления: %{url}"
 msgstr[2] "У вас %{count} новых уведомлений: %{url}"
 
-#: lib/phoenix_kit_sms/verification.ex:231
+#: lib/phoenix_kit_sms/verification.ex:239
 #, elixir-autogen, elixir-format
 msgid "Your confirmation code: %{code}"
 msgstr "Ваш код подтверждения: %{code}"
 
-#: lib/phoenix_kit_sms/web/profile_live.ex:317
+#: lib/phoenix_kit_sms/web/profile_live.ex:320
 #, elixir-autogen, elixir-format
 msgid "Your number was confirmed in test mode, where no message is sent. Confirm it again with a real code to receive text messages."
 msgstr "Ваш номер подтверждён в тестовом режиме, где сообщения не отправляются. Подтвердите его заново настоящим кодом, чтобы получать SMS."

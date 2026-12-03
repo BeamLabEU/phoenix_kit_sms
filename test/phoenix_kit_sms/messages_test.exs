@@ -467,14 +467,30 @@ defmodule PhoenixKitSms.MessagesTest do
       assert Messages.on_number_failure(msg) == :ok
     end
 
-    test "on_number_failure/1 writes one activity entry without the number" do
-      msg = insert_message!(%{status: "undelivered", error_code: "30005"})
+    test "on_number_failure/1 writes one activity entry, without the number, when it switched a channel off" do
+      live!()
+      user = PhoenixKitSms.Fixtures.sms_user()
+
+      msg =
+        insert_message!(%{
+          status: "undelivered",
+          error_code: "30005",
+          provider: "twilio",
+          user_uuid: user.uuid
+        })
+
       :ok = Messages.on_number_failure(msg)
 
       entries = Repo.all(from(e in PhoenixKit.Activity.Entry, where: e.module == "sms"))
       assert [%{action: "sms.number_failure"} = entry] = entries
       refute inspect(entry.metadata) =~ "55551234"
       assert entry.resource_uuid == msg.uuid
+    end
+
+    test "on_number_failure/1 writes nothing for a row that is nobody's confirmed number" do
+      msg = insert_message!(%{status: "undelivered", error_code: "30005", provider: "twilio"})
+      :ok = Messages.on_number_failure(msg)
+      assert Repo.all(from(e in PhoenixKit.Activity.Entry, where: e.module == "sms")) == []
     end
   end
 end

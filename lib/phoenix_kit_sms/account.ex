@@ -41,17 +41,34 @@ defmodule PhoenixKitSms.Account do
   @spec config(map()) :: map()
   def config(user), do: ChannelConfig.for_channel(user, @channel)
 
-  @doc "A user by uuid, `nil` when unknown or when the lookup fails."
-  @spec load(term()) :: map() | nil
-  def load(user_uuid) when is_binary(user_uuid) do
-    Auth.get_user(user_uuid)
+  @doc """
+  A user by uuid: `{:ok, user}`, `:missing` for one that is not there, and
+  `{:error, :lookup}` when the lookup itself failed (a database failure, a value
+  that is no uuid). The two are different: a person who is gone ends their
+  waiting messages, a lookup that failed must only be tried again.
+  """
+  @spec fetch(term()) :: {:ok, map()} | :missing | {:error, :lookup}
+  def fetch(user_uuid) when is_binary(user_uuid) do
+    case Auth.get_user(user_uuid) do
+      nil -> :missing
+      user -> {:ok, user}
+    end
   rescue
-    _ -> nil
+    _ -> {:error, :lookup}
   catch
-    :exit, _ -> nil
+    :exit, _ -> {:error, :lookup}
   end
 
-  def load(_user_uuid), do: nil
+  def fetch(_user_uuid), do: {:error, :lookup}
+
+  @doc "A user by uuid, `nil` when unknown or when the lookup fails."
+  @spec load(term()) :: map() | nil
+  def load(user_uuid) do
+    case fetch(user_uuid) do
+      {:ok, user} -> user
+      _ -> nil
+    end
+  end
 
   @doc """
   Whether the account may use the channel: active, not a managed organization
@@ -94,8 +111,14 @@ defmodule PhoenixKitSms.Account do
     if PhoenixKitSms.enabled?() and usable?(user), do: confirmed_number(config(user)), else: :none
   end
 
-  @doc "Whether the channel is switched on for the type in `config` (core's two switches)."
+  @doc """
+  Whether the channel is switched on for the type in `config` (core's two
+  switches). A notification with no type (core delivers those at once, on the
+  channel's switch alone) is only stopped by the channel's own switch.
+  """
   @spec routed?(map(), String.t() | nil) :: boolean()
+  def routed?(config, nil), do: ChannelConfig.enabled?(config)
+
   def routed?(config, type_key) do
     ChannelConfig.enabled?(config) and is_binary(type_key) and
       ChannelConfig.type_enabled?(config, type_key)

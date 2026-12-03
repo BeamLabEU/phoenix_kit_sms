@@ -155,9 +155,23 @@ defmodule PhoenixKitSms.Workers.ReleaseWorker do
         :ok
 
       {:error, reason} ->
-        {:error, "release failed: #{inspect(reason)}"}
+        {:error, failure_text(reason)}
     end
   end
+
+  # What goes into `oban_jobs.errors`: the step and a short class, never the
+  # reason itself (a changeset prints the number and the text).
+  @doc false
+  @spec failure_text(term()) :: String.t()
+  def failure_text({step, reason}) when step in [:summary, :job, :lookup],
+    do: "release failed: #{step} (#{error_class(reason)})"
+
+  def failure_text(reason), do: "release failed: #{error_class(reason)}"
+
+  defp error_class({:error, reason}), do: error_class(reason)
+  defp error_class(%Ecto.Changeset{}), do: "invalid row"
+  defp error_class(reason) when is_atom(reason), do: Atom.to_string(reason)
+  defp error_class(_reason), do: "error"
 
   defp release_held(repo, user_uuid, now) do
     rows =
@@ -178,7 +192,15 @@ defmodule PhoenixKitSms.Workers.ReleaseWorker do
   defp release_notifications(_repo, [], _user_uuid, _now), do: []
 
   defp release_notifications(repo, rows, user_uuid, now) do
-    user = Account.load(user_uuid)
+    # A user who is gone ends the rows (`number_for(nil)` is `:none`); a lookup
+    # that failed ends nothing: the whole release is rolled back and tried again.
+    user =
+      case Account.fetch(user_uuid) do
+        {:ok, user} -> user
+        :missing -> nil
+        {:error, :lookup} -> repo.rollback({:lookup, :lookup})
+      end
+
     number = Account.number_for(user)
     config = if user, do: Account.config(user), else: %{}
 

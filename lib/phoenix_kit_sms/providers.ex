@@ -5,15 +5,28 @@ defmodule PhoenixKitSms.Providers do
   """
 
   alias PhoenixKit.Integrations
-  alias PhoenixKitSms.Providers.{Connection, LogOnly, Twilio}
+  alias PhoenixKitSms.Providers.{Connection, Twilio}
   alias PhoenixKitSms.UUID
 
-  @modules %{"twilio" => Twilio, "log_only" => LogOnly}
+  @modules %{"twilio" => Twilio}
 
-  @doc "The module for a provider key, or `nil`."
+  @doc """
+  The module for a provider key, or `nil`.
+
+  Only real providers: a stored connection must never resolve to a stand-in that
+  answers "sent" without sending (a confirmation by "a real SMS" depends on it).
+  A test adds one with `config :phoenix_kit_sms, :providers, %{"key" => Module}`.
+  """
   @spec module(term()) :: module() | nil
-  def module(key) when is_binary(key), do: Map.get(@modules, key)
+  def module(key) when is_binary(key), do: Map.get(modules(), key)
   def module(_key), do: nil
+
+  defp modules do
+    case Application.get_env(:phoenix_kit_sms, :providers) do
+      extra when is_map(extra) -> Map.merge(@modules, extra)
+      _ -> @modules
+    end
+  end
 
   @doc """
   The usable connection behind an integration uuid, as a
