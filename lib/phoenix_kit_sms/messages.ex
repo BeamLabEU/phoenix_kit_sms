@@ -38,11 +38,12 @@ defmodule PhoenixKitSms.Messages do
 
   alias Ecto.Multi
   alias PhoenixKit.Activity
+  alias PhoenixKit.Notifications.ChannelConfig
   alias PhoenixKit.PubSub.Manager, as: PubSub
   alias PhoenixKit.RepoHelper
+  alias PhoenixKitSms.{Account, Providers, UUID}
   alias PhoenixKitSms.Schemas.{Event, Message}
-  alias PhoenixKitSms.UUID
-  alias PhoenixKitSms.Workers.SendWorker
+  alias PhoenixKitSms.Workers.{ReleaseWorker, SendWorker}
 
   require Logger
 
@@ -50,7 +51,7 @@ defmodule PhoenixKitSms.Messages do
   @window_tag "_respect_window"
 
   # What a status change may set besides the status itself.
-  @settable ~w(sender body encoding segments provider integration_uuid provider_message_id
+  @settable ~w(to sender body encoding segments provider integration_uuid provider_message_id
                error_code error_message hold_until summary_uuid summary_count attempts price
                price_unit queued_at sent_at delivered_at failed_at)a
 
@@ -65,6 +66,9 @@ defmodule PhoenixKitSms.Messages do
 
   # An identical callback is stored again only while a message has fewer events.
   @event_cap 20
+
+  # Held rows one person may have waiting (R7).
+  @max_held 50
 
   @max_tag_keys 20
   @max_tags_bytes 4096
@@ -104,7 +108,8 @@ defmodule PhoenixKitSms.Messages do
 
     multi =
       Multi.new()
-      |> Multi.run(:message, fn repo, _ -> insert(repo, changeset) end)
+      |> Multi.run(:guard, fn repo, _ -> guard(repo, Map.get(attrs, :guard)) end)
+      |> Multi.run(:message, fn repo, _ -> insert(repo, cap_held(repo, changeset)) end)
       |> Multi.run(:job, fn _repo, %{message: message} -> enqueue(message, sync?) end)
 
     repo = RepoHelper.repo()
@@ -120,6 +125,47 @@ defmodule PhoenixKitSms.Messages do
       {:error, _step, reason, _} when is_atom(reason) ->
         {:error, reason}
     end
+  end
+
+  # A caller's check, run in the transaction that writes the row (the
+  # verification budget is counted here, under locks). `:ok`, or `{:error, reason}`
+  # with an atom reason, which `create/1` returns as it is.
+  defp guard(_repo, nil), do: {:ok, nil}
+
+  defp guard(_repo, fun) when is_function(fun, 0) do
+    case fun.() do
+      :ok -> {:ok, nil}
+      {:error, reason} when is_atom(reason) -> {:error, reason}
+    end
+  end
+
+  # At most @max_held held rows per person (R7): the next one is `blocked`
+  # (`held_overflow`) when it is written. Counted under a lock per person, so
+  # two deliveries at once cannot both take the last place.
+  defp cap_held(repo, changeset) do
+    user = Ecto.Changeset.get_field(changeset, :user_uuid)
+
+    with "held" <- Ecto.Changeset.get_field(changeset, :status),
+         true <- is_binary(user),
+         :ok <- lock_held(repo, user),
+         true <- held_count(repo, user) >= @max_held do
+      Ecto.Changeset.change(changeset,
+        status: "blocked",
+        error_code: "held_overflow",
+        hold_until: nil
+      )
+    else
+      _ -> changeset
+    end
+  end
+
+  defp lock_held(repo, user) do
+    repo.query!("SELECT pg_advisory_xact_lock(hashtext($1))", ["pk_sms_held:" <> user])
+    :ok
+  end
+
+  defp held_count(repo, user) do
+    repo.aggregate(from(m in Message, where: m.user_uuid == ^user and m.status == "held"), :count)
   end
 
   defp insert(repo, changeset) do
@@ -209,7 +255,8 @@ defmodule PhoenixKitSms.Messages do
   @doc """
   Moves a row to `status` when the rank rule allows it (see the moduledoc),
   setting the columns in `attrs` (only the module's own: never `status`,
-  `uuid`, `user_uuid`, `source`, `to`, `dedup_key`) and the time the status
+  `uuid`, `user_uuid`, `source`, `dedup_key`; `to` only for the release of a
+  held row, which goes to the person's number as it is then) and the time the status
   implies (`sent_at`, `delivered_at`, `failed_at`).
 
   Returns `{:ok, row}` when it moved and `{:noop, row}` when it did not (the
@@ -437,27 +484,96 @@ defmodule PhoenixKitSms.Messages do
 
   @doc """
   Called after a row was written as `held`, and again by the sweeper for a
-  held row whose time has come: the place to make sure a release is scheduled
-  for the row's user. The release itself is a separate step; nothing happens
-  here yet.
+  held row whose time has come: makes sure a release is scheduled for the row's
+  user (`PhoenixKitSms.Workers.ReleaseWorker`, one job per user, at the
+  earliest release time they have). A row without a user or without a release
+  time is not this worker's business (R25). Never raises: when the job cannot
+  be written the sweeper calls again.
   """
   @spec after_hold(Message.t()) :: :ok
+  def after_hold(%Message{user_uuid: user, status: "held"}) when is_binary(user) do
+    ReleaseWorker.schedule(user)
+  end
+
   def after_hold(%Message{}), do: :ok
 
   @doc """
   Called when a message failed for a reason that belongs to its number (the
   send answer or a status callback). Writes one activity entry — the message
   uuid and the error code, never the number or the text.
+
+  When the message was meant for a person and its number is still that
+  person's current confirmed number, their SMS channel is switched off with a
+  readable reason (R14, R28): the check and the write are one step
+  (`PhoenixKit.Notifications.ChannelConfig.update/3`, under the row's lock), so
+  a number replaced meanwhile is not switched off for the old one's failure. An
+  error code the provider does not call a number-level one switches nothing.
   """
   @spec on_number_failure(Message.t()) :: :ok
   def on_number_failure(%Message{} = message) do
+    off? = number_level?(message) and switch_off(message)
+
     Activity.log("sms", "sms.number_failure",
       resource_type: "sms_message",
       resource_uuid: message.uuid,
-      metadata: %{"error_code" => message.error_code, "source" => message.source}
+      metadata: %{
+        "error_code" => message.error_code,
+        "source" => message.source,
+        "channel_off" => off?
+      }
     )
 
     :ok
+  end
+
+  defp number_level?(%Message{provider: provider, error_code: code}) do
+    case Providers.module(provider) do
+      nil ->
+        false
+
+      module ->
+        Code.ensure_loaded?(module) and function_exported?(module, :failure_kind, 1) and
+          module.failure_kind(code) == :number
+    end
+  end
+
+  # Whether this call switched the channel off. The cheap look first (a number
+  # that is not the current one writes nothing), then the decision again under
+  # the row's lock, where it counts.
+  defp switch_off(%Message{user_uuid: user_uuid, to: number}) when is_binary(user_uuid) do
+    with %{} = user <- Account.load(user_uuid),
+         true <- current?(Account.config(user), number) do
+      mark = make_ref()
+
+      case ChannelConfig.update(user, Account.channel_key(), &disable(&1, number, mark)) do
+        {:ok, _user} -> Process.delete(mark) == true
+        _error -> false
+      end
+    else
+      _ -> false
+    end
+  rescue
+    _ -> false
+  catch
+    :exit, _ -> false
+  end
+
+  defp switch_off(_message), do: false
+
+  defp current?(config, number),
+    do: config["phone"] == number and config["phone_verified_at"] not in [nil, ""]
+
+  defp disable(config, number, mark) do
+    if current?(config, number) do
+      Process.put(mark, true)
+
+      config
+      |> Map.put("enabled", false)
+      |> Map.put("status", "disabled")
+      |> Map.put("disabled_reason", Account.number_failure_reason())
+    else
+      config
+    end
   end
 
   # ── reading ───────────────────────────────────────────────────────────

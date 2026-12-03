@@ -42,4 +42,27 @@ defmodule PhoenixKitSms.Test.Router do
       end
     end
   end
+
+  # The person's own settings tab: core mounts a registered tab's `live_view`
+  # at `/profile/settings/<id>` (default locale and per language). The page
+  # wraps itself in core's layout, so the session has none of its own.
+  for {prefix, session} <- [{"/", :sms_profile_test}, {"/en", :sms_profile_test_en}] do
+    scope prefix, PhoenixKitSms.Web do
+      pipe_through(:browser)
+
+      live_session session, on_mount: {PhoenixKitSms.Test.Hooks, :assign_scope} do
+        live("/profile/settings/sms", ProfileLive, :index)
+      end
+    end
+  end
+
+  # A page that does what the profile page must not: it lets LiveView log its
+  # events with their parameters. The log test's positive control.
+  scope "/" do
+    pipe_through(:browser)
+
+    live_session :sms_logging_test, on_mount: {PhoenixKitSms.Test.Hooks, :assign_scope} do
+      live("/sms-logging-test", PhoenixKitSms.Test.LoggingLive, :index)
+    end
+  end
 end

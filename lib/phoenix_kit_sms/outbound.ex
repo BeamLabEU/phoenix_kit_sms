@@ -19,6 +19,14 @@ defmodule PhoenixKitSms.Outbound do
   required for `verification` and allowed for nothing else; a mask that is not
   in the text is refused (`{:error, :invalid_mask}`), so a code can never be
   stored in clear.
+
+  `:summary_count` marks the message as a summary of that many held
+  notifications (`PhoenixKitSms.Workers.ReleaseWorker`).
+
+  `:guard` is a function of no arguments that the row's own transaction runs
+  just before the row is written (`PhoenixKitSms.Messages.create/1`); `:ok`
+  lets the message through, `{:error, reason}` stops it and `send/3` returns
+  that error. The verification budget is counted there, under locks.
   """
 
   alias PhoenixKitSms.{Config, Gate, Messages, Phone, Text, UUID}
@@ -37,6 +45,7 @@ defmodule PhoenixKitSms.Outbound do
           | :invalid_mask
           | :send_failed
           | :dedup_conflict
+          | atom()
           | Ecto.Changeset.t()
 
   @spec send(term(), term(), keyword()) :: {:ok, Message.t()} | {:error, error()}
@@ -138,11 +147,19 @@ defmodule PhoenixKitSms.Outbound do
       type_key: type_key(opts[:type_key]),
       tags: tags,
       dedup_key: if(verification?, do: nil, else: dedup_key(opts[:dedup_key])),
-      sync: verification?
+      sync: verification?,
+      guard: guard(opts[:guard]),
+      summary_count: summary_count(opts[:summary_count])
     }
 
     Map.merge(base, fate(base))
   end
+
+  defp summary_count(count) when is_integer(count) and count > 0, do: count
+  defp summary_count(_count), do: nil
+
+  defp guard(fun) when is_function(fun, 0), do: fun
+  defp guard(_other), do: nil
 
   defp type_key(key) when is_binary(key) and key != "", do: key
   defp type_key(_key), do: nil

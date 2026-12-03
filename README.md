@@ -5,10 +5,10 @@ messages through a provider (Twilio first) that the site's administrator connect
 under Settings → Integrations, keeps a log of every message, and works as a
 notification channel next to e-mail, browser push and Telegram.
 
-This is the skeleton of the module: settings, the database tables, the Twilio
-provider (send, status callbacks, signature check, connection test) and the text
-rules (phone numbers, SMS length, working hours), the send API with its workers and
-the admin pages. The notification channel is added on top of it.
+The module has settings, the database tables, the Twilio provider (send, status
+callbacks, signature check, connection test), the text rules (phone numbers, SMS
+length, working hours), the send API with its workers, the admin pages, the
+notification channel and each person's own SMS tab.
 
 ## Install
 
@@ -56,6 +56,38 @@ Both are behind the `sms` permission (core mounts them from the tabs' `live_view
   test send. Switching to `live` asks for a second, explicit click. Banners say
   what is wrong around the module: not in `live` mode, no working connection, the
   host's Oban does not run the `sms` queue, no time zone for the working hours.
+
+## Notification channel and the profile tab
+
+`PhoenixKitSms.NotificationChannel` registers the channel `sms` through
+`notification_channels/0`. A person receives SMS for a notification type only when
+they have a **confirmed number** and tick the type for SMS in their notification
+settings; confirming a number switches nothing on.
+
+**SMS** in Profile Settings (`/profile/settings/sms`): the number (prefilled from
+the profile's own phone when it is already a full international number), a
+six-digit code sent to it (valid 10 minutes, five attempts, a few codes per hour),
+the confirmed state with its date, and "remove the number". In test mode no
+message leaves and the code is shown on the page. A number confirmed in test mode
+asks to be confirmed again once the mode changes. When the provider reports that a
+number cannot receive messages, the module switches the channel off for that
+person and says why on the tab. The page works only on the signed-in account, never
+in a borrowed session, and logs neither the number nor the code.
+
+Codes are stored only as an HMAC keyed from the host's `secret_key_base`
+(`config :phoenix_kit, :secret_key_base`, else the endpoint's); without a key of at
+least 32 bytes the tab says confirmation is unavailable.
+
+**Working hours.** A notification outside the working window is held, not dropped
+(up to 50 held per person; more are blocked as `held_overflow`). One release job per
+person sends them at the next opening of the window; when at least
+`sms_summary_threshold` are waiting, one summary text with a link to the
+notifications list goes instead, in the recipient's language. A number removed,
+a mode changed or an account closed meanwhile is honoured at release time.
+
+Duplicate protection (one SMS per notification and recipient) and editable wording
+need a PhoenixKit core that has them; on an older core the default wording
+`{{title}}: {{text}} {{url}}` is used.
 
 ## Test mode
 

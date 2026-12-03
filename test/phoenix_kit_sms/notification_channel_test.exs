@@ -1,0 +1,349 @@
+defmodule PhoenixKitSms.NotificationChannelTest do
+  use PhoenixKitSms.SmsCase
+
+  alias PhoenixKitSms.Messages
+
+  import ExUnit.CaptureLog
+  import Ecto.Query
+  import PhoenixKitSms.Fixtures
+
+  alias PhoenixKitSms.NotificationChannel
+  alias PhoenixKitSms.Workers.{ReleaseWorker, SendWorker}
+
+  setup do
+    {:ok, user: sms_user()}
+  end
+
+  defp configured?(user), do: NotificationChannel.configured?(user.uuid, sms_config(user))
+
+  defp rows(user), do: Repo.all(from(m in Message, where: m.user_uuid == ^user.uuid))
+
+  describe "identity" do
+    test "key, label, icon and the connect path" do
+      assert NotificationChannel.key() == "sms"
+      assert NotificationChannel.label() == "SMS"
+      assert NotificationChannel.icon() == "hero-device-phone-mobile"
+      assert NotificationChannel.connect_path() == url_prefix() <> "/profile/settings/sms"
+    end
+
+    test "the label follows the process locale (core calls it at render time)" do
+      Gettext.with_locale(PhoenixKitSms.Gettext, "ru", fn ->
+        assert is_binary(NotificationChannel.label())
+      end)
+    end
+
+    test "the channel is registered through notification_channels/0" do
+      assert NotificationChannel in PhoenixKitSms.notification_channels()
+    end
+
+    test "connect_path/0 is nil while the module is off" do
+      {:ok, _} = PhoenixKitSms.disable_system()
+      assert NotificationChannel.connect_path() == nil
+    end
+  end
+
+  describe "configured?/2" do
+    test "true for a number confirmed by SMS, in any mode", %{user: user} do
+      for mode <- ["log_only", "allowlist", "live"] do
+        put_config!(:mode, mode)
+        assert configured?(user), mode
+      end
+    end
+
+    test "false when the module is off", %{user: user} do
+      {:ok, _} = PhoenixKitSms.disable_system()
+      refute configured?(user)
+    end
+
+    test "false without a sending connection", %{user: user} do
+      put_config!(:integration_uuid, nil)
+      refute configured?(user)
+    end
+
+    test "false without a number or an unconfirmed one", %{user: user} do
+      refute NotificationChannel.configured?(user.uuid, %{})
+      refute NotificationChannel.configured?(user.uuid, %{"phone" => "+37255551234"})
+
+      refute NotificationChannel.configured?(user.uuid, %{
+               "phone_verified_at" => "2026-12-02T10:00:00Z"
+             })
+
+      pending = put_sms_config(user, %{"phone_verified_at" => nil, "phone_pending" => "+372555"})
+      refute configured?(pending)
+    end
+
+    test "a number confirmed in test mode counts only while the mode is log_only (R24)" do
+      user = sms_user(via: "log_only")
+      put_config!(:mode, "log_only")
+      assert configured?(user)
+
+      put_config!(:mode, "allowlist")
+      refute configured?(user)
+
+      put_config!(:mode, "live")
+      refute configured?(user)
+    end
+
+    test "false for an inactive, a managed and a service account", %{user: user} do
+      set = fn changes ->
+        Repo.update_all(from(u in PhoenixKit.Users.Auth.User, where: u.uuid == ^user.uuid),
+          set: changes
+        )
+      end
+
+      set.(is_active: false)
+      refute configured?(user)
+      set.(is_active: true, managed_by_members: true, account_type: "organization")
+      refute configured?(user)
+      set.(managed_by_members: false, account_type: "person", api_only: true)
+      refute configured?(user)
+      set.(api_only: false)
+      assert configured?(user)
+    end
+
+    test "never raises, whatever it is given" do
+      refute NotificationChannel.configured?(nil, nil)
+      refute NotificationChannel.configured?(:oops, "config")
+      refute NotificationChannel.configured?("not-a-uuid", %{"phone" => 1})
+    end
+  end
+
+  describe "deliver/2" do
+    test "an envelope that is not visible to the reader sends nothing", %{user: user} do
+      assert :ok =
+               NotificationChannel.deliver(envelope(user, %{visible: false}), sms_config(user))
+
+      assert rows(user) == []
+    end
+
+    test "inside the window: one row, the default wording, the dedup key", %{user: user} do
+      live!()
+      env = envelope(user)
+
+      assert :ok = NotificationChannel.deliver(env, sms_config(user))
+
+      assert [row] = rows(user)
+      assert row.status == "queued"
+      assert row.source == "notification"
+      assert row.to == "+37255551234"
+      assert row.type_key == "test.type"
+      assert row.body == "Order 7: Moved to production https://sms.example.org/orders/7"
+      assert row.dedup_key == "n:#{env.source_uuid}:#{user.uuid}"
+      assert Messages.respect_window?(row)
+      assert_enqueued(worker: SendWorker, args: %{"message_uuid" => row.uuid})
+    end
+
+    test "the same envelope twice: one row, one job", %{user: user} do
+      live!()
+      env = envelope(user)
+
+      assert :ok = NotificationChannel.deliver(env, sms_config(user))
+      assert :ok = NotificationChannel.deliver(env, sms_config(user))
+
+      assert [_one] = rows(user)
+      assert length(all_enqueued(worker: SendWorker)) == 1
+    end
+
+    test "the same source for two recipients: two rows" do
+      live!()
+      a = sms_user(number: "+37255550001")
+      b = sms_user(number: "+37255550002")
+      source = Ecto.UUID.generate()
+
+      assert :ok = NotificationChannel.deliver(envelope(a, %{source_uuid: source}), sms_config(a))
+      assert :ok = NotificationChannel.deliver(envelope(b, %{source_uuid: source}), sms_config(b))
+
+      assert [%{to: "+37255550001"}] = rows(a)
+      assert [%{to: "+37255550002"}] = rows(b)
+    end
+
+    test "an envelope without a source uuid gets no dedup key (R26): twice is two rows", %{
+      user: user
+    } do
+      live!()
+      env = envelope(user, %{source_uuid: nil})
+
+      assert :ok = NotificationChannel.deliver(env, sms_config(user))
+      assert :ok = NotificationChannel.deliver(env, sms_config(user))
+
+      assert [%{dedup_key: nil}, %{dedup_key: nil}] = rows(user)
+
+      env = Map.delete(env, :source_uuid)
+      assert :ok = NotificationChannel.deliver(env, sms_config(user))
+      assert length(rows(user)) == 3
+    end
+
+    test "the number is the current one in the channel config", %{user: user} do
+      live!()
+      user = put_sms_config(user, %{"phone" => "+37255559999"})
+      assert :ok = NotificationChannel.deliver(envelope(user), sms_config(user))
+      assert [%{to: "+37255559999"}] = rows(user)
+    end
+
+    test "a title or url that is empty leaves no dangling separator", %{user: user} do
+      live!()
+      env = envelope(user, %{title: nil, url: nil, text: "Plain"})
+      assert :ok = NotificationChannel.deliver(env, sms_config(user))
+      assert [%{body: "Plain"}] = rows(user)
+    end
+
+    test "a long text is cut but the link stays whole (R16, R29)", %{user: user} do
+      live!()
+      url = "https://sms.example.org/orders/7"
+      env = envelope(user, %{text: String.duplicate("Подробности ", 80), url: url})
+
+      assert :ok = NotificationChannel.deliver(env, sms_config(user))
+
+      assert [row] = rows(user)
+      assert String.ends_with?(row.body, url)
+      assert PhoenixKitSms.Text.segments(row.body) <= 4
+      assert String.length(row.body) <= 480
+    end
+
+    test "operator wording is used when core has it", %{user: user} do
+      if PhoenixKitSms.Health.core_dedup?() do
+        live!()
+
+        PhoenixKit.Settings.update_json_setting_with_module(
+          "notification_message:test.type:sms:en",
+          %{"text" => "Hey: {{text}}"},
+          "notifications"
+        )
+
+        assert :ok = NotificationChannel.deliver(envelope(user), sms_config(user))
+        assert [%{body: "Hey: Moved to production"}] = rows(user)
+      end
+    end
+
+    test "a failure inside is a transient error, never a raise", %{user: user} do
+      env = envelope(user, %{title: %{not: "text"}})
+
+      log =
+        capture_log(fn ->
+          assert {:error, {:transient, _}} = NotificationChannel.deliver(env, sms_config(user))
+        end)
+
+      refute log =~ "+37255551234"
+      assert {:error, {:transient, _}} = NotificationChannel.deliver(%{}, sms_config(user))
+    end
+
+    test "a row that could not be written is transient", %{user: user} do
+      env = envelope(user, %{recipient_uuid: "not-a-uuid"})
+      assert {:error, {:transient, _}} = NotificationChannel.deliver(env, sms_config(user))
+    end
+
+    test "nothing to say, or a number the person no longer has, sends nothing and is not an error",
+         %{user: user} do
+      live!()
+      env = envelope(user, %{title: nil, text: "", url: nil})
+      assert :ok = NotificationChannel.deliver(env, sms_config(user))
+      assert :ok = NotificationChannel.deliver(envelope(user), %{})
+      assert rows(user) == []
+    end
+
+    test "the module off: nothing is written", %{user: user} do
+      {:ok, _} = PhoenixKitSms.disable_system()
+      assert :ok = NotificationChannel.deliver(envelope(user), sms_config(user))
+      assert rows(user) == []
+    end
+
+    test "test mode: the row is logged and nothing is sent", %{user: user} do
+      refuse_twilio()
+      assert :ok = NotificationChannel.deliver(envelope(user), sms_config(user))
+      assert [%{status: "logged"}] = rows(user)
+      refute_received {:twilio_request, _}
+    end
+  end
+
+  describe "the working window" do
+    setup do
+      live!()
+      closed_window!()
+      :ok
+    end
+
+    test "outside: the row is held and one release job exists, even after three deliveries", %{
+      user: user
+    } do
+      for _ <- 1..3 do
+        assert :ok = NotificationChannel.deliver(envelope(user), sms_config(user))
+      end
+
+      assert [_, _, _] = held = rows(user)
+      assert Enum.all?(held, &(&1.status == "held" and &1.hold_until != nil))
+
+      assert [job] = all_enqueued(worker: ReleaseWorker)
+      assert job.args == %{"user_uuid" => user.uuid}
+      assert DateTime.compare(job.scheduled_at, DateTime.utc_now()) == :gt
+    end
+
+    test "no time zone: held without a release time and no job (R25)", %{user: user} do
+      legacy_site_zone!()
+      put_config!(:timezone, nil)
+
+      assert :ok = NotificationChannel.deliver(envelope(user), sms_config(user))
+
+      assert [%{status: "held", hold_until: nil}] = rows(user)
+      assert all_enqueued(worker: ReleaseWorker) == []
+    end
+
+    test "the 51st held row is blocked at creation (held_overflow)", %{user: user} do
+      for _ <- 1..50 do
+        assert :ok = NotificationChannel.deliver(envelope(user), sms_config(user))
+      end
+
+      assert :ok = NotificationChannel.deliver(envelope(user), sms_config(user))
+
+      assert 50 == Enum.count(rows(user), &(&1.status == "held"))
+
+      assert [%{status: "blocked", error_code: "held_overflow"}] =
+               Enum.filter(rows(user), &(&1.status == "blocked"))
+
+      assert length(all_enqueued(worker: ReleaseWorker)) == 1
+    end
+  end
+
+  describe "the message callbacks" do
+    test "message_spec/0 and message_defaults/1" do
+      assert NotificationChannel.message_spec() == %{
+               parts: ["text"],
+               variables: ~w(title text url),
+               limits: %{"text" => 480}
+             }
+
+      assert NotificationChannel.message_defaults("et") == %{
+               "text" => "{{title}}: {{text}} {{url}}"
+             }
+    end
+
+    test "message_preview/3 renders the wording with a sample envelope" do
+      sample = %{title: "Order 7", text: "Moved", url: "https://x.example/o"}
+
+      assert NotificationChannel.message_preview(
+               %{"text" => "{{title}} - {{text}}"},
+               sample,
+               "en"
+             ) ==
+               "Order 7 - Moved"
+
+      assert NotificationChannel.message_preview(%{}, sample, "en") ==
+               "Order 7: Moved https://x.example/o"
+    end
+
+    test "message_note/2 counts characters and parts" do
+      note = NotificationChannel.message_note(%{"text" => "Tere"}, "en")
+      assert note =~ "4"
+      assert note =~ "GSM-7"
+
+      assert NotificationChannel.message_note(%{"text" => "Привет"}, "en") =~ "Unicode"
+      assert is_binary(NotificationChannel.message_note(%{}, nil))
+    end
+
+    test "none of them raises on junk" do
+      assert NotificationChannel.message_preview(:junk, :junk, :junk) == nil
+      assert NotificationChannel.message_note(:junk, :junk) |> is_binary()
+      assert NotificationChannel.message_note(%{"text" => 5}, 5) |> is_binary()
+      assert NotificationChannel.message_defaults(:junk) |> is_map()
+    end
+  end
+end

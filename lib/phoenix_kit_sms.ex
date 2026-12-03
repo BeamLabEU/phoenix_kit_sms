@@ -254,6 +254,32 @@ defmodule PhoenixKitSms do
     ]
   end
 
+  @doc """
+  The notification channel: SMS next to e-mail, browser push and Telegram
+  (`PhoenixKitSms.NotificationChannel`).
+  """
+  @impl PhoenixKit.Module
+  def notification_channels, do: [PhoenixKitSms.NotificationChannel]
+
+  @doc """
+  The person's own "SMS" tab in their settings, `/profile/settings/sms`: the
+  number and its confirmation (`PhoenixKitSms.Web.ProfileLive`). Offered while
+  the module is on, after "Notifications".
+  """
+  @impl PhoenixKit.Module
+  def profile_settings_tabs do
+    [
+      %{
+        id: "sms",
+        # Called on every render, after the request's locale is set.
+        label: fn -> gettext("SMS") end,
+        icon: "hero-device-phone-mobile",
+        after: "notifications",
+        live_view: PhoenixKitSms.Web.ProfileLive
+      }
+    ]
+  end
+
   # The classes of the module's pages are found by core's Tailwind source scan.
   @impl PhoenixKit.Module
   def css_sources, do: [:phoenix_kit_sms]
@@ -263,8 +289,9 @@ defmodule PhoenixKitSms do
   def route_module, do: PhoenixKitSms.Web.Routes
 
   @doc """
-  Before core deletes a user: their held messages are deleted and the number,
-  text and error text of the others are blanked (see `PhoenixKitSms.UserDeletion`).
+  Before core deletes a user: their held messages and their waiting release job are
+  deleted and the number, text and error text of the others are blanked (see
+  `PhoenixKitSms.UserDeletion`).
   Core calls it whether or not the module is on.
   """
   @impl PhoenixKit.Module

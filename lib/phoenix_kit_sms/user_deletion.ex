@@ -5,7 +5,8 @@ defmodule PhoenixKitSms.UserDeletion do
   or not it is switched on; a failure here never stops the delete.
 
     * the user's `held` rows are deleted (their events with them) — nothing
-      should be sent to someone who is gone;
+      should be sent to someone who is gone — and so is their waiting release
+      job (`PhoenixKitSms.Workers.ReleaseWorker`);
     * the user's other rows lose the recipient's number, the text and the
       error text (`to`, `body`, `error_message`) and stay as a count in the log
       (the user link itself is cleared by the database when the user goes);
@@ -47,6 +48,7 @@ defmodule PhoenixKitSms.UserDeletion do
 
   defp erase(uuid) do
     repo = RepoHelper.repo()
+    drop_release_job(uuid)
 
     {:ok, _} =
       repo.transaction(fn ->
@@ -56,5 +58,21 @@ defmodule PhoenixKitSms.UserDeletion do
           set: [to: "", body: "", error_message: nil]
         )
       end)
+  end
+
+  # The job is only a trigger: with the held rows gone it would find nothing,
+  # but a job for someone who is gone should not wait either. A job that cannot
+  # be cancelled (Oban is not running here) is not a reason to stop the erasing.
+  defp drop_release_job(uuid) do
+    Oban.cancel_all_jobs(
+      from(j in Oban.Job,
+        where: j.worker == "PhoenixKitSms.Workers.ReleaseWorker",
+        where: fragment("?->>'user_uuid' = ?", j.args, ^uuid)
+      )
+    )
+  rescue
+    _ -> :ok
+  catch
+    :exit, _ -> :ok
   end
 end

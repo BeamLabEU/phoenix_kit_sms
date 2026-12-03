@@ -6,6 +6,7 @@ defmodule PhoenixKitSms.Fixtures do
 
   import Ecto.Query, only: [from: 2]
 
+  alias PhoenixKit.Notifications.ChannelConfig
   alias PhoenixKit.Users.Auth
   alias PhoenixKit.Users.{Permissions, Roles}
   alias PhoenixKitSms.Test.Repo
@@ -59,5 +60,71 @@ defmodule PhoenixKitSms.Fixtures do
     )
 
     Auth.generate_user_session_token(Repo.get!(Auth.User, user.uuid))
+  end
+
+  @doc """
+  A user whose SMS channel is set up: the number confirmed (by `:via`, default
+  `"sms"`), the channel on, and the given notification types switched on
+  (`:types`, default `["test.type"]`). Options: `:number`, `:via`, `:types`,
+  `:enabled`, `:locale`, `:extra` (more keys for the channel config).
+  """
+  def sms_user(opts \\ []) do
+    user = user_fixture("sms")
+
+    config =
+      %{
+        "phone" => opts[:number] || "+37255551234",
+        "phone_verified_at" => DateTime.to_iso8601(DateTime.utc_now()),
+        "phone_verified_via" => opts[:via] || "sms",
+        "enabled" => Keyword.get(opts, :enabled, true),
+        "types" => Map.new(Keyword.get(opts, :types, ["test.type"]), &{&1, true})
+      }
+      |> Map.merge(opts[:extra] || %{})
+
+    {:ok, _} = ChannelConfig.put(user, "sms", config)
+
+    if locale = opts[:locale] do
+      {:ok, _} =
+        Auth.merge_user_custom_fields(
+          Repo.get!(Auth.User, user.uuid),
+          %{"preferred_locale" => locale},
+          ensure_definitions: false
+        )
+    end
+
+    Repo.get!(Auth.User, user.uuid)
+  end
+
+  @doc "The user's SMS channel config, fresh from the database."
+  def sms_config(%{uuid: uuid}) do
+    ChannelConfig.for_channel(Repo.get!(Auth.User, uuid), "sms")
+  end
+
+  @doc "Writes keys into the user's SMS channel config and returns the fresh user."
+  def put_sms_config(%{uuid: uuid} = user, changes) do
+    {:ok, _} =
+      ChannelConfig.update(user, "sms", &Map.merge(&1, changes))
+
+    Repo.get!(Auth.User, uuid)
+  end
+
+  @doc "A channel envelope as core's delivery worker builds it."
+  def envelope(user, overrides \\ %{}) do
+    Map.merge(
+      %{
+        recipient_uuid: user.uuid,
+        type_key: "test.type",
+        notification_uuid: nil,
+        source_uuid: Ecto.UUID.generate(),
+        locale: "en",
+        content_locale: "en",
+        icon: "hero-bell",
+        title: "Order 7",
+        text: "Moved to production",
+        url: "https://sms.example.org/orders/7",
+        visible: true
+      },
+      overrides
+    )
   end
 end
