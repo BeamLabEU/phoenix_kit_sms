@@ -44,8 +44,10 @@ defmodule PhoenixKitSms.Web.SettingsLive do
   alias PhoenixKitSms.Web.{Access, SettingsForm}
   alias PhoenixKitWeb.Actor
 
-  # Test sends one person may make in a minute.
+  # Test sends one person may make in a minute and in a day (the site's own
+  # daily cap is 200: one person must not use it up).
   @test_per_minute 5
+  @test_per_day 20
 
   @impl true
   def mount(_params, session, socket) do
@@ -91,9 +93,9 @@ defmodule PhoenixKitSms.Web.SettingsLive do
       else: {:noreply, denied(socket)}
   end
 
-  def handle_event("confirm_live", _params, %{assigns: %{pending: %{} = pending}} = socket) do
+  def handle_event("confirm_live", _params, %{assigns: %{pending: %{params: params}}} = socket) do
     if Access.allowed?(socket),
-      do: {:noreply, socket |> assign(pending: nil) |> apply_changes(pending)},
+      do: {:noreply, save(socket, params, confirmed?: true)},
       else: {:noreply, denied(socket)}
   end
 
@@ -129,27 +131,37 @@ defmodule PhoenixKitSms.Web.SettingsLive do
 
   # ── saving ────────────────────────────────────────────────────────────
 
-  defp save(socket, params) do
+  # `confirmed?`: the operator clicked "go live". What is written is decided
+  # now, against the settings as they are now — not against what was decided when
+  # Save was pressed — and the mode against the stored mode, so that the click
+  # goes live from whatever mode is stored at this moment.
+  defp save(socket, params, opts \\ []) do
+    confirmed? = Keyword.get(opts, :confirmed?, false)
     offered = Enum.map(socket.assigns.connections, & &1.uuid)
     # A new save replaces whatever waited for a confirmation.
     socket = assign(socket, pending: nil)
 
-    case SettingsForm.parse(params, offered, socket.assigns.loaded) do
+    loaded =
+      if confirmed?,
+        do: Map.put(socket.assigns.loaded, :mode, to_string(Config.mode())),
+        else: socket.assigns.loaded
+
+    case SettingsForm.parse(params, offered, loaded) do
       {:ok, changes, conflicts} when changes == %{} ->
         socket
         |> assign(errors: [], timezone_refused?: false)
         |> after_nothing(conflicts, params)
 
-      {:ok, %{mode: "live"} = changes, conflicts} ->
+      {:ok, %{mode: "live"}, _conflicts} when not confirmed? ->
         # Whatever the page showed, going live from a mode that is not live now
         # (`parse/3` drops a mode that is) waits for the click.
         socket
         |> assign(errors: [], timezone_refused?: false)
-        |> assign(pending: %{changes: changes, conflicts: conflicts})
+        |> assign(pending: %{params: params})
         |> assign_form(Map.merge(socket.assigns.values, form_values(params)))
 
       {:ok, changes, conflicts} ->
-        apply_changes(socket, %{changes: changes, conflicts: conflicts})
+        apply_changes(socket, changes, conflicts, params)
 
       {:error, errors} ->
         socket
@@ -161,16 +173,28 @@ defmodule PhoenixKitSms.Web.SettingsLive do
     end
   end
 
+  # Nothing the operator changed is left to write. Their page may still be stale
+  # (the settings changed elsewhere, to what the form says): then it shows what
+  # is stored, instead of a mode or a number that is not the real one.
   defp after_nothing(socket, [], params) do
-    socket
-    |> assign_form(socket.assigns.values |> Map.merge(form_values(params)))
-    |> put_flash(:info, gettext("Nothing to save: the settings are as they were."))
+    if SettingsForm.snapshot() == socket.assigns.loaded do
+      socket
+      |> assign_form(socket.assigns.values |> Map.merge(form_values(params)))
+      |> put_flash(:info, gettext("Nothing to save: the settings are as they were."))
+    else
+      socket
+      |> refresh()
+      |> put_flash(
+        :error,
+        gettext("The settings were changed by someone else. The page shows them now.")
+      )
+    end
   end
 
-  defp after_nothing(socket, conflicts, _params),
-    do: socket |> refresh() |> put_conflicts(conflicts)
+  defp after_nothing(socket, conflicts, params),
+    do: socket |> refresh() |> put_conflicts(conflicts, params)
 
-  defp apply_changes(socket, %{changes: changes, conflicts: conflicts}) do
+  defp apply_changes(socket, changes, conflicts, params) do
     # The mode the change starts from is the one stored now, not the page's.
     old_mode = Config.mode()
 
@@ -192,7 +216,7 @@ defmodule PhoenixKitSms.Web.SettingsLive do
           |> put_flash(:error, save_failed(written))
       end
 
-    put_conflicts(socket, conflicts)
+    put_conflicts(socket, conflicts, params)
   end
 
   defp save_failed([]), do: gettext("The settings could not be saved. Try again.")
@@ -203,17 +227,63 @@ defmodule PhoenixKitSms.Web.SettingsLive do
     )
   end
 
-  defp put_conflicts(socket, []), do: socket
+  defp put_conflicts(socket, [], _params), do: socket
 
-  defp put_conflicts(socket, conflicts) do
-    put_flash(
-      socket,
-      :error,
+  # What the operator typed stays in the form (an allowed list is typed by hand);
+  # the message says what the other administrator set. The page has been
+  # refreshed, so saving again is an explicit decision to replace it. The message
+  # joins one that is already there (a failed save's).
+  defp put_conflicts(socket, conflicts, params) do
+    typed = params |> form_values() |> Map.take(Enum.map(conflicts, &field_name/1))
+
+    message =
       gettext("Someone else changed this meanwhile, so it stays as they set it: %{names}.",
-        names: names(conflicts)
-      )
-    )
+        names: conflict_names(socket.assigns.loaded, conflicts)
+      ) <> " " <> gettext("What you typed is still in the form; save again to replace it.")
+
+    socket
+    |> assign_form(Map.merge(socket.assigns.values, typed))
+    |> put_flash(:error, join_flash(Phoenix.Flash.get(socket.assigns.flash, :error), message))
   end
+
+  defp join_flash(nil, message), do: message
+  defp join_flash(first, message), do: first <> " " <> message
+
+  defp field_name(:window_days), do: "days"
+  defp field_name(key), do: Atom.to_string(key)
+
+  # Each key with the value the other administrator set. The allowed list is
+  # named without its numbers.
+  defp conflict_names(current, keys) do
+    Enum.map_join(keys, ", ", fn
+      :allowlist -> key_label(:allowlist)
+      key -> "#{key_label(key)} (#{value_text(key, Map.get(current, key))})"
+    end)
+  end
+
+  defp value_text(:mode, value) do
+    Enum.find_value(mode_options(), to_string(value), fn {key, label, _hint} ->
+      if key == to_string(value), do: label
+    end)
+  end
+
+  defp value_text(:window_enabled, true), do: gettext("on")
+  defp value_text(:window_enabled, false), do: gettext("off")
+
+  defp value_text(:window_days, days) when is_list(days),
+    do: Enum.map_join(days, ", ", &day_label/1)
+
+  defp value_text(:integration_uuid, nil), do: gettext("not chosen")
+
+  defp value_text(:integration_uuid, uuid) do
+    case Enum.find(connections(), &(&1.uuid == uuid)) do
+      %{name: name} -> name
+      nil -> gettext("unknown")
+    end
+  end
+
+  defp value_text(_key, nil), do: "—"
+  defp value_text(_key, value), do: to_string(value)
 
   defp names(keys), do: Enum.map_join(keys, ", ", &key_label/1)
 
@@ -272,6 +342,15 @@ defmodule PhoenixKitSms.Web.SettingsLive do
         assign(socket,
           test_result: nil,
           test_error: gettext("Too many test messages in a minute. Wait a little.")
+        )
+
+      Messages.count_test_sends(actor, 86_400) >= @test_per_day ->
+        assign(socket,
+          test_result: nil,
+          test_error:
+            gettext("Too many test messages today (at most %{max}). Try again tomorrow.",
+              max: @test_per_day
+            )
         )
 
       true ->

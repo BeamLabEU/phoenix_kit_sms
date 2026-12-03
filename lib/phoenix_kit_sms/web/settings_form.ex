@@ -17,6 +17,8 @@ defmodule PhoenixKitSms.Web.SettingsForm do
 
   use Gettext, backend: PhoenixKitSms.Gettext
 
+  require Logger
+
   alias PhoenixKit.Settings
   alias PhoenixKit.Utils.TimeZone
   alias PhoenixKitSms.{Config, Phone, UUID}
@@ -132,11 +134,22 @@ defmodule PhoenixKitSms.Web.SettingsForm do
     end
   end
 
-  # A raise is a failed write too: what was written before it must still be recorded.
+  # A raise or an exit (a pool timeout) is a failed write too: what was written
+  # before it must still be recorded. Only the kind is logged — an exception's
+  # message may carry the value (a number of the allowed list).
   defp write(put, key, value, actor) do
     put.(key, value, write_opts(key, actor))
   rescue
-    _error -> :error
+    error ->
+      Logger.error(
+        "[PhoenixKitSms] a setting could not be written (#{inspect(error.__struct__)})"
+      )
+
+      :error
+  catch
+    :exit, _reason ->
+      Logger.error("[PhoenixKitSms] a setting could not be written (exit)")
+      :error
   end
 
   defp write_opts(:allowlist, _actor), do: [history: false]

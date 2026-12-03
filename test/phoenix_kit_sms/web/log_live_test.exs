@@ -363,6 +363,50 @@ defmodule PhoenixKitSms.Web.LogLiveTest do
       assert_redirect(view, "/admin")
     end
 
+    test "a reload that was already scheduled is refused too", %{conn: conn, revoke: revoke} do
+      {:ok, view, _} = live(conn, @path)
+      revoke.()
+
+      send(view.pid, :reload)
+      assert_redirect(view, "/admin")
+    end
+
+    test "a person sent away stops receiving the status events", %{conn: conn, revoke: revoke} do
+      {:ok, view, _} = live(conn, @path)
+      topic = Messages.topic()
+      assert topic in Registry.keys(:phoenix_kit_internal_pubsub, view.pid)
+      revoke.()
+
+      msg = insert_message!(%{body: "a secret text"})
+      Messages.broadcast_status(msg.uuid, "queued")
+      assert_redirect(view, "/admin")
+
+      refute topic in Registry.keys(:phoenix_kit_internal_pubsub, view.pid)
+    end
+
+    test "an event that would push nothing does not ask for the permission", %{
+      conn: conn,
+      revoke: revoke
+    } do
+      {:ok, view, _} = live(conn, @path)
+      revoke.()
+
+      # a reload is already waiting and the row is not shown: nothing would be
+      # sent to the page, so nothing is checked (the waiting reload checks)
+      :sys.replace_state(view.pid, fn state ->
+        put_in(state.socket.assigns.reload_pending?, true)
+      end)
+
+      msg = insert_message!(%{body: "elsewhere"})
+      Messages.broadcast_status(msg.uuid, "queued")
+      _ = :sys.get_state(view.pid)
+      refute_redirected(view, "/admin")
+
+      # the reload that is waiting does check
+      send(view.pid, :reload)
+      assert_redirect(view, "/admin")
+    end
+
     test "a status change of a shown row is not pushed either", %{
       conn: conn,
       sent: sent,

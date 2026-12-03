@@ -133,13 +133,18 @@ defmodule PhoenixKitSms.Web.LogLive do
 
   @impl true
   def handle_info({:sms_status, uuid, _status}, socket) when is_binary(uuid) do
-    with_access(socket, fn socket ->
-      cond do
-        MapSet.member?(socket.assigns.shown, uuid) -> refresh_row(socket, uuid)
-        socket.assigns.reload_pending? -> socket
-        true -> schedule_reload(socket)
-      end
-    end)
+    cond do
+      # Something is pushed to the page: the person may still see it.
+      MapSet.member?(socket.assigns.shown, uuid) ->
+        with_access(socket, fn socket -> refresh_row(socket, uuid) end)
+
+      # Nothing is pushed until the reload runs, and that one checks.
+      socket.assigns.reload_pending? ->
+        {:noreply, socket}
+
+      true ->
+        {:noreply, schedule_reload(socket)}
+    end
   end
 
   def handle_info(:reload, socket) do
@@ -157,7 +162,11 @@ defmodule PhoenixKitSms.Web.LogLive do
       else: {:noreply, revoked(socket)}
   end
 
+  # Gone from the topic too, or the page would be asked about every event until
+  # the browser actually leaves.
   defp revoked(socket) do
+    PubSub.unsubscribe(Messages.topic())
+
     socket
     |> put_flash(:error, gettext("You do not have access to the SMS log."))
     |> push_navigate(to: Routes.path("/admin"))

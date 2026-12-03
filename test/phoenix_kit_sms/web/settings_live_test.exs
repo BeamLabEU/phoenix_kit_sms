@@ -13,6 +13,7 @@ defmodule PhoenixKitSms.Web.SettingsLiveTest do
   alias PhoenixKit.Integrations
   alias PhoenixKit.Users.Roles
   alias PhoenixKitSms.{Config, Health}
+  alias PhoenixKitSms.Web.SettingsForm
 
   @path "/en/admin/settings/sms"
 
@@ -633,7 +634,72 @@ defmodule PhoenixKitSms.Web.SettingsLiveTest do
 
       assert Config.limit_user_day() == 9
       assert has_element?(view, "#flash-error")
-      assert has_element?(view, "#sms-limit-user[value='9']")
+      # what the operator typed stays in the form; the message names the other
+      # administrator's value
+      assert has_element?(view, "#sms-limit-user[value='5']")
+      assert view |> element("#flash-error") |> render() =~ "(9)"
+    end
+
+    test "a conflict on the allowlist keeps the list the operator typed", %{
+      conn: conn,
+      integration: integration
+    } do
+      {:ok, view, _} = live(conn, @path)
+      put_config!(:allowlist, ["+37255559999"])
+
+      typed = "+37255550001\n+37255550002\n+37255550003"
+      save(view, params(integration, %{"allowlist" => typed}))
+
+      # the other administrator's list is stored and the typed one is not lost
+      assert Config.allowlist() == ["+37255559999"]
+      html = view |> element("#sms-allowlist") |> render()
+      assert html =~ "+37255550003"
+      assert html =~ "+37255550001"
+      assert has_element?(view, "#flash-error")
+
+      # saving it again is an explicit decision: it replaces the other list
+      save(view, params(integration, %{"allowlist" => typed}))
+      assert Config.allowlist() == ["+37255550001", "+37255550002", "+37255550003"]
+    end
+
+    test "nothing to save, on a page that is stale, refreshes it", %{conn: conn} do
+      live!()
+      {:ok, view, _} = live(conn, @path)
+      assert has_element?(view, "#sms-mode-live[checked]")
+      refute has_element?(view, "#sms-mode-banner")
+
+      same = SettingsForm.values()
+      put_config!(:mode, "log_only")
+
+      save(view, same)
+
+      # the page no longer says "Live" while nothing is sent
+      refute has_element?(view, "#sms-mode-live[checked]")
+      assert has_element?(view, "#sms-mode-log_only[checked]")
+      assert has_element?(view, "#sms-mode-banner")
+      assert has_element?(view, "#flash-error")
+
+      # and a following save is not silently dropped as "unchanged"
+      save(view, Map.put(same, "limit_user_day", "11") |> Map.put("mode", "log_only"))
+      assert Config.limit_user_day() == 11
+    end
+
+    test "going live is decided against what is stored when the operator confirms", %{
+      conn: conn,
+      integration: integration
+    } do
+      {:ok, view, _} = live(conn, @path)
+      save(view, params(integration, %{"mode" => "live", "limit_user_day" => "9"}))
+      assert has_element?(view, "#sms-live-confirm")
+
+      # between Save and the click another administrator changes the limit
+      put_config!(:limit_user_day, 15)
+      view |> element("#sms-live-confirm-yes") |> render_click()
+
+      assert Config.mode() == :live
+      # not written over with the value typed before
+      assert Config.limit_user_day() == 15
+      assert has_element?(view, "#flash-error")
     end
 
     test "a save that is not a change to live drops the question that waited", %{
@@ -685,6 +751,33 @@ defmodule PhoenixKitSms.Web.SettingsLiveTest do
       refute inspect(entry.metadata) =~ "5555"
 
       assert has_element?(view, "#flash-error")
+    end
+
+    test "the message of the failure is not overwritten by the conflict message", %{
+      conn: conn,
+      integration: integration
+    } do
+      Repo.query!("""
+      CREATE FUNCTION sms_refuse_retention() RETURNS trigger AS $$
+      BEGIN
+        IF NEW.key = 'sms_retention_days' THEN RAISE EXCEPTION 'refused'; END IF;
+        RETURN NEW;
+      END; $$ LANGUAGE plpgsql
+      """)
+
+      Repo.query!("""
+      CREATE TRIGGER sms_refuse_retention BEFORE INSERT OR UPDATE ON phoenix_kit_settings
+      FOR EACH ROW EXECUTE FUNCTION sms_refuse_retention()
+      """)
+
+      {:ok, view, _} = live(conn, @path)
+      put_config!(:limit_user_day, 9)
+
+      save(view, params(integration, %{"limit_user_day" => "5", "retention_days" => "11"}))
+
+      flash = view |> element("#flash-error") |> render()
+      assert flash =~ "could not be"
+      assert flash =~ "stays as they set it"
     end
   end
 
@@ -768,6 +861,49 @@ defmodule PhoenixKitSms.Web.SettingsLiveTest do
                from(m in PhoenixKitSms.Schemas.Message, where: m.source == "test"),
                :count
              ) == 5
+    end
+
+    test "and twenty a day, with a message that says so", %{conn: conn, manager: manager} do
+      for n <- 1..20 do
+        row =
+          insert_message!(%{
+            source: "test",
+            to: "+3725555#{String.pad_leading("#{n}", 4, "0")}",
+            tags: %{"_test_actor" => manager.uuid}
+          })
+
+        # outside the last minute, inside the last day
+        age!(row, 3600)
+      end
+
+      {:ok, view, _} = live(conn, @path)
+      view |> form("#sms-test-form", test: %{number: "+37255556000"}) |> render_submit()
+
+      assert has_element?(view, "#sms-test-error", "today")
+
+      assert Repo.aggregate(
+               from(m in PhoenixKitSms.Schemas.Message, where: m.source == "test"),
+               :count
+             ) == 20
+    end
+
+    test "the day's count is the person's own", %{conn: conn} do
+      other = user_with(["sms"], "other2")
+
+      for n <- 1..20 do
+        row =
+          insert_message!(%{
+            source: "test",
+            to: "+3725555#{String.pad_leading("#{n}", 4, "0")}",
+            tags: %{"_test_actor" => other.uuid}
+          })
+
+        age!(row, 3600)
+      end
+
+      {:ok, view, _} = live(conn, @path)
+      view |> form("#sms-test-form", test: %{number: "+37255556000"}) |> render_submit()
+      refute has_element?(view, "#sms-test-error")
     end
 
     test "the cap is per person", %{conn: conn} do

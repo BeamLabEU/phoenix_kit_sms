@@ -37,6 +37,38 @@ defmodule PhoenixKitSms.Web.SettingsFormTest do
                SettingsForm.save(%{retention_days: 30, limit_user_day: 5}, nil, put)
     end
 
+    test "a raise is logged by its module only, never its message" do
+      put = fn
+        :retention_days, _value, _opts -> raise ArgumentError, "secret +37255550001"
+        key, value, opts -> Config.put(key, value, opts)
+      end
+
+      log =
+        ExUnit.CaptureLog.capture_log(fn ->
+          assert {:error, :retention_days, [:limit_user_day]} =
+                   SettingsForm.save(%{retention_days: 30, limit_user_day: 5}, nil, put)
+        end)
+
+      assert log =~ "ArgumentError"
+      refute log =~ "secret"
+      refute log =~ "37255550001"
+    end
+
+    test "an exit (a pool timeout) is a failed write too, not a crash" do
+      put = fn
+        :retention_days, _value, _opts -> exit(:timeout)
+        key, value, opts -> Config.put(key, value, opts)
+      end
+
+      log =
+        ExUnit.CaptureLog.capture_log(fn ->
+          assert {:error, :retention_days, [:limit_user_day]} =
+                   SettingsForm.save(%{retention_days: 30, limit_user_day: 5}, nil, put)
+        end)
+
+      assert log =~ "exit"
+    end
+
     test "the allowlist is written without core's value history" do
       assert {:ok, [:allowlist]} = SettingsForm.save(%{allowlist: ["+37255550001"]}, nil)
       assert Config.allowlist() == ["+37255550001"]
