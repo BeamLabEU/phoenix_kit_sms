@@ -2,7 +2,7 @@ defmodule PhoenixKitSms.MixProject do
   use Mix.Project
 
   @version "0.1.0"
-  @source_url "https://github.com/timujinne/phoenix_kit_sms"
+  @source_url "https://github.com/BeamLabEU/phoenix_kit_sms"
 
   def project do
     [

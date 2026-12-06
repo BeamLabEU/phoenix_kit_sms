@@ -16,7 +16,7 @@ Add the package to the host's `mix.exs` (a Hex release is not published yet; unt
 then a `git:` dependency on the repository):
 
 ```elixir
-{:phoenix_kit_sms, git: "https://github.com/timujinne/phoenix_kit_sms.git"}
+{:phoenix_kit_sms, git: "https://github.com/BeamLabEU/phoenix_kit_sms.git"}
 ```
 
 Run `mix phoenix_kit.update`: it generates and applies the module's migration
