@@ -15,14 +15,15 @@ defmodule PhoenixKitSms.Held do
       called, which is where a release job is scheduled for the user;
     * a row without a user → the gate decides again: `:send` makes it `queued`
       with a send job, `held` with a time sets the new time, and a mode that
-      changed since makes it `logged` or `blocked`.
+      changed since makes it `logged` or `blocked`. While the settings cannot
+      be read nothing is decided: the row waits for the next pass.
   """
 
   import Ecto.Query
 
   alias Ecto.Multi
   alias PhoenixKit.RepoHelper
-  alias PhoenixKitSms.{Gate, Messages}
+  alias PhoenixKitSms.{Config, Gate, Messages}
   alias PhoenixKitSms.Schemas.Message
   alias PhoenixKitSms.Workers.SendWorker
 
@@ -99,7 +100,12 @@ defmodule PhoenixKitSms.Held do
     Messages.after_hold(row)
   end
 
+  # A mode that cannot be read answers `log_only`, which would end the row unsent.
   defp release(row, now) do
+    if Config.readable?(), do: decide(row, now), else: :ok
+  end
+
+  defp decide(row, now) do
     case Gate.decide(row, now) do
       :send -> queue(row, now)
       :logged -> Messages.transition(row, "logged", %{}, from: "held")

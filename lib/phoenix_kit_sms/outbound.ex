@@ -37,7 +37,8 @@ defmodule PhoenixKitSms.Outbound do
   @uuid_opts ~w(user_uuid notification_uuid integration_uuid)a
 
   @type error ::
-          :disabled
+          :settings_unreadable
+          | :disabled
           | :invalid_number
           | :empty_body
           | :invalid_body
@@ -52,7 +53,8 @@ defmodule PhoenixKitSms.Outbound do
   def send(to, body, opts) do
     opts = if is_list(opts), do: opts, else: []
 
-    with :ok <- enabled(),
+    with :ok <- readable(),
+         :ok <- enabled(),
          {:ok, number} <- number(to),
          {:ok, text} <- text(body),
          source = Keyword.get(opts, :source, "api"),
@@ -68,6 +70,12 @@ defmodule PhoenixKitSms.Outbound do
         other -> other
       end
     end
+  end
+
+  # Unread, the switch answers "off" and the mode `log_only`: a failure would
+  # pass for a decision, and a row logged that way is never sent.
+  defp readable do
+    if Config.readable?(), do: :ok, else: {:error, :settings_unreadable}
   end
 
   defp enabled do

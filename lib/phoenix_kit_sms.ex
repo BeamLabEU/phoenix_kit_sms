@@ -333,7 +333,8 @@ defmodule PhoenixKitSms do
 
   Returns `{:ok, row}` — `queued` (a job was enqueued), `held`, `blocked`,
   `logged`, or for a verification message the row after the provider call — or
-  `{:error, :disabled | :invalid_number | :empty_body | :invalid_mask | changeset}`.
+  `{:error, :disabled | :invalid_number | :empty_body | :invalid_mask | changeset}`,
+  or `{:error, :settings_unreadable}`: nothing was decided or written; try again.
   The text is cut to the module's limit (480 characters, 4 parts).
   """
   @spec send(term(), term(), keyword()) ::

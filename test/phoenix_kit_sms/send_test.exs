@@ -20,6 +20,17 @@ defmodule PhoenixKitSms.SendTest do
       refute_received {:twilio_request, _}
     end
 
+    test "a mode that cannot be read is not log_only: an error, and no row" do
+      live!()
+      # the first setting read succeeds, the ones after it fail
+      settings_unreadable_after!("phoenix_kit_settings")
+
+      assert {:error, :settings_unreadable} = PhoenixKitSms.send("+37255551234", "Tere", [])
+
+      assert Repo.aggregate(Message, :count) == 0
+      assert jobs() == []
+    end
+
     test "allowlist: a number off the list is blocked, one on the list is queued" do
       put_config!(:mode, "allowlist")
       put_config!(:allowlist, ["+37255551234"])

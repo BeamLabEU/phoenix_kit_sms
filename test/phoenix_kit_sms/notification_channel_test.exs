@@ -222,6 +222,19 @@ defmodule PhoenixKitSms.NotificationChannelTest do
       assert {:error, {:transient, :settings}} = NotificationChannel.deliver(env, config)
     end
 
+    test "settings that fail between the check and the send are transient", %{user: user} do
+      live!()
+      env = envelope(user)
+      config = sms_config(user)
+      # the readiness check ends with the user lookup; the send comes after it
+      settings_unreadable_after!("phoenix_kit_users")
+
+      assert {:error, {:transient, :settings_unreadable}} =
+               NotificationChannel.deliver(env, config)
+
+      assert rows(user) == []
+    end
+
     test "inside the window: one row, the default wording, the dedup key", %{user: user} do
       live!()
       env = envelope(user)

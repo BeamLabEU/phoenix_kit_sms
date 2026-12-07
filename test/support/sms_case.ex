@@ -179,6 +179,40 @@ defmodule PhoenixKitSms.SmsCase do
 
   def open_window!, do: put_config!(:window_enabled, false)
 
+  @doc "Every settings read fails from here on (rolled back with the sandbox)."
+  def settings_unreadable! do
+    Repo.query!("ALTER TABLE phoenix_kit_settings RENAME TO phoenix_kit_settings_unreadable")
+    :ok
+  end
+
+  def settings_readable! do
+    Repo.query!("ALTER TABLE phoenix_kit_settings_unreadable RENAME TO phoenix_kit_settings")
+    :ok
+  end
+
+  @doc """
+  The settings become unreadable right after the test's first query of `source`
+  (a table name): a database failure that begins in the middle of a call.
+  """
+  def settings_unreadable_after!(source) do
+    test = self()
+    handler = "settings-unreadable-#{System.unique_integer([:positive])}"
+
+    :telemetry.attach(
+      handler,
+      [:phoenix_kit_sms, :test, :repo, :query],
+      fn _event, _measurements, meta, _config ->
+        if self() == test and meta.source == source do
+          :telemetry.detach(handler)
+          settings_unreadable!()
+        end
+      end,
+      nil
+    )
+
+    ExUnit.Callbacks.on_exit(fn -> :telemetry.detach(handler) end)
+  end
+
   def callback_signature(url, params, token \\ @token) do
     pairs =
       params

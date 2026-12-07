@@ -113,6 +113,22 @@ defmodule PhoenixKitSms.Workers.SweepWorkerTest do
       assert jobs() == []
     end
 
+    # Called directly: the cron job stops at the switch when nothing can be read.
+    test "a mode that cannot be read leaves the row for the next pass" do
+      msg = held!(%{hold_until: DateTime.add(DateTime.utc_now(), -60, :second)})
+      settings_unreadable!()
+
+      PhoenixKitSms.Held.due(DateTime.utc_now())
+
+      assert reload(msg).status == "held"
+      assert jobs() == []
+
+      settings_readable!()
+      PhoenixKitSms.Held.due(DateTime.utc_now())
+
+      assert reload(msg).status == "queued"
+    end
+
     test "log_only now: the held row is logged, allowlist miss: blocked" do
       a = held!(%{hold_until: DateTime.add(DateTime.utc_now(), -60, :second)})
       put_config!(:mode, "log_only")
