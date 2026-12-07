@@ -12,13 +12,14 @@ defmodule PhoenixKitSms.Migrations do
     * `phoenix_kit_sms_messages` — the message log: one row per SMS, its status,
       provider ids, hold time and the `dedup_key` that makes a send idempotent.
       A message's recipient (`to`) and text (`body`) are personal data: the
-      module blanks them when their user is deleted and after the retention
-      period.
+      module blanks them when their user is deleted, and deletes the whole row
+      after the retention period.
     * `phoenix_kit_sms_events` — what happened to a message (status callbacks);
       deleted with the message.
 
   Unique indexes: `(provider, provider_message_id)` where the provider id is
-  known (a status callback finds its row by it) and `dedup_key`.
+  known and `dedup_key`. A status callback finds its row by the message uuid in
+  the callback address, not by the provider id.
 
   ## Version marker
 
