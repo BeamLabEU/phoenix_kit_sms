@@ -318,7 +318,7 @@ defmodule PhoenixKitSms.Workers.SendWorkerTest do
       assert %Message{status: "failed", attempts: 5, error_code: "20500"} = reload(msg)
     end
 
-    test "permanent: failed with the provider's code, the message kept on the row only" do
+    test "permanent: failed with the provider's code; the provider's words are not stored" do
       stub_twilio(fn _ ->
         {400, %{"code" => 21_211, "message" => "Invalid 'To' +37255551234"}}
       end)
@@ -331,15 +331,15 @@ defmodule PhoenixKitSms.Workers.SendWorkerTest do
           assert :ok = run(msg)
         end)
 
+      # the provider's text can name the number
       assert %Message{
                status: "failed",
                error_code: "21211",
-               error_message: text,
+               error_message: nil,
                failed_at: %DateTime{}
              } =
                reload(msg)
 
-      assert text =~ "Invalid"
       refute log =~ "+37255551234"
 
       # number-level: the hook ran (activity, no number)

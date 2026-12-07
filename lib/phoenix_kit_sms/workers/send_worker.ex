@@ -360,10 +360,8 @@ defmodule PhoenixKitSms.Workers.SendWorker do
   defp fail(row, reason) do
     reason = if is_map(reason), do: reason, else: %{}
 
-    attrs = %{
-      error_code: error_code(reason),
-      error_message: reason |> Map.get(:message) |> text()
-    }
+    # The code only: the provider's own words can name the number.
+    attrs = %{error_code: error_code(reason)}
 
     case Messages.transition(row, "failed", attrs, from: "sending") do
       {:ok, failed} ->
@@ -386,9 +384,6 @@ defmodule PhoenixKitSms.Workers.SendWorker do
   defp error_code(%{code: code}) when is_binary(code) and code != "", do: code
   defp error_code(%{code: code}) when is_integer(code), do: Integer.to_string(code)
   defp error_code(_reason), do: "provider_error"
-
-  defp text(value) when is_binary(value), do: String.slice(value, 0, 500)
-  defp text(_value), do: nil
 
   defp normalize_status(module, status) when is_binary(status) do
     if function_exported?(module, :normalize_status, 1),
