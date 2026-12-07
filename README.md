@@ -112,6 +112,10 @@ person sends them at the next opening of the window; when at least
 notifications list goes instead, in the recipient's language. A number removed,
 a mode changed or an account closed meanwhile is honoured at release time.
 
+There is no inbound STOP handling: that a number replied STOP is learned from the
+provider's error 21610 on the next send to it; for a message sent to a user, that
+switches their SMS channel off.
+
 Duplicate protection (one SMS per notification and recipient) and editable wording
 need a PhoenixKit core that has them; on an older core the default wording
 `{{title}}: {{text}} {{url}}` is used.
