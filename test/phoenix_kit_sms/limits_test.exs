@@ -76,6 +76,32 @@ defmodule PhoenixKitSms.LimitsTest do
       assert {:ok, _} = Limits.check_and_mark_sending(insert_message!())
     end
 
+    # The sweeper's verdict: the provider may well have taken and billed it.
+    test "a failed row with an unknown outcome counts against the cap of its number" do
+      put_config!(:limit_user_day, 1)
+      insert_message!(%{status: "failed", error_code: "unknown_outcome"})
+
+      assert Messages.count_recent({:to, "+37255551234"}) == 1
+      assert {:blocked, "limit_user"} = Limits.check_and_mark_sending(insert_message!())
+    end
+
+    test "a failed row with an unknown outcome counts against the site cap" do
+      put_config!(:limit_global_day, 1)
+      insert_message!(%{to: "+37255550001", status: "failed", error_code: "unknown_outcome"})
+
+      assert Messages.count_recent(:all) == 1
+      msg = insert_message!(%{to: "+37255550002"})
+      assert {:blocked, "limit_global"} = Limits.check_and_mark_sending(msg)
+    end
+
+    test "a failed row the provider refused counts against neither" do
+      put_config!(:limit_user_day, 1)
+      put_config!(:limit_global_day, 1)
+      insert_message!(%{status: "failed", error_code: "21211"})
+
+      assert {:ok, _} = Limits.check_and_mark_sending(insert_message!())
+    end
+
     test "a verification row is outside the cap of its number, and does not use it up" do
       put_config!(:limit_user_day, 1)
       insert_message!(%{status: "sent"})

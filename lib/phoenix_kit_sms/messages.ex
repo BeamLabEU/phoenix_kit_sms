@@ -729,7 +729,8 @@ defmodule PhoenixKitSms.Messages do
 
   @doc """
   How many messages count against a cap over the last 24 hours: those in
-  `sending`, `sent`, `delivered` or `undelivered`, and `queued` ones that are
+  `sending`, `sent`, `delivered` or `undelivered`, `failed` ones whose outcome is
+  unknown (`unknown_outcome`: they may have been sent), and `queued` ones that are
   ahead of `exclude` (written before it; a queued message behind it has not been sent before it
   and must not stop it; without `exclude` every queued one counts). `scope` is
   `{:to, number}`, which leaves verification messages out (they have their own
@@ -785,13 +786,19 @@ defmodule PhoenixKitSms.Messages do
       where: m.uuid != ^uuid,
       where:
         m.status in ^@counted_statuses or
+          (m.status == "failed" and m.error_code == "unknown_outcome") or
           (m.status == "queued" and
              (m.inserted_at < ^at or (m.inserted_at == ^at and m.uuid < ^uuid)))
     )
   end
 
-  defp counted(query, _none),
-    do: from(m in query, where: m.status in ^["queued" | @counted_statuses])
+  defp counted(query, _none) do
+    from(m in query,
+      where:
+        m.status in ^["queued" | @counted_statuses] or
+          (m.status == "failed" and m.error_code == "unknown_outcome")
+    )
+  end
 
   # ── broadcast ─────────────────────────────────────────────────────────
 
