@@ -18,6 +18,18 @@ defmodule PhoenixKitSms.NotificationChannelTest do
 
   defp rows(user), do: Repo.all(from(m in Message, where: m.user_uuid == ^user.uuid))
 
+  # The whole database unreadable: core's setting reads answer their defaults
+  # then, the same as for a module that is off.
+  defp database_down! do
+    Application.put_env(:phoenix_kit, :repo, PhoenixKitSms.Test.NoSuchRepo)
+    on_exit(fn -> Application.put_env(:phoenix_kit, :repo, Repo) end)
+  end
+
+  # Only the user lookup fails (rolled back with the sandbox).
+  defp users_unreadable! do
+    Repo.query!("ALTER TABLE phoenix_kit_users RENAME TO phoenix_kit_users_unreadable")
+  end
+
   describe "identity" do
     test "key, label, icon and the connect path" do
       assert NotificationChannel.key() == "sms"
@@ -127,6 +139,35 @@ defmodule PhoenixKitSms.NotificationChannelTest do
       assert configured?(user)
     end
 
+    test "a user lookup that fails leaves the delivery to decide: true, with a warning", %{
+      user: user
+    } do
+      config = sms_config(user)
+      users_unreadable!()
+
+      log = capture_log(fn -> assert NotificationChannel.configured?(user.uuid, config) end)
+
+      assert log =~ "[PhoenixKitSms] checking the SMS channel failed (:lookup)"
+      refute log =~ config["phone"]
+    end
+
+    test "settings that cannot be read are not taken for a module that is off", %{user: user} do
+      config = sms_config(user)
+      database_down!()
+
+      log = capture_log(fn -> assert NotificationChannel.configured?(user.uuid, config) end)
+
+      assert log =~ "[PhoenixKitSms] checking the SMS channel failed (:settings)"
+      refute log =~ config["phone"]
+    end
+
+    test "no confirmed number is not set up even when nothing can be read", %{user: user} do
+      database_down!()
+
+      refute NotificationChannel.configured?(user.uuid, %{})
+      refute NotificationChannel.configured?(user.uuid, %{"phone" => "+37255551234"})
+    end
+
     test "never raises, whatever it is given" do
       refute NotificationChannel.configured?(nil, nil)
       refute NotificationChannel.configured?(:oops, "config")
@@ -140,6 +181,45 @@ defmodule PhoenixKitSms.NotificationChannelTest do
                NotificationChannel.deliver(envelope(user, %{visible: false}), sms_config(user))
 
       assert rows(user) == []
+    end
+
+    test "a channel that is not ready any more sends nothing and is not an error", %{user: user} do
+      live!()
+      config = sms_config(user)
+
+      Repo.update_all(from(u in PhoenixKit.Users.Auth.User, where: u.uuid == ^user.uuid),
+        set: [is_active: false]
+      )
+
+      assert :ok = NotificationChannel.deliver(envelope(user), config)
+      assert rows(user) == []
+
+      Repo.update_all(from(u in PhoenixKit.Users.Auth.User, where: u.uuid == ^user.uuid),
+        set: [is_active: true]
+      )
+
+      put_config!(:integration_uuid, nil)
+      assert :ok = NotificationChannel.deliver(envelope(user), config)
+      assert rows(user) == []
+    end
+
+    test "a readiness check that fails is transient, so the job is retried", %{user: user} do
+      live!()
+      env = envelope(user)
+      config = sms_config(user)
+      users_unreadable!()
+
+      assert {:error, {:transient, :lookup}} = NotificationChannel.deliver(env, config)
+      assert rows(user) == []
+    end
+
+    test "settings that cannot be read are transient too, not a silent drop", %{user: user} do
+      live!()
+      env = envelope(user)
+      config = sms_config(user)
+      database_down!()
+
+      assert {:error, {:transient, :settings}} = NotificationChannel.deliver(env, config)
     end
 
     test "inside the window: one row, the default wording, the dedup key", %{user: user} do
@@ -266,7 +346,7 @@ defmodule PhoenixKitSms.NotificationChannelTest do
     end
 
     test "a row that could not be written is transient", %{user: user} do
-      env = envelope(user, %{recipient_uuid: "not-a-uuid"})
+      env = envelope(user, %{notification_uuid: "not-a-uuid"})
       assert {:error, {:transient, _}} = NotificationChannel.deliver(env, sms_config(user))
     end
 

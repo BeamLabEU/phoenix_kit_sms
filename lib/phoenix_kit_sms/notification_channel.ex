@@ -27,11 +27,14 @@ defmodule PhoenixKitSms.NotificationChannel do
 
   ## Calls from core
 
-  Nothing here raises: `label/0`, `icon/0`, `configured?/2`, `connect_path/0`
-  and the message callbacks answer `false` / `nil` when something fails, and
-  `deliver/2` answers `{:error, {:transient, _}}`. The four `message_*`
-  callbacks exist only on a core that knows them; this module is written
-  without `@impl` so it compiles without a warning on both.
+  Nothing here raises: `label/0`, `icon/0`, `connect_path/0` and the message
+  callbacks answer a fallback (`nil`, a fixed text) when something fails, and
+  `deliver/2` answers `{:error, {:transient, _}}`. `configured?/2` answers
+  `true`, with a warning, when it cannot find out: core drops the notification
+  of a channel that answers `false`, while `deliver/2` checks the same things
+  again and has its failures retried. The four `message_*` callbacks exist only
+  on a core that knows them; this module is written without `@impl` so it
+  compiles without a warning on both.
   """
 
   @behaviour PhoenixKit.Notifications.Channel
@@ -40,7 +43,7 @@ defmodule PhoenixKitSms.NotificationChannel do
 
   alias PhoenixKit.Notifications.Messages, as: OperatorMessages
   alias PhoenixKit.Utils.Routes
-  alias PhoenixKitSms.{Account, Config, Text}
+  alias PhoenixKitSms.{Account, Text}
 
   require Logger
 
@@ -54,16 +57,21 @@ defmodule PhoenixKitSms.NotificationChannel do
   def icon, do: "hero-device-phone-mobile"
 
   def configured?(user_uuid, config) do
-    safely(fn -> ready?(user_uuid, config) end, false)
+    case Account.readiness(user_uuid, config) do
+      {:ok, _number} -> true
+      :not_ready -> false
+      {:error, reason} -> not_known(reason)
+    end
+  rescue
+    exception -> not_known(exception.__struct__)
+  catch
+    kind, _reason -> not_known(kind)
   end
 
-  defp ready?(user_uuid, config) when is_binary(user_uuid) and is_map(config) do
-    PhoenixKitSms.enabled?() and Config.integration_uuid() != nil and
-      match?({:ok, _}, Account.confirmed_number(config)) and
-      Account.usable?(Account.load(user_uuid))
+  defp not_known(class) do
+    Logger.warning("[PhoenixKitSms] checking the SMS channel failed (#{inspect(class)})")
+    true
   end
-
-  defp ready?(_user_uuid, _config), do: false
 
   def connect_path do
     safely(
@@ -91,10 +99,13 @@ defmodule PhoenixKitSms.NotificationChannel do
       {:error, {:transient, kind}}
   end
 
+  # Everything `configured?/2` looks at is looked at again: it answers `true`
+  # when it cannot find out, and time passes between the two.
   defp do_deliver(envelope, config) do
-    case Account.confirmed_number(config) do
+    case Account.readiness(envelope.recipient_uuid, config) do
       {:ok, number} -> send_text(envelope, number)
-      :none -> :ok
+      :not_ready -> :ok
+      {:error, reason} -> {:error, {:transient, reason}}
     end
   end
 

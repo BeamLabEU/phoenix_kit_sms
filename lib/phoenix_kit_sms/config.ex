@@ -124,6 +124,19 @@ defmodule PhoenixKitSms.Config do
     end
   end
 
+  @doc """
+  Whether the settings that decide if a person can be sent an SMS (the module's
+  switch, the mode, the connection) can be read now. The getters answer their
+  defaults (off, no connection) when they cannot, so a caller for which a failed
+  read is not "not set up" asks this first.
+  """
+  @spec readable?() :: boolean()
+  def readable? do
+    Enum.all?([:enabled, :mode, :integration_uuid], fn name ->
+      match?({:ok, _}, Settings.fetch_setting_cached(setting_key(name)))
+    end)
+  end
+
   @doc "The sending mode as an atom; anything unreadable is `:log_only`."
   @spec mode() :: :log_only | :allowlist | :live
   def mode do

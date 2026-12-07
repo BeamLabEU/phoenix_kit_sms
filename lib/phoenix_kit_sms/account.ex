@@ -112,6 +112,33 @@ defmodule PhoenixKitSms.Account do
   end
 
   @doc """
+  Whether a person can be sent a notification now, by their channel `config`:
+  `{:ok, number}`; `:not_ready` (no confirmed number, the module off, no
+  connection chosen, the account gone or not usable); or `{:error, :settings |
+  :lookup}` when that could not be found out. The last is not "not set up": a
+  caller must not drop the message on it.
+  """
+  @spec readiness(term(), term()) ::
+          {:ok, String.t()} | :not_ready | {:error, :settings | :lookup}
+  def readiness(user_uuid, %{"phone" => _, "phone_verified_at" => at} = config)
+      when is_binary(user_uuid) and is_binary(at) do
+    with :ok <- readable_settings(),
+         {:ok, number} <- confirmed_number(config),
+         true <- PhoenixKitSms.enabled?() and Config.integration_uuid() != nil,
+         {:ok, user} <- fetch(user_uuid),
+         true <- usable?(user) do
+      {:ok, number}
+    else
+      {:error, reason} -> {:error, reason}
+      _not_ready -> :not_ready
+    end
+  end
+
+  def readiness(_user_uuid, _config), do: :not_ready
+
+  defp readable_settings, do: if(Config.readable?(), do: :ok, else: {:error, :settings})
+
+  @doc """
   Whether the channel is switched on for the type in `config` (core's two
   switches). A notification with no type (core delivers those at once, on the
   channel's switch alone) is only stopped by the channel's own switch.
