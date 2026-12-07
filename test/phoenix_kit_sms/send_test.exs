@@ -269,23 +269,28 @@ defmodule PhoenixKitSms.SendTest do
                )
     end
 
-    test "is neither counted by nor stopped by the notification caps" do
+    test "is outside the cap per number, and stopped by the site's cap like any message" do
       put_config!(:limit_user_day, 1)
-      put_config!(:limit_global_day, 1)
+      put_config!(:limit_global_day, 3)
       insert_message!(%{status: "sent"})
 
-      assert {:ok, %Message{status: "sent"}} =
-               PhoenixKitSms.send("+37255551234", "Code 123456",
+      for code <- ["123456", "222222"] do
+        assert {:ok, %Message{status: "sent"}} =
+                 PhoenixKitSms.send("+37255551234", "Code #{code}",
+                   source: "verification",
+                   mask: code
+                 )
+
+        assert_received {:twilio_request, _}
+      end
+
+      assert {:ok, %Message{status: "blocked", error_code: "limit_global"}} =
+               PhoenixKitSms.send("+37255551234", "Code 333333",
                  source: "verification",
-                 mask: "123456"
+                 mask: "333333"
                )
 
-      # the second code was not stopped by the first one either
-      assert {:ok, %Message{status: "sent"}} =
-               PhoenixKitSms.send("+37255551234", "Code 222222",
-                 source: "verification",
-                 mask: "222222"
-               )
+      refute_received {:twilio_request, _}
     end
 
     test "a mask that is not in the text is refused (it would store the code in clear)" do

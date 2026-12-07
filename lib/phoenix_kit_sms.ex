@@ -12,8 +12,9 @@ defmodule PhoenixKitSms do
   `send/3` writes a log row and hands it to a worker (`PhoenixKitSms.Workers.SendWorker`)
   that sends it through the provider; a status callback from the provider
   (`PhoenixKitSms.Web.WebhookController`) moves the row on. The mode, the
-  working window and the daily limits apply to every message except a
-  verification code, which is sent at once.
+  working window and the daily limits apply to every message; a verification
+  code is the exception for the window and the cap per number: it is sent at
+  once, but still counts against the site's daily cap.
 
   ## What the host app needs
 

@@ -590,9 +590,48 @@ defmodule PhoenixKitSms.VerificationTest do
       refute_received {:twilio_request, _}
     end
 
-    test "verification messages are not counted against the notification cap", %{user: user} do
+    test "the cap per number does not hold codes back", %{user: user} do
       put_config!(:limit_user_day, 1)
       for _ <- 1..3, do: assert({:ok, :sent} = request(user))
+    end
+
+    test "the site's daily limit holds codes back like any other message", %{user: user} do
+      put_config!(:limit_global_day, 2)
+      insert_message!(%{status: "sent", to: "+37255550001"})
+
+      assert {:ok, :sent} = request(user)
+      assert_received {:twilio_request, _}
+      pending = sms_config(user)
+
+      assert {:error, :send_failed} = request(user)
+      refute_received {:twilio_request, _}
+      assert sms_config(user) == pending
+      assert Enum.any?(verification_rows(user), &(&1.error_code == "limit_global"))
+    end
+
+    test "requests refused at the site's limit use up the person's own budget", %{user: user} do
+      put_config!(:limit_global_day, 1)
+      insert_message!(%{status: "sent", to: "+37255550001"})
+
+      for _ <- 1..3, do: assert({:error, :send_failed} = request(user))
+      assert {:error, :budget} = request(user)
+
+      assert length(verification_rows(user)) == 3
+      refute_received {:twilio_request, _}
+    end
+
+    test "such refusals use up neither the number's budget nor the site's", %{user: user} do
+      for _ <- 1..50 do
+        insert_message!(%{
+          source: "verification",
+          status: "blocked",
+          error_code: "limit_global",
+          to: @number,
+          user_uuid: user_uuid!()
+        })
+      end
+
+      assert {:ok, :sent} = request(user)
     end
 
     test "a blocked row is not an attempt, a failed one is", %{user: user} do

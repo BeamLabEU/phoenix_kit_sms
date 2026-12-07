@@ -76,19 +76,30 @@ defmodule PhoenixKitSms.LimitsTest do
       assert {:ok, _} = Limits.check_and_mark_sending(insert_message!())
     end
 
-    test "a verification row is neither counted nor stopped by the caps" do
+    test "a verification row is outside the cap of its number, and does not use it up" do
       put_config!(:limit_user_day, 1)
-      put_config!(:limit_global_day, 1)
       insert_message!(%{status: "sent"})
-      insert_message!(%{status: "sent", source: "verification"})
 
       code = insert_message!(%{source: "verification"})
       assert {:ok, %Message{status: "sending"}} = Limits.check_and_mark_sending(code)
 
-      # and it does not use up the notification cap
       put_config!(:limit_user_day, 2)
-      put_config!(:limit_global_day, 2)
       assert {:ok, _} = Limits.check_and_mark_sending(insert_message!())
+    end
+
+    test "confirmation codes count against the site cap and are stopped by it" do
+      put_config!(:limit_global_day, 2)
+      insert_message!(%{to: "+37255550001", status: "sent", source: "verification"})
+
+      under = insert_message!(%{to: "+37255550002", source: "verification"})
+      assert {:ok, %Message{status: "sending"}} = Limits.check_and_mark_sending(under)
+
+      over = insert_message!(%{to: "+37255550003", source: "verification"})
+      assert {:blocked, "limit_global"} = Limits.check_and_mark_sending(over)
+      assert %Message{status: "blocked", error_code: "limit_global"} = reload(over)
+
+      other = insert_message!(%{to: "+37255550004"})
+      assert {:blocked, "limit_global"} = Limits.check_and_mark_sending(other)
     end
 
     test "queued rows ahead of this one count, rows behind it do not (a burst does not block itself)" do

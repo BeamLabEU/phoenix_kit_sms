@@ -10,8 +10,9 @@ defmodule PhoenixKitSms.Limits do
   and of the queued rows only those ahead of it, so a burst of messages to one
   number is cut at the cap and does not block itself.
 
-  A verification message (R10 has its own budget) is neither counted nor
-  stopped.
+  A verification message has its own budget per person and number (R10) and is
+  outside the per-number cap, but it is a paid message like any other: it counts
+  against the site's cap and is stopped by it.
   """
 
   import Ecto.Query
@@ -48,22 +49,24 @@ defmodule PhoenixKitSms.Limits do
     result
   end
 
-  defp decide(%Message{source: "verification"} = row, attrs), do: mark(row, attrs)
+  defp decide(%Message{source: "verification"} = row, attrs) do
+    lock("pk_sms:global")
+    check_site(row, attrs)
+  end
 
   defp decide(row, attrs) do
     lock("pk_sms:to:" <> row.to)
     lock("pk_sms:global")
 
-    cond do
-      Messages.count_recent({:to, row.to}, exclude: row) >= Config.limit_user_day() ->
-        block(row, "limit_user")
+    if Messages.count_recent({:to, row.to}, exclude: row) >= Config.limit_user_day(),
+      do: block(row, "limit_user"),
+      else: check_site(row, attrs)
+  end
 
-      Messages.count_recent(:all, exclude: row) >= Config.limit_global_day() ->
-        block(row, "limit_global")
-
-      true ->
-        mark(row, attrs)
-    end
+  defp check_site(row, attrs) do
+    if Messages.count_recent(:all, exclude: row) >= Config.limit_global_day(),
+      do: block(row, "limit_global"),
+      else: mark(row, attrs)
   end
 
   defp mark(row, attrs) do

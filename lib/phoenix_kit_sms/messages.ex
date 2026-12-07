@@ -731,8 +731,9 @@ defmodule PhoenixKitSms.Messages do
   How many messages count against a cap over the last 24 hours: those in
   `sending`, `sent`, `delivered` or `undelivered`, and `queued` ones that are
   ahead of `exclude` (written before it; a queued message behind it has not been sent before it
-  and must not stop it; without `exclude` every queued one counts). Verification
-  messages are never counted. `scope` is `{:to, number}` or `:all`.
+  and must not stop it; without `exclude` every queued one counts). `scope` is
+  `{:to, number}`, which leaves verification messages out (they have their own
+  budget), or `:all`, the whole site, which counts them too.
 
   Options: `exclude:` the message being sent (never counted), `now:`.
   """
@@ -768,14 +769,15 @@ defmodule PhoenixKitSms.Messages do
     since = DateTime.add(now, -@day, :second)
 
     from(m in Message,
-      where: m.source != "verification",
       where: fragment("coalesce(?, ?, ?)", m.sent_at, m.queued_at, m.inserted_at) >= ^since
     )
     |> in_scope(scope)
     |> counted(opts[:exclude])
   end
 
-  defp in_scope(query, {:to, number}), do: from(m in query, where: m.to == ^number)
+  defp in_scope(query, {:to, number}),
+    do: from(m in query, where: m.to == ^number and m.source != "verification")
+
   defp in_scope(query, :all), do: query
 
   defp counted(query, %Message{uuid: uuid, inserted_at: at}) do

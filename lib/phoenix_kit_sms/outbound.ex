@@ -13,12 +13,12 @@ defmodule PhoenixKitSms.Outbound do
   that reason such a message is always sent inside the caller (`sync` is
   implied: there is no job, so the code is never in job args and no worker
   could send the masked text), it honours the mode (`log_only` is `logged`,
-  an allowlist miss is `blocked`), it ignores the working window, and it is
-  neither counted by nor stopped by the notification caps. A provider failure
-  comes back as a `failed` row — without a job there is no retry. `:mask` is
-  required for `verification` and allowed for nothing else; a mask that is not
-  in the text is refused (`{:error, :invalid_mask}`), so a code can never be
-  stored in clear.
+  an allowlist miss is `blocked`), it ignores the working window and the cap per
+  number, and it counts against the site's daily cap and is stopped by it. A
+  provider failure comes back as a `failed` row — without a job there is no
+  retry. `:mask` is required for `verification` and allowed for nothing else; a
+  mask that is not in the text is refused (`{:error, :invalid_mask}`), so a code
+  can never be stored in clear.
 
   `:summary_count` marks the message as a summary of that many held
   notifications (`PhoenixKitSms.Workers.ReleaseWorker`).

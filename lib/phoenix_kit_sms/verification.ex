@@ -24,8 +24,10 @@ defmodule PhoenixKitSms.Verification do
   (`:guard` of `PhoenixKitSms.send/3`) under one advisory lock — so two requests
   cannot both take the last place, and removing a number or changing it does not
   reset anything: 3 codes an hour per person **and** per number (across all
-  accounts), 10 a day per person, 50 a day for the site. They are not counted
-  against the notification caps (R2).
+  accounts), 10 a day per person, 50 a day for the site. They are outside the
+  cap per number (R2) but count against the site's daily cap
+  (`sms_limit_global_day`) and are stopped by it. A request stopped that way
+  counts for the person who made it, not for the number or the site.
 
   ## Who may
 
@@ -62,9 +64,11 @@ defmodule PhoenixKitSms.Verification do
   @day 86_400
 
   # What counts against the budget: every attempt that reached the provider or
-  # wrote a row — sent, refused (`failed`), outcome unknown (`sending`). Only a
-  # row the module itself stopped (`blocked`) is free. A refusal by the provider
-  # is still a synchronous call and a log row, so it must not be unlimited.
+  # wrote a row — sent, refused (`failed`), outcome unknown (`sending`). A row
+  # the module itself stopped (`blocked`) is free. A refusal by the provider is
+  # still a synchronous call and a log row, so it must not be unlimited; neither
+  # must the rows a person can add while the site's cap is reached, which count
+  # in their own budget.
   @not_counted ~w(blocked)
   @ways ~w(sms log_only)
 
@@ -100,8 +104,8 @@ defmodule PhoenixKitSms.Verification do
   Sends `phone` a code. Returns `{:ok, :sent}` when a real message went out,
   `{:ok, {:shown, code}}` in test mode (the page shows the code) or an error.
   Only a message that really went out is `:sent`: a provider that refused, a
-  timeout (the outcome is unknown) and a missing connection are
-  `{:error, :send_failed}` and store nothing. An attempt that reached the
+  timeout (the outcome is unknown), a missing connection and the site's daily
+  cap are `{:error, :send_failed}` and store nothing. An attempt that reached the
   provider counts against the budgets whatever came of it (a missing connection
   writes nothing and counts nothing).
   """
@@ -323,18 +327,25 @@ defmodule PhoenixKitSms.Verification do
   defp count(repo, opts) do
     query =
       from(m in Message,
-        where: m.source == "verification" and m.status not in @not_counted,
+        where: m.source == "verification",
         where: m.inserted_at > ^opts[:since]
       )
 
     query =
       if opts[:user_uuid],
-        do: from(m in query, where: m.user_uuid == ^opts[:user_uuid]),
-        else: query
+        do: own_attempts(query, opts[:user_uuid]),
+        else: from(m in query, where: m.status not in @not_counted)
 
     query = if opts[:to], do: from(m in query, where: m.to == ^opts[:to]), else: query
 
     repo.aggregate(query, :count)
+  end
+
+  defp own_attempts(query, user_uuid) do
+    from(m in query,
+      where: m.user_uuid == ^user_uuid,
+      where: m.status not in @not_counted or m.error_code == "limit_global"
+    )
   end
 
   # ── checking ──────────────────────────────────────────────────────────
