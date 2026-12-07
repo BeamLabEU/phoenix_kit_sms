@@ -426,13 +426,16 @@ defmodule PhoenixKitSms.Web.SettingsLive do
     assign(socket, values: values, form: to_form(values, as: :settings))
   end
 
-  # The values the form sent, kept as strings for redisplay (nothing else).
+  # The values the form sent, kept as strings for redisplay (nothing else); only
+  # the days are a list.
   defp form_values(params) do
     for {key, value} <- params, is_binary(key), into: %{} do
-      {key,
-       if(is_list(value), do: Enum.filter(value, &is_binary/1), else: to_string_value(value))}
+      {key, form_value(key, value)}
     end
   end
+
+  defp form_value("days", values) when is_list(values), do: Enum.filter(values, &is_binary/1)
+  defp form_value(_key, value), do: to_string_value(value)
 
   defp to_string_value(value) when is_binary(value), do: value
   defp to_string_value(_value), do: ""

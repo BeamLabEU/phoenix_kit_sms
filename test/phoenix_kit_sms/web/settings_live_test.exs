@@ -608,6 +608,17 @@ defmodule PhoenixKitSms.Web.SettingsLiveTest do
     end
   end
 
+  describe "a crafted change event" do
+    test "with a list where a text belongs leaves the page standing", %{conn: conn} do
+      {:ok, view, _} = live(conn, @path)
+
+      for field <- ~w(retention_days limit_user_day timezone allowlist mode) do
+        render_hook(view, "validate", %{"settings" => %{field => ["0"]}})
+        assert has_element?(view, "#sms-settings-form"), field
+      end
+    end
+  end
+
   describe "health checks" do
     # Stand-ins for core's `Channels`: the suite runs against cores with and
     # without `shown/0`.
