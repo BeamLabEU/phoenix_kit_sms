@@ -118,14 +118,27 @@ defmodule PhoenixKitSms.Migrations do
   """
   @spec migrated_version_runtime(keyword() | map()) :: non_neg_integer()
   def migrated_version_runtime(opts \\ []) do
+    case fetch_version_runtime(opts) do
+      {:ok, version} -> version
+      :error -> 0
+    end
+  end
+
+  @doc """
+  Like `migrated_version_runtime/1`, but a version that cannot be read is
+  `:error`, not `0`: for a caller that must not take "could not look" for
+  "not installed" (erasing a deleted user's messages). An invalid prefix raises.
+  """
+  @spec fetch_version_runtime(keyword() | map()) :: {:ok, non_neg_integer()} | :error
+  def fetch_version_runtime(opts \\ []) do
     opts = with_defaults(opts, @current_version)
-    read_version(PhoenixKit.RepoHelper.repo(), opts.prefix)
+    {:ok, read_version(PhoenixKit.RepoHelper.repo(), opts.prefix)}
   rescue
     e in ArgumentError -> reraise e, __STACKTRACE__
-    _ -> 0
+    _ -> :error
   catch
     # a dead or not yet started pool exits instead of raising
-    :exit, _ -> 0
+    :exit, _ -> :error
   end
 
   @doc """

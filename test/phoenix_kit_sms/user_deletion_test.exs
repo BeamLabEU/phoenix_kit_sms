@@ -1,6 +1,8 @@
 defmodule PhoenixKitSms.UserDeletionTest do
   use PhoenixKitSms.SmsCase
 
+  import ExUnit.CaptureLog
+
   alias PhoenixKitSms.Messages
 
   test "the user's rows lose number, text and error text; their held rows are gone" do
@@ -84,6 +86,18 @@ defmodule PhoenixKitSms.UserDeletionTest do
     assert :ok = PhoenixKitSms.before_user_delete(user)
 
     assert reload(msg).to == "+37255551234"
+  end
+
+  # A repo that is not there: the look for the tables fails, as on a database
+  # failure at exactly that moment.
+  test "an erasure that cannot check the tables says so in the log" do
+    user = user_uuid!()
+    Application.put_env(:phoenix_kit, :repo, PhoenixKitSms.Test.NoSuchRepo)
+    on_exit(fn -> Application.put_env(:phoenix_kit, :repo, Repo) end)
+
+    log = capture_log(fn -> assert :ok = PhoenixKitSms.before_user_delete(user) end)
+
+    assert log =~ "were not erased"
   end
 
   test "a user id that is not a uuid, or a user without rows, is not an error" do

@@ -14,8 +14,9 @@ defmodule PhoenixKitSms.UserDeletion do
     * a row of the user that is still `queued` is then not sent: the send step
       sees the blank number and ends it as `blocked`/`erased`.
 
-  Nothing runs when the module's tables are not there. Failures are logged as
-  their class only.
+  Nothing runs when the module's tables are not there; when they cannot even be
+  looked for, that is logged as an error, not taken for "not installed".
+  Failures are logged as their class only.
   """
 
   import Ecto.Query
@@ -28,9 +29,21 @@ defmodule PhoenixKitSms.UserDeletion do
 
   @spec run(term()) :: :ok
   def run(user_uuid) do
-    with {:ok, uuid} <- UUID.normalize(user_uuid),
-         true <- Migrations.migrated_version_runtime() > 0 do
-      erase(uuid)
+    with {:ok, uuid} <- UUID.normalize(user_uuid) do
+      case Migrations.fetch_version_runtime() do
+        {:ok, version} when version > 0 ->
+          erase(uuid)
+
+        {:ok, _not_installed} ->
+          :ok
+
+        # Core calls this hook once, outside the delete: a silent skip would
+        # leave the person's numbers and texts behind with no trace.
+        :error ->
+          Logger.error(
+            "[PhoenixKitSms] a deleted user's messages were not erased: the module's tables could not be checked"
+          )
+      end
     end
 
     :ok
