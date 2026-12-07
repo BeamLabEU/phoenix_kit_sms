@@ -263,6 +263,18 @@ defmodule PhoenixKitSms.Workers.ReleaseWorkerTest do
 
       assert reload(row).status == "held"
     end
+
+    test "settings that cannot be read are not 'off': the job fails, so Oban tries again", %{
+      user: user
+    } do
+      row = held!(user)
+      # rolled back with the sandbox
+      Repo.query!("ALTER TABLE phoenix_kit_settings RENAME TO phoenix_kit_settings_unreadable")
+
+      assert {:error, "release failed: settings (unreadable)"} = release(user)
+
+      assert %Message{status: "held", error_code: nil} = reload(row)
+    end
   end
 
   describe "the window" do

@@ -10,7 +10,9 @@ defmodule PhoenixKitSms.Workers.ReleaseWorker do
   ## A run
 
   Nothing happens while the module is off (the rows stay held and the sweeper
-  hands them over again once it is on). Otherwise the window is checked again:
+  hands them over again once it is on). Settings that cannot be read are not
+  "off", although the switch answers so: the job then fails and Oban tries
+  again. Otherwise the window is checked again:
   still closed (the settings changed since) → the held rows get the next
   opening as their time and the job is set for it; a window that cannot be
   evaluated (no time zone) → nothing, the rows stay held (R25).
@@ -105,6 +107,14 @@ defmodule PhoenixKitSms.Workers.ReleaseWorker do
 
   @impl Oban.Worker
   def perform(%Oban.Job{args: %{"user_uuid" => user_uuid}}) do
+    if Config.readable?(),
+      do: release_when_on(user_uuid),
+      else: {:error, failure_text({:settings, :unreadable})}
+  end
+
+  def perform(_job), do: :ok
+
+  defp release_when_on(user_uuid) do
     with true <- PhoenixKitSms.enabled?(),
          {:ok, uuid} <- UUID.normalize(user_uuid) do
       release(uuid)
@@ -112,8 +122,6 @@ defmodule PhoenixKitSms.Workers.ReleaseWorker do
       _ -> :ok
     end
   end
-
-  def perform(_job), do: :ok
 
   # ── the window ────────────────────────────────────────────────────────
 
@@ -163,7 +171,7 @@ defmodule PhoenixKitSms.Workers.ReleaseWorker do
   # reason itself (a changeset prints the number and the text).
   @doc false
   @spec failure_text(term()) :: String.t()
-  def failure_text({step, reason}) when step in [:summary, :job, :lookup],
+  def failure_text({step, reason}) when step in [:summary, :job, :lookup, :settings],
     do: "release failed: #{step} (#{error_class(reason)})"
 
   def failure_text(reason), do: "release failed: #{error_class(reason)}"
