@@ -226,19 +226,23 @@ defmodule PhoenixKitSms.NotificationChannelTest do
       assert String.length(row.body) <= 480
     end
 
-    test "operator wording is used when core has it", %{user: user} do
-      if PhoenixKitSms.Health.core_dedup?() do
-        live!()
+    test "operator wording is used when core has it, else the default", %{user: user} do
+      live!()
 
+      {:ok, _} =
         PhoenixKit.Settings.update_json_setting_with_module(
           "notification_message:test.type:sms:en",
           %{"text" => "Hey: {{text}}"},
           "notifications"
         )
 
-        assert :ok = NotificationChannel.deliver(envelope(user), sms_config(user))
-        assert [%{body: "Hey: Moved to production"}] = rows(user)
-      end
+      expected =
+        if PhoenixKitSms.Health.core_dedup?(),
+          do: "Hey: Moved to production",
+          else: "Order 7: Moved to production https://sms.example.org/orders/7"
+
+      assert :ok = NotificationChannel.deliver(envelope(user), sms_config(user))
+      assert [%{body: ^expected}] = rows(user)
     end
 
     test "a number that does not normalise is not retried", %{user: user} do

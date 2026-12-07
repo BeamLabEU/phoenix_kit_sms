@@ -609,9 +609,19 @@ defmodule PhoenixKitSms.Web.SettingsLiveTest do
   end
 
   describe "health checks" do
+    # Stand-ins for core's `Channels`: the suite runs against cores with and
+    # without `shown/0`.
+    defmodule ChannelsWithShown do
+      def shown, do: []
+    end
+
+    defmodule ChannelsWithoutShown do
+      def list, do: []
+    end
+
     test "duplicate protection is noted only for a core that cannot give a source id" do
-      assert Health.core_dedup?(PhoenixKit.Notifications.Channels)
-      refute Health.core_dedup?(Enum)
+      assert Health.core_dedup?(ChannelsWithShown)
+      refute Health.core_dedup?(ChannelsWithoutShown)
     end
   end
 
