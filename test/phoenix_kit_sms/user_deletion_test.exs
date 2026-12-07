@@ -28,6 +28,23 @@ defmodule PhoenixKitSms.UserDeletionTest do
     assert %Message{to: "+37255551234", body: "Tere"} = reload(theirs)
   end
 
+  test "the host's tags and the dedup key, which can name the user, go too" do
+    user = user_uuid!()
+
+    msg =
+      insert_message!(%{
+        user_uuid: user,
+        status: "sent",
+        tags: %{"order" => "7", "customer" => "Mari"},
+        dedup_key: "n:source:" <> user
+      })
+
+    assert :ok = PhoenixKitSms.before_user_delete(user)
+
+    assert %Message{tags: tags, dedup_key: nil} = reload(msg)
+    assert tags == %{}
+  end
+
   test "it runs while the module is off (core calls the hook for every module)" do
     user = user_uuid!()
     msg = insert_message!(%{user_uuid: user, status: "sent"})

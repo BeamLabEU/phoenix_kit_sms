@@ -7,9 +7,10 @@ defmodule PhoenixKitSms.UserDeletion do
     * the user's `held` rows are deleted (their events with them) — nothing
       should be sent to someone who is gone — and so is their waiting release
       job (`PhoenixKitSms.Workers.ReleaseWorker`);
-    * the user's other rows lose the recipient's number, the text and the
-      error text (`to`, `body`, `error_message`) and stay as a count in the log
-      (the user link itself is cleared by the database when the user goes);
+    * the user's other rows lose the recipient's number, the text, the error
+      text, the host's tags and the dedup key, which can name the user (`to`,
+      `body`, `error_message`, `tags`, `dedup_key`), and stay as a count in the
+      log (the user link itself is cleared by the database when the user goes);
     * a row of the user that is still `queued` is then not sent: the send step
       sees the blank number and ends it as `blocked`/`erased`.
 
@@ -55,7 +56,7 @@ defmodule PhoenixKitSms.UserDeletion do
         repo.delete_all(from(m in Message, where: m.user_uuid == ^uuid and m.status == "held"))
 
         repo.update_all(from(m in Message, where: m.user_uuid == ^uuid),
-          set: [to: "", body: "", error_message: nil]
+          set: [to: "", body: "", error_message: nil, tags: %{}, dedup_key: nil]
         )
       end)
   end
