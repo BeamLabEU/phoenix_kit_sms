@@ -167,6 +167,21 @@ defmodule PhoenixKitSms.MessagesTest do
                Messages.transition(sending, "failed", %{}, from: "sending")
     end
 
+    test "queued_at is replaced only by the release of a held row" do
+      first = ~U[2026-01-01 10:00:00.000000Z]
+      later = ~U[2026-01-05 10:00:00.000000Z]
+      msg = insert_message!(%{status: "sending", queued_at: first})
+
+      assert {:ok, %Message{queued_at: ^first} = queued} =
+               Messages.transition(msg, "queued", %{queued_at: later})
+
+      assert {:ok, %Message{queued_at: ^first} = held} =
+               Messages.transition(queued, "held", %{queued_at: later})
+
+      assert {:ok, %Message{queued_at: ^later}} =
+               Messages.transition(held, "queued", %{queued_at: later}, from: "held")
+    end
+
     test "a status timestamp is set once: a later move or write keeps the first" do
       first = ~U[2026-01-01 10:00:00.000000Z]
       msg = insert_message!(%{status: "sending", sent_at: first, provider_message_id: nil})

@@ -257,7 +257,8 @@ defmodule PhoenixKitSms.Messages do
   setting the columns in `attrs` (only the module's own: never `status`,
   `uuid`, `user_uuid`, `source`, `dedup_key`; `to` only for the release of a
   held row, which goes to the person's number as it is then) and the time the status
-  implies (`sent_at`, `delivered_at`, `failed_at`).
+  implies (`sent_at`, `delivered_at`, `failed_at`). A time already set is kept,
+  except `queued_at` on that release.
 
   Returns `{:ok, row}` when it moved and `{:noop, row}` when it did not (the
   row is the database's current one, or the struct given when the row is gone).
@@ -281,7 +282,7 @@ defmodule PhoenixKitSms.Messages do
     from_statuses = narrow(sources(status), opts[:from])
     query = from(m in Message, where: m.uuid == ^uuid and m.status in ^from_statuses, select: m)
 
-    case RepoHelper.repo().update_all(query, set: set_for(status, attrs)) do
+    case RepoHelper.repo().update_all(query, set: set_for(status, attrs, opts[:from])) do
       {1, [moved]} ->
         if Keyword.get(opts, :broadcast, true), do: broadcast_status(uuid, status)
         {:ok, moved}
@@ -306,7 +307,7 @@ defmodule PhoenixKitSms.Messages do
     |> Enum.filter(&(Message.rank(&1) < rank))
   end
 
-  defp set_for(status, attrs) do
+  defp set_for(status, attrs, from) do
     given = settable(attrs)
 
     implied =
@@ -320,16 +321,21 @@ defmodule PhoenixKitSms.Messages do
     implied
     |> Keyword.merge(given)
     |> Keyword.merge(status: status, updated_at: now())
-    |> keep_first_stamp()
+    |> keep_first_stamp(kept_stamps(status, from))
   end
 
   # A status timestamp is set once: a later write (a stuck row settled by the
   # sweeper, the provider's answer after a callback) never replaces the first.
+  # The release of a held row is the exception for `queued_at`: it queues the
+  # message anew, and the send step counts the message's age from that.
   @stamps ~w(queued_at sent_at delivered_at failed_at)a
 
-  defp keep_first_stamp(set) do
+  defp kept_stamps("queued", "held"), do: @stamps -- [:queued_at]
+  defp kept_stamps(_status, _from), do: @stamps
+
+  defp keep_first_stamp(set, stamps \\ @stamps) do
     for {key, value} <- set do
-      if key in @stamps and not is_nil(value),
+      if key in stamps and not is_nil(value),
         do: {key, dynamic([m], coalesce(field(m, ^key), ^value))},
         else: {key, value}
     end

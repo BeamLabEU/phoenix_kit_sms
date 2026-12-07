@@ -338,6 +338,43 @@ defmodule PhoenixKitSms.Workers.ReleaseWorkerTest do
     end
   end
 
+  describe "a row that was queued, then held past a day" do
+    # The window closes between the queueing and the send; days pass; the row is
+    # then released.
+    defp held_after_queued!(attrs) do
+      row = insert_message!(Map.merge(%{tags: Messages.respect_window_tags(%{})}, attrs))
+      closed_window!()
+      assert :ok = perform_job(SendWorker, %{"message_uuid" => row.uuid})
+      assert %Message{status: "held"} = reload(row)
+
+      held = age!(row, 3 * 86_400)
+      open_window!()
+      age!(held, 60, [:hold_until])
+    end
+
+    defp assert_sent(row) do
+      assert :ok = perform_job(SendWorker, %{"message_uuid" => row.uuid})
+      assert_received {:twilio_request, _}
+      assert %Message{status: "sent", error_code: nil} = reload(row)
+    end
+
+    test "is sent, not stale, after the release job", %{user: user} do
+      row = held_after_queued!(%{user_uuid: user.uuid})
+
+      assert :ok = release(user)
+
+      assert_sent(row)
+    end
+
+    test "is sent, not stale, after the sweeper releases a row without a user" do
+      row = held_after_queued!(%{})
+
+      Held.due(DateTime.utc_now())
+
+      assert_sent(row)
+    end
+  end
+
   describe "scheduling (after_hold)" do
     test "a held row schedules one job at its time; a second row adds none", %{user: user} do
       at = DateTime.add(DateTime.utc_now(), 3600, :second)
