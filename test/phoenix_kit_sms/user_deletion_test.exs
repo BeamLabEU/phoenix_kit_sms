@@ -56,6 +56,19 @@ defmodule PhoenixKitSms.UserDeletionTest do
     refute_received {:twilio_request, _}
   end
 
+  # Only the look for the tables: a schema's own queries carry a prefix fixed at
+  # compile time, so a prefixed install cannot be built inside this suite.
+  test "the tables are looked for in the schema core is configured with" do
+    user = user_uuid!()
+    msg = insert_message!(%{user_uuid: user, status: "sent"})
+    Application.put_env(:phoenix_kit, :prefix, "pk_sms_elsewhere")
+    on_exit(fn -> Application.delete_env(:phoenix_kit, :prefix) end)
+
+    assert :ok = PhoenixKitSms.before_user_delete(user)
+
+    assert reload(msg).to == "+37255551234"
+  end
+
   test "a user id that is not a uuid, or a user without rows, is not an error" do
     assert :ok = PhoenixKitSms.before_user_delete("nope")
     assert :ok = PhoenixKitSms.before_user_delete(Ecto.UUID.generate())

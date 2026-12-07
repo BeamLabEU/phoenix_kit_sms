@@ -257,13 +257,22 @@ defmodule PhoenixKitSms.Migrations do
 
   # ── internals ─────────────────────────────────────────────────────────
 
+  # The schema follows core's rule: the option, else `config :phoenix_kit,
+  # prefix:`, else public.
   defp with_defaults(opts, version) do
     opts = Enum.into(opts, %{})
-    prefix = valid_prefix!(Map.get(opts, :prefix) || @default_prefix)
+    prefix = valid_prefix!(Map.get(opts, :prefix) || configured_prefix() || @default_prefix)
 
     opts
     |> Map.put(:prefix, prefix)
     |> Map.put_new(:version, version)
+  end
+
+  defp configured_prefix do
+    case Application.get_env(:phoenix_kit, :prefix) do
+      prefix when is_binary(prefix) and prefix != "" -> prefix
+      _ -> nil
+    end
   end
 
   # Core's rules: the prefix is interpolated into the SQL.

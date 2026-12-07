@@ -196,4 +196,29 @@ defmodule PhoenixKitSms.MigrationsTest do
       assert_raise ArgumentError, fn -> Migrations.up_statements("bad prefix;", 1) end
     end
   end
+
+  describe "the schema read when no prefix is given" do
+    setup do
+      on_exit(fn -> Application.delete_env(:phoenix_kit, :prefix) end)
+    end
+
+    test "is the one core is configured with, like core's own tasks" do
+      Application.put_env(:phoenix_kit, :prefix, "pk_sms_elsewhere")
+
+      # the tables are in public, so the configured schema has none
+      assert Migrations.migrated_version_runtime() == 0
+    end
+
+    test "is the given one when there is one" do
+      Application.put_env(:phoenix_kit, :prefix, "pk_sms_elsewhere")
+
+      assert Migrations.migrated_version_runtime(prefix: "public") == 1
+    end
+
+    test "is public when nothing is configured" do
+      Application.delete_env(:phoenix_kit, :prefix)
+
+      assert Migrations.migrated_version_runtime() == 1
+    end
+  end
 end
