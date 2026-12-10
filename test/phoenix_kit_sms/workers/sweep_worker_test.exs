@@ -207,6 +207,23 @@ defmodule PhoenixKitSms.Workers.SweepWorkerTest do
       assert reload(msg).status == "held"
       assert jobs() == []
     end
+
+    # Written while the window could not be evaluated (`{:held, nil}`); the
+    # window was then switched off, so the gate answers `:send` on every pass.
+    test "a user's row held without a time is handed to the release once the gate lets it go" do
+      user = user_uuid!()
+      msg = held!(%{user_uuid: user, hold_until: nil})
+      open_window!()
+
+      assert :ok = sweep()
+
+      assert %Message{status: "held", hold_until: %DateTime{}} = reload(msg)
+
+      assert_enqueued(
+        worker: PhoenixKitSms.Workers.ReleaseWorker,
+        args: %{user_uuid: user}
+      )
+    end
   end
 
   test "while the module is off the sweep does nothing" do
