@@ -33,9 +33,10 @@ defmodule PhoenixKitSms.Providers.Twilio do
   A request is made once (`retry: false`; the trial template above is the one
   case of a second one): a duplicate would be a second paid message. Only what
   proves Twilio did not take the message is
-  `:transient` — a refused connection, an unknown host, a 429, or a 5xx that
-  carries a Twilio error body. A timeout, a dropped connection, a 5xx without
-  an error body or a 2xx we cannot read may have been accepted:
+  `:transient` — a refused connection, an unknown host, a 429, or a 503 that
+  carries a Twilio error body. A timeout, a dropped connection, any other 5xx
+  (a 500 or a 504 can follow a message already created), a 5xx without an
+  error body or a 2xx we cannot read may have been accepted:
   `{:error, {:unknown_outcome, reason}}`, left to the status callback.
 
   ## Failure kinds
@@ -188,10 +189,19 @@ defmodule PhoenixKitSms.Providers.Twilio do
     {:error, {:transient, failure(429, response.body)}, retry_after(response)}
   end
 
-  defp handle_send({:ok, %Req.Response{status: status, body: body}}) when status >= 500 do
+  # Only a 503 in Twilio's own error shape says the message was not taken. A
+  # 500 or a 504 can come after the message was created on Twilio's side, so
+  # sending again could send it twice: it is an unknown outcome (left to the
+  # callback and the sweeper), as is any 5xx without Twilio's error body.
+  defp handle_send({:ok, %Req.Response{status: 503, body: body}}) do
     if error_body?(body),
-      do: {:error, {:transient, failure(status, body)}},
-      else: {:error, {:unknown_outcome, %{http_status: status, message: "no error body"}}}
+      do: {:error, {:transient, failure(503, body)}},
+      else: {:error, {:unknown_outcome, %{http_status: 503, message: "no error body"}}}
+  end
+
+  defp handle_send({:ok, %Req.Response{status: status, body: body}}) when status >= 500 do
+    message = if error_body?(body), do: "server error", else: "no error body"
+    {:error, {:unknown_outcome, %{http_status: status, message: message}}}
   end
 
   defp handle_send({:ok, %Req.Response{status: status, body: body}}) when status in 400..499 do
