@@ -10,21 +10,93 @@ callbacks, signature check, connection test), the text rules (phone numbers, SMS
 length, working hours), the send API with its workers, the admin pages, the
 notification channel and each person's own SMS tab.
 
-## Install
+## Requirements
 
-Add the package to the host's `mix.exs` (a Hex release is not published yet; until
-then a `git:` dependency on the repository):
+| Dependency | Version |
+|---|---|
+| Elixir | `~> 1.18` |
+| PhoenixKit | `>= 3.10.0 and < 4.0.0` |
+| Phoenix LiveView | `~> 1.1` |
+| Oban | the host's, through PhoenixKit (queue `sms`) |
+| A Twilio account | Account SID, Auth Token and a sender number |
+
+## Installation
+
+Add the package to the host's `mix.exs`:
 
 ```elixir
-{:phoenix_kit_sms, git: "https://github.com/BeamLabEU/phoenix_kit_sms.git"}
+{:phoenix_kit_sms, "~> 0.1"}
 ```
 
-Run `mix phoenix_kit.update`: it generates and applies the module's migration
-(two tables, `phoenix_kit_sms_messages` and `phoenix_kit_sms_events`) and adds
-the `sms` queue to the host's Oban config. Enable the module in Admin → Modules,
-then add a Twilio connection under Settings → Integrations (Account SID, Auth
-Token, Sender and, for a trial account, the template) and press
-**Test Connection**.
+Run `mix deps.get`, then `mix phoenix_kit.update`. It generates and applies the
+module's migration (two tables, `phoenix_kit_sms_messages` and
+`phoenix_kit_sms_events`) and adds the `sms` queue to the host's Oban config.
+
+Then:
+
+1. Enable the module in Admin → Modules.
+2. Add a Twilio connection under Settings → Integrations: Account SID, Auth
+   Token, Sender and, for a trial account, the template.
+3. Press **Test Connection**.
+
+Nothing real is sent until you leave `log_only` mode (see "Test mode").
+
+### Oban setup
+
+The module runs on the host's Oban, in the queue `sms`, plus two crons:
+
+- `PhoenixKitSms.Workers.SweepWorker` every ten minutes (the safety net);
+- `PhoenixKitSms.Workers.CleanupWorker` daily (retention).
+
+`mix phoenix_kit.update` adds all three. By hand:
+
+```elixir
+config :my_app, Oban,
+  repo: MyApp.Repo,
+  queues: [sms: 5],
+  plugins: [
+    {Oban.Plugins.Cron,
+     crontab: [
+       {"*/10 * * * *", PhoenixKitSms.Workers.SweepWorker},
+       {"17 3 * * *", PhoenixKitSms.Workers.CleanupWorker}
+     ]}
+  ]
+```
+
+The queue name must be exactly `sms`: without it nothing is sent, and the
+settings page says so in a banner. The queue's concurrency is a throughput
+ceiling only; the daily caps are the module's own settings.
+
+## Usage
+
+Sending from the host's own code:
+
+```elixir
+{:ok, message} =
+  PhoenixKitSms.send("+372 5555 1234", "Your order A-17 is ready for pickup",
+    user_uuid: user.uuid,        # links the row to a person (needed for source: "notification")
+    tags: %{order: "A-17"},      # the host's own references, kept on the row
+    dedup_key: "order-ready:A-17" # a second send with the same key returns the first row
+  )
+
+message.status
+#=> "queued" — or "held" (outside working hours, with respect_window: true),
+#   "logged" (log_only mode), "blocked" (allowlist miss, a cap, …)
+```
+
+- The number is international (`+372…` or `00372…`; spaces, dashes and
+  brackets are ignored).
+- The text is cut to 480 characters and 4 SMS parts.
+- Errors: `{:error, :disabled | :invalid_number | :empty_body | :invalid_mask}`,
+  a changeset, or `{:error, :settings_unreadable}`. With the last one nothing
+  was written; try again.
+- Options: `PhoenixKitSms.send/3`.
+- A message's further progress (`sending`, `sent`, `delivered`, `failed`, …)
+  is in the log, and is broadcast as `{:sms_status, uuid, status}` on
+  `PhoenixKitSms.Messages.topic/0` of PhoenixKit's PubSub.
+
+Notifications need no code: once a person confirms a number, every notification
+type they tick for SMS goes out through the channel.
 
 ## Twilio trial accounts
 
@@ -141,13 +213,39 @@ logged and no provider is called. `allowlist` sends only to the listed numbers;
 `live` sends to anyone. Switch modes only on a site where real messages are
 meant to leave.
 
-## Tests
+## Removing this module
 
-The suite needs a PostgreSQL database named `phoenix_kit_sms_test` and never
-touches the network: HTTP calls to Twilio are stubbed with `Req.Test`.
+Removing the dependency leaves the tables and their rows in place. The host
+migration that `mix phoenix_kit.update` wrote drops both tables, with every
+message, on `mix ecto.rollback` past it. To remove the data by hand, after
+taking `:phoenix_kit_sms` out of `mix.exs`:
+
+```sql
+DROP TABLE phoenix_kit_sms_events;
+DROP TABLE phoenix_kit_sms_messages;
+```
+
+The settings (`sms_*` keys in `phoenix_kit_settings`), the Twilio integration
+and each person's channel config (`custom_fields["notification_channel:sms"]`)
+belong to core and stay until removed there.
+
+## Development
+
+```bash
+mix deps.get
+mix test.setup   # once: creates phoenix_kit_sms_test
+mix test         # never touches the network: Twilio is stubbed with Req.Test
+mix precommit    # format, compile --warnings-as-errors, gettext, unused deps, hex.audit, credo --strict, dialyzer
+```
+
 Connection settings come from `PGHOST`, `PGUSER`, `PGPASSWORD`, `PGDATABASE`
 (defaults: `localhost`, `postgres`, `postgres`, `phoenix_kit_sms_test`).
-To build against a local core checkout, export `PHOENIX_KIT_PATH`.
+
+For cross-repo work, export `PHOENIX_KIT_PATH=../phoenix_kit` to build against
+a local core checkout. `mix.lock` pins core at the floor of its requirement;
+update other deps with `PHOENIX_KIT_FLOOR=1 mix deps.update --all`.
+
+See `AGENTS.md` for the architecture, the conventions and the landmines.
 
 ## License
 
