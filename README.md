@@ -59,6 +59,14 @@ Stored under module `sms` (keys `sms_*`, read through `PhoenixKitSms.Config`):
 | `sms_limit_user_day`, `sms_limit_global_day` | 20, 200 per rolling 24 h |
 | `sms_retention_days` | 90 (0 keeps everything) |
 | `sms_summary_threshold` | 2 |
+| `sms_alert_watchers` | none — when empty or no chosen user is active, every active Owner is told |
+
+When SMS stop going out (a daily limit is reached, there is no working connection,
+or the provider's account refused a message), the watchers get an in-app
+notification once a day for each kind, each in their own language. Deactivated
+users are not told; when the list is empty or no chosen watcher is active, every
+active Owner is. A watcher can switch the type "SMS sending problems" off in
+their notification settings.
 
 The Auth Token lives in the integration (encrypted by PhoenixKit), never in a
 module setting.
@@ -73,10 +81,11 @@ Both are behind the `sms` permission (core mounts them from the tabs' `live_view
   cards on a narrow one.
 - **Settings → SMS** (`/admin/settings/sms`): the connection (only providers that
   can send SMS), the mode and the allowed numbers, working hours, daily limits,
-  how long the log is kept, the address the provider reports delivery to, and a
-  test send. Switching to `live` asks for a second, explicit click. Banners say
-  what is wrong around the module: not in `live` mode, no working connection, the
-  host's Oban does not run the `sms` queue, no time zone for the working hours.
+  how long the log is kept, the address the provider reports delivery to, who is
+  told when SMS stop going out, and a test send. Switching to `live` asks for a
+  second, explicit click. Banners say what is wrong around the module: not in
+  `live` mode, no working connection, the host's Oban does not run the `sms`
+  queue, no time zone for the working hours.
 
 ## Notification channel and the profile tab
 

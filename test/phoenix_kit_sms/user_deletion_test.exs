@@ -3,7 +3,14 @@ defmodule PhoenixKitSms.UserDeletionTest do
 
   import ExUnit.CaptureLog
 
-  alias PhoenixKitSms.Messages
+  alias PhoenixKitSms.{Config, Messages}
+
+  # A repo whose transaction is rolled back: the write answers with an error
+  # instead of raising.
+  defmodule RollingBackRepo do
+    @moduledoc false
+    def transaction(_fun), do: {:error, :rollback}
+  end
 
   test "the user's rows lose number, text and error text; their held rows are gone" do
     user = user_uuid!()
@@ -98,6 +105,66 @@ defmodule PhoenixKitSms.UserDeletionTest do
     log = capture_log(fn -> assert :ok = PhoenixKitSms.before_user_delete(user) end)
 
     assert log =~ "were not erased"
+  end
+
+  describe "a step that fails does not stop the other" do
+    setup do
+      user = user_uuid!()
+      {:ok, _} = Config.put_alert_watchers([user])
+      %{user: user, msg: insert_message!(%{user_uuid: user, status: "sent"})}
+    end
+
+    # Rolled back with the sandbox.
+    defp refuse_updates!(table, condition) do
+      Repo.query!("""
+      CREATE FUNCTION pk_sms_refuse() RETURNS trigger AS $$
+      BEGIN
+        IF #{condition} THEN RAISE EXCEPTION 'refused'; END IF;
+        RETURN NEW;
+      END $$ LANGUAGE plpgsql
+      """)
+
+      Repo.query!(
+        "CREATE TRIGGER pk_sms_refuse BEFORE UPDATE ON #{table} FOR EACH ROW EXECUTE FUNCTION pk_sms_refuse()"
+      )
+    end
+
+    test "messages that cannot be erased: the user still leaves the watchers", %{
+      user: user,
+      msg: msg
+    } do
+      refuse_updates!("phoenix_kit_sms_messages", "true")
+
+      log = capture_log(fn -> assert :ok = PhoenixKitSms.before_user_delete(user) end)
+
+      assert log =~ "erasing a user's messages failed (Postgrex.Error)"
+      assert reload(msg).to == "+37255551234"
+      assert Config.alert_watchers() == []
+    end
+
+    test "a user who cannot be taken off the watchers: the messages are still erased", %{
+      user: user,
+      msg: msg
+    } do
+      refuse_updates!("phoenix_kit_settings", "NEW.key = 'sms_alert_watchers'")
+
+      log = capture_log(fn -> assert :ok = PhoenixKitSms.before_user_delete(user) end)
+
+      assert log =~ "taking a user off the alert watchers failed (Postgrex.Error)"
+      assert reload(msg).to == ""
+      assert Config.alert_watchers() == [user]
+    end
+
+    test "a removal that answers with an error says so, and the hook still succeeds", %{
+      user: user
+    } do
+      Application.put_env(:phoenix_kit, :repo, RollingBackRepo)
+      on_exit(fn -> Application.put_env(:phoenix_kit, :repo, Repo) end)
+
+      log = capture_log(fn -> assert :ok = PhoenixKitSms.before_user_delete(user) end)
+
+      assert log =~ "a deleted user was not taken off the alert watchers"
+    end
   end
 
   test "a user id that is not a uuid, or a user without rows, is not an error" do

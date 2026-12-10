@@ -1179,3 +1179,60 @@ msgstr "Twilio proovikonto: sinu teksti asemel oli saatmisel mall „%{template}
 #, elixir-autogen, elixir-format
 msgid "Trial account: a Twilio template is sent instead of your own text"
 msgstr "Proovikonto: sinu teksti asemel saadetakse Twilio mall"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:348
+#, elixir-autogen, elixir-format
+msgid "Choose people from the list."
+msgstr "Vali inimesed loendist."
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:851
+#, elixir-autogen, elixir-format
+msgid "Everyone chosen is deactivated: every Owner is told"
+msgstr "Kõik valitud on deaktiveeritud: teavitatakse kõiki omanikke"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:848
+#, elixir-autogen, elixir-format
+msgid "Nobody chosen: every Owner is told"
+msgstr "Kedagi pole valitud: teavitatakse kõiki omanikke"
+
+#: lib/phoenix_kit_sms/alerts.ex:170
+#, elixir-autogen, elixir-format
+msgid "SMS are not being sent: the SMS provider refused a message (check the account)"
+msgstr "SMS-e ei saadeta: SMS-teenuse pakkuja lükkas sõnumi tagasi (kontrolli kontot)"
+
+#: lib/phoenix_kit_sms/alerts.ex:164
+#, elixir-autogen, elixir-format
+msgid "SMS are not being sent: the site's daily SMS limit was reached"
+msgstr "SMS-e ei saadeta: saidi SMS-ide päevalimiit on täis"
+
+#: lib/phoenix_kit_sms.ex:312
+#: lib/phoenix_kit_sms/alerts.ex:167
+#, elixir-autogen, elixir-format
+msgid "SMS are not being sent: there is no working SMS connection"
+msgstr "SMS-e ei saadeta: töötav SMS-ühendus puudub"
+
+#: lib/phoenix_kit_sms.ex:307
+#, elixir-autogen, elixir-format
+msgid "SMS sending problems"
+msgstr "SMS-ide saatmise probleemid"
+
+#: lib/phoenix_kit_sms/alerts.ex:161
+#, elixir-autogen, elixir-format
+msgid "SMS to one number are not being sent: its daily limit was reached"
+msgstr "Ühele numbrile SMS-e ei saadeta: selle numbri päevalimiit on täis"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:868
+#, elixir-autogen, elixir-format
+msgid "Save"
+msgstr "Salvesta"
+
+#: lib/phoenix_kit_sms.ex:309
+#, elixir-autogen, elixir-format
+msgid "The site's SMS stop going out: a daily limit is reached, there is no working connection, or the provider refused a message"
+msgstr "Saidi SMS-id ei lähe enam välja: päevalimiit on täis, töötav ühendus puudub või teenusepakkuja lükkas sõnumi tagasi"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:846
+#: lib/phoenix_kit_sms/web/settings_live.ex:854
+#, elixir-autogen, elixir-format
+msgid "Who is told when SMS stop going out"
+msgstr "Keda teavitatakse, kui SMS-e enam ei saadeta"

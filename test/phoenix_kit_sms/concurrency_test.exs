@@ -11,7 +11,9 @@ defmodule PhoenixKitSms.ConcurrencyTest do
   import Ecto.Query
 
   alias Ecto.Adapters.SQL.Sandbox
-  alias PhoenixKitSms.{Config, Limits, Messages}
+  alias PhoenixKit.Activity.Entry
+  alias PhoenixKit.Notifications.Notification
+  alias PhoenixKitSms.{Alerts, Config, Limits, Messages}
   alias PhoenixKitSms.Schemas.Message
   alias PhoenixKitSms.Test.Repo
 
@@ -153,6 +155,75 @@ defmodule PhoenixKitSms.ConcurrencyTest do
 
       assert Enum.count(statuses(), &(&1 == "sending")) == 1,
              "round #{round}: #{inspect(statuses())}"
+    end
+  end
+
+  # Both look before either has written: the first is held in its insert (a
+  # trigger of this test) long enough for the second to look.
+  describe "the same alert from two workers at once" do
+    setup do
+      delete_alert_entries()
+
+      Repo.query!("""
+      CREATE OR REPLACE FUNCTION pk_sms_alert_sleep() RETURNS trigger AS $$
+      BEGIN
+        IF NEW.action = 'sms.no_connection' THEN PERFORM pg_sleep(0.4); END IF;
+        RETURN NEW;
+      END $$ LANGUAGE plpgsql
+      """)
+
+      Repo.query!("DROP TRIGGER IF EXISTS pk_sms_alert_sleep ON phoenix_kit_activities")
+
+      Repo.query!(
+        "CREATE TRIGGER pk_sms_alert_sleep BEFORE INSERT ON phoenix_kit_activities FOR EACH ROW EXECUTE FUNCTION pk_sms_alert_sleep()"
+      )
+
+      watchers = [user!(), user!()]
+      {:ok, _} = Config.put_alert_watchers(watchers, history: false)
+
+      on_exit(fn ->
+        Repo.query!("DROP TRIGGER IF EXISTS pk_sms_alert_sleep ON phoenix_kit_activities")
+        Repo.query!("DROP FUNCTION IF EXISTS pk_sms_alert_sleep()")
+        delete_alert_entries()
+        Repo.delete_all(from(n in Notification, where: n.recipient_uuid in ^watchers))
+
+        Repo.delete_all(
+          from(u in "phoenix_kit_users", where: u.uuid in type(^watchers, {:array, Ecto.UUID}))
+        )
+      end)
+
+      %{watchers: watchers}
+    end
+
+    # Just enough of a user to be a recipient: no role, nothing else to clean up.
+    defp user! do
+      %{rows: [[uuid]]} =
+        Repo.query!(
+          "INSERT INTO phoenix_kit_users (email, hashed_password, inserted_at, updated_at) " <>
+            "VALUES ($1, 'x', now(), now()) RETURNING uuid",
+          ["sms-race-#{System.unique_integer([:positive])}@example.test"]
+        )
+
+      Ecto.UUID.load!(uuid)
+    end
+
+    defp alert_entries,
+      do: from(e in Entry, where: e.module == "sms" and e.action == "sms.no_connection")
+
+    defp delete_alert_entries, do: Repo.delete_all(alert_entries())
+
+    test "is one entry, and one notification for each watcher", %{watchers: watchers} do
+      for _ <- 1..2 do
+        Task.async(fn -> Alerts.notice("no_connection") end)
+      end
+      |> Task.await_many(30_000)
+
+      assert Repo.aggregate(alert_entries(), :count) == 1
+
+      for uuid <- watchers do
+        told = from(n in Notification, where: n.recipient_uuid == ^uuid)
+        assert Repo.aggregate(told, :count) == 1
+      end
     end
   end
 

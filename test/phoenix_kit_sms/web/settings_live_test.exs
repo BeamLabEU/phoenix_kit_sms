@@ -1033,6 +1033,216 @@ defmodule PhoenixKitSms.Web.SettingsLiveTest do
     end
   end
 
+  describe "who is told when SMS stop going out" do
+    defp choose(view, uuids),
+      do:
+        view
+        |> form("#sms-watchers-form")
+        |> render_submit(%{"watchers" => %{"uuids" => ["" | uuids]}})
+
+    defp watcher(user), do: "#sms-watcher-#{user.uuid}"
+
+    test "offers the Owners and the people with the sms permission, and nobody else", %{
+      conn: conn,
+      manager: manager
+    } do
+      owner = owner_fixture()
+      stranger = user_with(["users"], "stranger")
+
+      {:ok, view, _} = live(conn, @path)
+
+      assert has_element?(view, "#sms-watchers-form", "Who is told when SMS stop going out")
+      assert has_element?(view, "#sms-watchers-none", "Nobody chosen: every Owner is told")
+      assert has_element?(view, watcher(owner))
+      assert has_element?(view, watcher(manager))
+      assert has_element?(view, "#sms-watchers-form", manager.email)
+      refute has_element?(view, watcher(stranger))
+      refute has_element?(view, "#sms-watchers-form input[type=checkbox][checked]")
+    end
+
+    test "saves the choice, and an entry that names the key only", %{
+      conn: conn,
+      manager: manager
+    } do
+      {:ok, view, _} = live(conn, @path)
+
+      choose(view, [manager.uuid])
+
+      assert Config.alert_watchers() == [manager.uuid]
+      assert has_element?(view, "#{watcher(manager)}[checked]")
+      refute has_element?(view, "#sms-watchers-none")
+      assert [%{metadata: %{"keys" => ["alert_watchers"]}}] = entries("sms.settings_changed")
+
+      choose(view, [])
+
+      assert Config.alert_watchers() == []
+      assert has_element?(view, "#sms-watchers-none")
+    end
+
+    # Nothing is built by hand here: what the template renders is what is sent.
+    test "the form as rendered sends the ticked users", %{conn: conn, manager: manager} do
+      owner = owner_fixture()
+      {:ok, _} = Config.put_alert_watchers([manager.uuid])
+      {:ok, view, _} = live(conn, @path)
+
+      view |> form("#sms-watchers-form") |> render_submit()
+
+      assert Config.alert_watchers() == [manager.uuid]
+      assert render(view) =~ "Nothing to save"
+
+      # `form/3` refuses a name or a value that no input of the form has
+      view
+      |> form("#sms-watchers-form", %{"watchers" => %{"uuids" => [manager.uuid, owner.uuid]}})
+      |> render_submit()
+
+      assert Enum.sort(Config.alert_watchers()) == Enum.sort([manager.uuid, owner.uuid])
+    end
+
+    test "saving the same choice writes no entry", %{conn: conn, manager: manager} do
+      {:ok, _} = Config.put_alert_watchers([manager.uuid])
+      {:ok, view, _} = live(conn, @path)
+
+      choose(view, [manager.uuid])
+
+      assert entries("sms.settings_changed") == []
+    end
+
+    test "someone the page did not offer is not saved", %{conn: conn, manager: manager} do
+      stranger = user_with(["users"], "stranger")
+      {:ok, view, _} = live(conn, @path)
+
+      for forged <- [stranger.uuid, "nope"] do
+        render_hook(view, "save_watchers", %{
+          "watchers" => %{"uuids" => [manager.uuid, forged]}
+        })
+
+        assert Config.alert_watchers() == []
+      end
+
+      assert render(view) =~ "Choose people from the list."
+    end
+
+    test "a watcher who lost the right stays on the list and can be taken off", %{conn: conn} do
+      former = user_with(["users"], "former")
+      {:ok, _} = Config.put_alert_watchers([former.uuid])
+
+      {:ok, view, _} = live(conn, @path)
+
+      assert has_element?(view, "#{watcher(former)}[checked]")
+      choose(view, [])
+      assert Config.alert_watchers() == []
+    end
+
+    test "a save from a page that is behind is refused, and the page shows the list as it is", %{
+      conn: conn,
+      manager: manager
+    } do
+      owner = owner_fixture()
+      {:ok, view, _} = live(conn, @path)
+      # another administrator saves meanwhile
+      {:ok, _} = Config.put_alert_watchers([owner.uuid])
+
+      choose(view, [manager.uuid])
+
+      assert Config.alert_watchers() == [owner.uuid]
+      assert render(view) =~ "The settings were changed by someone else."
+      assert has_element?(view, "#{watcher(owner)}[checked]")
+      refute has_element?(view, "#{watcher(manager)}[checked]")
+      assert entries("sms.settings_changed") == []
+
+      # the page now starts from that list, so the next save is a decision
+      choose(view, [manager.uuid])
+      assert Config.alert_watchers() == [manager.uuid]
+    end
+
+    test "an untouched Save on a page that is behind does not bring the old list back", %{
+      conn: conn,
+      manager: manager
+    } do
+      {:ok, _} = Config.put_alert_watchers([manager.uuid])
+      {:ok, view, _} = live(conn, @path)
+      {:ok, _} = Config.put_alert_watchers([])
+
+      view |> form("#sms-watchers-form") |> render_submit()
+
+      assert Config.alert_watchers() == []
+    end
+
+    test "a user deleted while the page was open is not written", %{
+      conn: conn,
+      manager: manager
+    } do
+      leaver = user_with(["sms"], "leaver")
+      {:ok, view, _} = live(conn, @path)
+      Repo.delete_all(from(u in PhoenixKit.Users.Auth.User, where: u.uuid == ^leaver.uuid))
+
+      choose(view, [manager.uuid, leaver.uuid])
+
+      assert Config.alert_watchers() == [manager.uuid]
+      refute has_element?(view, watcher(leaver))
+    end
+
+    test "says that every Owner is told when everyone chosen is deactivated", %{
+      conn: conn,
+      manager: manager
+    } do
+      leaver = user_with(["sms"], "leaver")
+      {:ok, _} = Config.put_alert_watchers([leaver.uuid])
+
+      {:ok, view, _} = live(conn, @path)
+      refute has_element?(view, "#sms-watchers-inactive")
+
+      Repo.update_all(from(u in PhoenixKit.Users.Auth.User, where: u.uuid == ^leaver.uuid),
+        set: [is_active: false]
+      )
+
+      {:ok, view, _} = live(conn, @path)
+
+      assert has_element?(
+               view,
+               "#sms-watchers-inactive",
+               "Everyone chosen is deactivated: every Owner is told"
+             )
+
+      refute has_element?(view, "#sms-watchers-none")
+      assert has_element?(view, "#{watcher(leaver)}[checked]")
+
+      choose(view, [leaver.uuid, manager.uuid])
+      refute has_element?(view, "#sms-watchers-inactive")
+    end
+
+    test "only watchers who are gone reads as nobody chosen", %{conn: conn} do
+      {:ok, _} = Config.put_alert_watchers([Ecto.UUID.generate()])
+
+      {:ok, view, _} = live(conn, @path)
+
+      assert has_element?(view, "#sms-watchers-none")
+    end
+
+    test "a right taken away while the page is open stops the save", %{
+      conn: conn,
+      manager: manager
+    } do
+      {:ok, view, _} = live(conn, @path)
+      for role <- Roles.get_user_roles(manager), do: Roles.remove_role(manager, role)
+
+      choose(view, [manager.uuid])
+
+      assert Config.alert_watchers() == []
+    end
+
+    test "a crafted event leaves the page standing", %{conn: conn} do
+      {:ok, view, _} = live(conn, @path)
+
+      for params <- [%{}, %{"watchers" => "x"}, %{"watchers" => %{"uuids" => "x"}}] do
+        render_hook(view, "save_watchers", params)
+      end
+
+      assert has_element?(view, "#sms-watchers-form")
+      assert Config.alert_watchers() == []
+    end
+  end
+
   describe "a module that is switched off" do
     test "refuses the page", %{conn: conn} do
       {:ok, _} = PhoenixKitSms.disable_system()

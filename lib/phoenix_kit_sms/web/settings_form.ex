@@ -21,7 +21,7 @@ defmodule PhoenixKitSms.Web.SettingsForm do
 
   alias PhoenixKit.Settings
   alias PhoenixKit.Utils.TimeZone
-  alias PhoenixKitSms.{Config, Phone, UUID}
+  alias PhoenixKitSms.{Alerts, Config, Phone, UUID}
 
   @fields ~w(integration_uuid mode allowlist window_enabled days window_from window_to timezone
              limit_user_day limit_global_day retention_days summary_threshold)
@@ -131,6 +131,44 @@ defmodule PhoenixKitSms.Web.SettingsForm do
     |> case do
       {:ok, written} -> {:ok, Enum.reverse(written)}
       {:error, key, written} -> {:error, key, Enum.reverse(written)}
+    end
+  end
+
+  @doc """
+  Writes who is told when SMS stop going out, the page's own small form.
+  `uuids` is what it sent (the blank value is its "nobody"), `offered` the users
+  it listed (anyone else is refused), `loaded` the stored list it started from:
+  when that has changed since, nothing is written. A chosen user who is no
+  candidate any more (deleted meanwhile) is left out.
+  """
+  @spec save_watchers([term()], [String.t()], [String.t()], String.t() | nil) ::
+          :saved | :unchanged | {:error, :not_offered | :changed | :write_failed}
+  def save_watchers(uuids, offered, loaded, actor) when is_list(uuids) do
+    chosen = uuids |> Enum.reject(&(&1 == "")) |> Enum.uniq()
+    stored = Config.alert_watchers()
+
+    cond do
+      not Enum.all?(chosen, &(&1 in offered)) -> {:error, :not_offered}
+      Enum.sort(stored) != Enum.sort(loaded) -> {:error, :changed}
+      true -> write_watchers(still_candidates(chosen), stored, actor)
+    end
+  end
+
+  defp still_candidates(chosen) do
+    candidates = MapSet.new(Alerts.watcher_candidates(), & &1.uuid)
+    Enum.filter(chosen, &MapSet.member?(candidates, &1))
+  end
+
+  defp write_watchers(chosen, stored, actor) do
+    if Enum.sort(chosen) == Enum.sort(stored) do
+      :unchanged
+    else
+      put = fn _key, value, opts -> Config.put_alert_watchers(value, opts) end
+
+      case write(put, :alert_watchers, chosen, actor) do
+        {:ok, _} -> :saved
+        _failed -> {:error, :write_failed}
+      end
     end
   end
 
