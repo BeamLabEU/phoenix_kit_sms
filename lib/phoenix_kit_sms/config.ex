@@ -20,18 +20,26 @@ defmodule PhoenixKitSms.Config do
   `get(:enabled)` / `put(:enabled, boolean)` read and write the same
   `sms_enabled` flag as `PhoenixKitSms.enabled?/0`.
 
+  Apart from these, `sms_alert_watchers` (a JSON setting, `{"uuids": […]}`) names
+  the users told when SMS stop going out (`PhoenixKitSms.Alerts`); when it is
+  empty or none of the chosen is active, every active Owner is told. It has its
+  own functions: `alert_watchers/0`, `put_alert_watchers/2` and
+  `remove_alert_watcher/1`.
+
   A stored value that cannot be read (a number that is not a number, a mode
   nobody knows) reads as the default; for the mode that is the safe `log_only`.
   Keys are written without the `sms_` prefix, as atoms or strings:
   `get(:mode)`, `put("mode", "live")`.
   """
 
+  alias PhoenixKit.RepoHelper
   alias PhoenixKit.Settings
-  alias PhoenixKit.Settings.Queries
+  alias PhoenixKit.Settings.{History, Queries}
   alias PhoenixKit.Utils.TimeZone
   alias PhoenixKitSms.{Phone, UUID}
 
   @module "sms"
+  @watchers_key "sms_alert_watchers"
   @modes ~w(log_only allowlist live)
 
   @kinds %{
@@ -178,6 +186,77 @@ defmodule PhoenixKitSms.Config do
 
   @spec summary_threshold() :: pos_integer()
   def summary_threshold, do: get(:summary_threshold)
+
+  # ── the alert watchers ────────────────────────────────────────────────
+
+  @doc """
+  The uuids of the users chosen to be told when SMS stop going out
+  (`sms_alert_watchers`). When it is empty or none of the chosen is active,
+  every active Owner is told; that is decided where they are told
+  (`PhoenixKitSms.Alerts.watchers/0`).
+  """
+  @spec alert_watchers() :: [String.t()]
+  def alert_watchers,
+    do: @watchers_key |> Settings.get_json_setting_cached(nil) |> watcher_uuids()
+
+  @doc """
+  Sets who is told when SMS stop going out: user uuids, repeats dropped.
+  Anything that is not a uuid is `{:error, :invalid_uuid}` and nothing is
+  written. `opts` go to `PhoenixKit.Settings`.
+  """
+  @spec put_alert_watchers([term()], keyword()) :: {:ok, term()} | {:error, term()}
+  def put_alert_watchers(uuids, opts \\ []) when is_list(uuids) do
+    cast = Enum.map(uuids, &UUID.normalize/1)
+
+    if Enum.all?(cast, &match?({:ok, _}, &1)) do
+      list = cast |> Enum.map(&elem(&1, 1)) |> Enum.uniq()
+      Settings.update_json_setting_with_module(@watchers_key, %{"uuids" => list}, @module, opts)
+    else
+      {:error, :invalid_uuid}
+    end
+  end
+
+  @doc """
+  Takes `user_uuid` out of `sms_alert_watchers`, reading and writing under the
+  setting's row lock. The settings page saves without that lock (it checks, then
+  writes), so a save at the very same moment can win and put the user back.
+  `{:ok, :unchanged}` when it was not in the list.
+  """
+  @spec remove_alert_watcher(String.t()) :: {:ok, term()} | {:error, term()}
+  def remove_alert_watcher(user_uuid) when is_binary(user_uuid) do
+    repo = RepoHelper.repo()
+    result = repo.transaction(fn -> take_off_watchers(repo, user_uuid) end)
+
+    # The write dropped the cached value before this transaction committed; a
+    # reader in between could have cached the old list again.
+    if match?({:ok, %_{}}, result),
+      do: PhoenixKit.Cache.invalidate_now(:settings, [@watchers_key])
+
+    result
+  end
+
+  # Inside the transaction of `remove_alert_watcher/1`.
+  defp take_off_watchers(repo, user_uuid) do
+    stored = History.lock_current(@watchers_key)
+    uuids = watcher_uuids(stored && stored.value_json)
+
+    if user_uuid in uuids,
+      do: write_watchers(repo, List.delete(uuids, user_uuid)),
+      else: :unchanged
+  end
+
+  defp write_watchers(repo, uuids) do
+    case put_alert_watchers(uuids) do
+      {:ok, setting} -> setting
+      {:error, reason} -> repo.rollback(reason)
+    end
+  end
+
+  defp watcher_uuids(%{"uuids" => uuids}) when is_list(uuids) do
+    for value <- uuids, {:ok, uuid} <- [UUID.normalize(value)], do: uuid
+  end
+
+  defp watcher_uuids(_none), do: []
 
   # ── reading ───────────────────────────────────────────────────────────
 

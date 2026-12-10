@@ -295,6 +295,28 @@ defmodule PhoenixKitSms do
     ]
   end
 
+  @doc """
+  The notification of `PhoenixKitSms.Alerts`, so that a watcher can switch it
+  off for themselves. The texts are translated where they are shown.
+  """
+  @impl PhoenixKit.Module
+  def notification_types do
+    [
+      %{
+        key: "sms_alerts",
+        label: gettext_noop("SMS sending problems"),
+        description:
+          gettext_noop(
+            "The site's SMS stop going out: a daily limit is reached, there is no working connection, or the provider refused a message"
+          ),
+        example: gettext_noop("SMS are not being sent: there is no working SMS connection"),
+        gettext_backend: PhoenixKitSms.Gettext,
+        actions: [],
+        default: true
+      }
+    ]
+  end
+
   # The classes of the module's pages are found by core's Tailwind source scan.
   @impl PhoenixKit.Module
   def css_sources, do: [:phoenix_kit_sms]

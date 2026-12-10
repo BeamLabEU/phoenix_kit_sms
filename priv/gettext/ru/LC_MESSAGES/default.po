@@ -1180,3 +1180,60 @@ msgstr "Пробный аккаунт Twilio: вместо вашего текс
 #, elixir-autogen, elixir-format
 msgid "Trial account: a Twilio template is sent instead of your own text"
 msgstr "Пробный аккаунт: вместо вашего текста уйдёт шаблон Twilio"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:348
+#, elixir-autogen, elixir-format
+msgid "Choose people from the list."
+msgstr "Выберите людей из списка."
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:851
+#, elixir-autogen, elixir-format
+msgid "Everyone chosen is deactivated: every Owner is told"
+msgstr "Все выбранные отключены: сообщение получат все владельцы"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:848
+#, elixir-autogen, elixir-format
+msgid "Nobody chosen: every Owner is told"
+msgstr "Никто не выбран: сообщение получат все владельцы"
+
+#: lib/phoenix_kit_sms/alerts.ex:170
+#, elixir-autogen, elixir-format
+msgid "SMS are not being sent: the SMS provider refused a message (check the account)"
+msgstr "SMS не отправляются: SMS-провайдер отклонил сообщение (проверьте аккаунт)"
+
+#: lib/phoenix_kit_sms/alerts.ex:164
+#, elixir-autogen, elixir-format
+msgid "SMS are not being sent: the site's daily SMS limit was reached"
+msgstr "SMS не отправляются: достигнут дневной лимит SMS для всего сайта"
+
+#: lib/phoenix_kit_sms.ex:312
+#: lib/phoenix_kit_sms/alerts.ex:167
+#, elixir-autogen, elixir-format
+msgid "SMS are not being sent: there is no working SMS connection"
+msgstr "SMS не отправляются: нет работающего SMS-подключения"
+
+#: lib/phoenix_kit_sms.ex:307
+#, elixir-autogen, elixir-format
+msgid "SMS sending problems"
+msgstr "Проблемы с отправкой SMS"
+
+#: lib/phoenix_kit_sms/alerts.ex:161
+#, elixir-autogen, elixir-format
+msgid "SMS to one number are not being sent: its daily limit was reached"
+msgstr "SMS на один номер не отправляются: достигнут его дневной лимит"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:868
+#, elixir-autogen, elixir-format
+msgid "Save"
+msgstr "Сохранить"
+
+#: lib/phoenix_kit_sms.ex:309
+#, elixir-autogen, elixir-format
+msgid "The site's SMS stop going out: a daily limit is reached, there is no working connection, or the provider refused a message"
+msgstr "SMS сайта перестают уходить: достигнут дневной лимит, нет работающего подключения или провайдер отклонил сообщение"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:846
+#: lib/phoenix_kit_sms/web/settings_live.ex:854
+#, elixir-autogen, elixir-format
+msgid "Who is told when SMS stop going out"
+msgstr "Кому сообщать, когда SMS перестают уходить"

@@ -2,7 +2,13 @@ defmodule PhoenixKitSms.Web.SettingsLive do
   @moduledoc """
   Settings → SMS (`/admin/settings/sms`): the connection, the mode and the
   allowed numbers, working hours, daily limits, how long the log is kept, the
-  address the provider reports to, and a test send.
+  address the provider reports to, who is told when SMS stop going out, and a
+  test send.
+
+  The watchers (`PhoenixKitSms.Alerts`) have a small form and a Save of their
+  own, chosen among the Owners, the people with the `sms` permission and the
+  watchers there are; nobody chosen, or nobody chosen who is active, means every
+  Owner. A save from a page whose list is no longer the stored one is refused.
 
   The form is checked as a whole before anything is written
   (`PhoenixKitSms.Web.SettingsForm`); a save writes only what the operator
@@ -40,7 +46,7 @@ defmodule PhoenixKitSms.Web.SettingsLive do
   alias PhoenixKit.PubSub.Manager, as: PubSub
   alias PhoenixKit.Utils.Routes
   alias PhoenixKit.Utils.TimeZone
-  alias PhoenixKitSms.{CallbackUrl, Config, Health, Messages, Phone}
+  alias PhoenixKitSms.{Alerts, CallbackUrl, Config, Health, Messages, Phone}
   alias PhoenixKitSms.Web.{Access, SettingsForm}
   alias PhoenixKitWeb.Actor
 
@@ -105,6 +111,13 @@ defmodule PhoenixKitSms.Web.SettingsLive do
       when is_binary(number) do
     if Access.allowed?(socket),
       do: {:noreply, test_send(socket, number)},
+      else: {:noreply, denied(socket)}
+  end
+
+  def handle_event("save_watchers", %{"watchers" => %{"uuids" => uuids}}, socket)
+      when is_list(uuids) do
+    if Access.allowed?(socket),
+      do: {:noreply, save_watchers(socket, uuids)},
       else: {:noreply, denied(socket)}
   end
 
@@ -310,6 +323,68 @@ defmodule PhoenixKitSms.Web.SettingsLive do
     :ok
   end
 
+  # ── who is told ───────────────────────────────────────────────────────
+
+  defp save_watchers(socket, uuids) do
+    %{watcher_candidates: candidates, watchers_loaded: loaded} = socket.assigns
+    offered = Enum.map(candidates, & &1.uuid)
+
+    case SettingsForm.save_watchers(uuids, offered, loaded, Actor.uuid(socket)) do
+      :saved ->
+        log_saved(socket, [:alert_watchers], Config.mode())
+
+        socket
+        |> assign_watchers()
+        |> put_flash(:info, gettext("Settings saved."))
+
+      :unchanged ->
+        socket
+        |> assign_watchers()
+        |> put_flash(:info, gettext("Nothing to save: the settings are as they were."))
+
+      {:error, :not_offered} ->
+        socket
+        |> assign_watchers()
+        |> put_flash(:error, gettext("Choose people from the list."))
+
+      {:error, :changed} ->
+        socket
+        |> assign_watchers()
+        |> put_flash(
+          :error,
+          gettext("The settings were changed by someone else. The page shows them now.")
+        )
+
+      {:error, :write_failed} ->
+        socket
+        |> assign_watchers()
+        |> put_flash(:error, gettext("The settings could not be saved. Try again."))
+    end
+  end
+
+  # A chosen user who is gone is not listed, so they do not count as chosen
+  # here, as they do not when the watchers are told. `watchers_loaded` is the
+  # stored list the form starts from, read first: a change made while the rest
+  # is read is then refused at the save, not overwritten.
+  defp assign_watchers(socket) do
+    stored = Config.alert_watchers()
+
+    candidates =
+      Enum.map(
+        Alerts.watcher_candidates(),
+        &%{uuid: &1.uuid, email: &1.email, active?: &1.is_active}
+      )
+
+    chosen = Enum.filter(candidates, &(&1.uuid in stored))
+
+    assign(socket,
+      watcher_candidates: candidates,
+      watchers_loaded: stored,
+      watchers: Enum.map(chosen, & &1.uuid),
+      watchers_inactive?: chosen != [] and not Enum.any?(chosen, & &1.active?)
+    )
+  end
+
   # ── the test send ─────────────────────────────────────────────────────
 
   defp test_send(socket, number) do
@@ -419,6 +494,7 @@ defmodule PhoenixKitSms.Web.SettingsLive do
       core_dedup?: Health.core_dedup?(),
       callback: callback()
     )
+    |> assign_watchers()
     |> assign_form(SettingsForm.values())
   end
 
@@ -764,6 +840,35 @@ defmodule PhoenixKitSms.Web.SettingsLive do
             {gettext("Open the log")}
           </.link>
         </div>
+      </.form>
+
+      <.form for={%{}} as={:watchers} id="sms-watchers-form" phx-submit="save_watchers">
+        <.form_section title={gettext("Who is told when SMS stop going out")} icon="hero-bell-alert">
+          <p :if={@watchers == []} id="sms-watchers-none" class="text-sm text-base-content/70">
+            {gettext("Nobody chosen: every Owner is told")}
+          </p>
+          <p :if={@watchers_inactive?} id="sms-watchers-inactive" class="text-sm text-base-content/70">
+            {gettext("Everyone chosen is deactivated: every Owner is told")}
+          </p>
+          <input type="hidden" name="watchers[uuids][]" value="" />
+          <div class="flex flex-col" role="group" aria-label={gettext("Who is told when SMS stop going out")}>
+            <.checkbox
+              :for={user <- @watcher_candidates}
+              id={"sms-watcher-#{user.uuid}"}
+              name="watchers[uuids][]"
+              value={user.uuid}
+              unchecked_value={nil}
+              checked={user.uuid in @watchers}
+              label={user.email}
+              wrapper_class="min-h-10 break-all"
+            />
+          </div>
+          <div>
+            <button type="submit" id="sms-watchers-save" class="btn btn-primary min-h-10" phx-disable-with={gettext("Saving…")}>
+              {gettext("Save")}
+            </button>
+          </div>
+        </.form_section>
       </.form>
 
       <.form_section title={gettext("Send a test SMS")} icon="hero-paper-airplane">
