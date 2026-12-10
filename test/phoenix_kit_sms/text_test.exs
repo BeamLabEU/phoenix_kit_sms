@@ -288,6 +288,20 @@ defmodule PhoenixKitSms.TextTest do
       assert Text.segments(result) <= 4
     end
 
+    # Was seconds: every length of the text before the link was tried against
+    # the whole text after it (core's message preview runs this on each keystroke).
+    test "a long text on both sides of the link is cut at once" do
+      url = "https://x.y/abc"
+      text = String.duplicate("word ", 120) <> url <> " " <> String.duplicate("слово ", 20_000)
+
+      {micros, result} = :timer.tc(fn -> Text.fit(text, url) end)
+
+      assert result =~ url
+      assert String.length(result) <= 480
+      assert Text.segments(result) <= 4
+      assert micros < 1_500_000, "took #{div(micros, 1000)} ms"
+    end
+
     test "the link whole even when it fills most of the message" do
       url = "https://x.y/" <> String.duplicate("a", 440)
       result = Text.fit("Hi " <> url <> " " <> String.duplicate("z", 100), url)
