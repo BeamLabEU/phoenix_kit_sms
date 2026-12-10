@@ -146,6 +146,14 @@ defmodule PhoenixKitSms.Workers.SendWorker do
       row.to == "" or row.body == "" ->
         finish(row, "blocked", %{error_code: "erased"})
 
+      # A notification always has its person; without one the person was deleted
+      # after `before_user_delete/1` ran (a delivery that raced the delete wrote
+      # the row, then the delete cleared the link). Nothing goes to someone who is
+      # gone, and the number and the text go too, as the erasure would have done.
+      row.source == "notification" and is_nil(row.user_uuid) ->
+        erase_content(row)
+        finish(row, "blocked", %{error_code: "erased"})
+
       not sync? and age(row, now) > @stale_after ->
         finish(row, "blocked", %{error_code: "stale"})
 
@@ -218,6 +226,12 @@ defmodule PhoenixKitSms.Workers.SendWorker do
       {:ok, moved} -> {{:done, moved}, [{:status, moved}]}
       {:noop, current} -> {{:done, current}, []}
     end
+  end
+
+  defp erase_content(%Message{uuid: uuid}) do
+    PhoenixKit.RepoHelper.repo().update_all(from(m in Message, where: m.uuid == ^uuid),
+      set: [to: "", body: "", error_message: nil, tags: %{}, dedup_key: nil]
+    )
   end
 
   defp age(row, now), do: DateTime.diff(now, row.queued_at || row.inserted_at, :second)

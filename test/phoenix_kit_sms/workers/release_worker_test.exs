@@ -430,7 +430,7 @@ defmodule PhoenixKitSms.Workers.ReleaseWorkerTest do
 
     test "a row without a release time or without a user schedules nothing", %{user: user} do
       Messages.after_hold(held!(user, %{hold_until: nil}))
-      Messages.after_hold(held!(user, %{user_uuid: nil, hold_until: past()}))
+      Messages.after_hold(held!(user, %{user_uuid: nil, source: "api", hold_until: past()}))
       assert all_enqueued(worker: ReleaseWorker) == []
     end
 

@@ -139,6 +139,7 @@ defmodule PhoenixKitSms.Schemas.Message do
     %__MODULE__{}
     |> change(Map.take(attrs, @fields))
     |> validate_required([:to, :body])
+    |> validate_person()
     |> validate_inclusion(:status, @statuses)
     |> validate_inclusion(:encoding, @encodings)
     |> validate_inclusion(:source, @sources)
@@ -149,6 +150,14 @@ defmodule PhoenixKitSms.Schemas.Message do
     )
     |> unique_constraint(:dedup_key, name: :phoenix_kit_sms_messages_dedup_key_index)
     |> foreign_key_constraint(:user_uuid, name: :phoenix_kit_sms_messages_user_uuid_fkey)
+  end
+
+  # A notification is always someone's: the send step takes one without a
+  # person for one whose person was deleted, and does not send it.
+  defp validate_person(changeset) do
+    if get_field(changeset, :source) == "notification",
+      do: validate_required(changeset, [:user_uuid]),
+      else: changeset
   end
 
   defp validate_lengths(changeset) do
