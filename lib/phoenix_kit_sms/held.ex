@@ -90,10 +90,21 @@ defmodule PhoenixKitSms.Held do
   defp hand_to_release(row, now) do
     row =
       case Gate.decide(row, now) do
-        {:held, until} when until != nil ->
+        {:held, nil} ->
+          row
+
+        {:held, until} ->
           Messages.update_hold(row, until)
 
-        _ ->
+        # The gate would let it go (or end it) now. The release job is scheduled
+        # only for a row with a time, so a row held without one (the window
+        # could not be evaluated when it was written, and has since been fixed
+        # or switched off) gets "now": otherwise it would wait for nothing until
+        # it expires as `no_timezone`. The release job decides it again.
+        _now_decidable when is_nil(row.hold_until) ->
+          Messages.update_hold(row, %{now | microsecond: {elem(now.microsecond, 0), 6}})
+
+        _now_decidable ->
           row
       end
 

@@ -48,12 +48,14 @@ defmodule PhoenixKitSms.Schemas.Message do
   @type t :: %__MODULE__{}
 
   # `inspect` of a row (a log line, an error text, a crash report) must not
-  # carry the recipient's number, the text or the provider's error text.
+  # carry the recipient's number, the text or the provider's error text. The
+  # `@derive` covers the struct; `redact: true` covers a changeset, whose
+  # `changes` would otherwise print them (`{:error, changeset}` from `send/3`).
   @derive {Inspect, except: [:to, :body, :error_message]}
   schema "phoenix_kit_sms_messages" do
-    field(:to, :string)
+    field(:to, :string, redact: true)
     field(:sender, :string)
-    field(:body, :string)
+    field(:body, :string, redact: true)
     field(:encoding, :string)
     field(:segments, :integer)
     field(:status, :string, default: "queued")
@@ -66,7 +68,7 @@ defmodule PhoenixKitSms.Schemas.Message do
     field(:type_key, :string)
     field(:tags, :map, default: %{})
     field(:error_code, :string)
-    field(:error_message, :string)
+    field(:error_message, :string, redact: true)
     field(:hold_until, :utc_datetime_usec)
     field(:summary_uuid, Ecto.UUID)
     field(:summary_count, :integer)
@@ -137,6 +139,7 @@ defmodule PhoenixKitSms.Schemas.Message do
     %__MODULE__{}
     |> change(Map.take(attrs, @fields))
     |> validate_required([:to, :body])
+    |> validate_person()
     |> validate_inclusion(:status, @statuses)
     |> validate_inclusion(:encoding, @encodings)
     |> validate_inclusion(:source, @sources)
@@ -147,6 +150,14 @@ defmodule PhoenixKitSms.Schemas.Message do
     )
     |> unique_constraint(:dedup_key, name: :phoenix_kit_sms_messages_dedup_key_index)
     |> foreign_key_constraint(:user_uuid, name: :phoenix_kit_sms_messages_user_uuid_fkey)
+  end
+
+  # A notification is always someone's: the send step takes one without a
+  # person for one whose person was deleted, and does not send it.
+  defp validate_person(changeset) do
+    if get_field(changeset, :source) == "notification",
+      do: validate_required(changeset, [:user_uuid]),
+      else: changeset
   end
 
   defp validate_lengths(changeset) do

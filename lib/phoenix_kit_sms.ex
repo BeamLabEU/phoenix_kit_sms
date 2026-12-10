@@ -343,7 +343,8 @@ defmodule PhoenixKitSms do
 
     * `:user_uuid`, `:notification_uuid`, `:type_key`, `:tags` (a map for the
       host's own links) — recorded on the row;
-    * `:source` — `"api"` (default), `"notification"`, `"verification"`, `"test"`;
+    * `:source` — `"api"` (default), `"notification"` (needs `:user_uuid`),
+      `"verification"`, `"test"`;
     * `:respect_window` — hold the message outside the working window (default
       `false`);
     * `:integration_uuid` — the connection to send through (default: the setting);

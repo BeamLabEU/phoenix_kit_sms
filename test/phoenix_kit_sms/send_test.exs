@@ -102,6 +102,13 @@ defmodule PhoenixKitSms.SendTest do
       assert {:ok, _} = send.(Map.new(1..20, &{"k#{&1}", 1}))
     end
 
+    test "a notification needs its person" do
+      assert {:error, %Ecto.Changeset{errors: errors}} =
+               PhoenixKitSms.send("+37255551234", "Tere", source: "notification")
+
+      assert Keyword.has_key?(errors, :user_uuid)
+    end
+
     test "the row records encoding, segments, source, tags, user and type" do
       user = user_uuid!()
 

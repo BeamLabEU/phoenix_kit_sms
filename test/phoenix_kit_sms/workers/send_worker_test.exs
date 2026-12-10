@@ -225,6 +225,22 @@ defmodule PhoenixKitSms.Workers.SendWorkerTest do
       assert %Message{status: "blocked", error_code: "erased"} = reload(msg)
       refute_received {:twilio_request, _}
     end
+
+    # A delivery that raced the delete: the row was written after
+    # `before_user_delete/1` ran, then the delete cleared its user link.
+    test "a notification whose person was deleted meanwhile is not sent, and is erased" do
+      user = user_uuid!()
+      msg = insert_message!(%{source: "notification", user_uuid: user, tags: %{"k" => "v"}})
+      Repo.update_all(from(m in Message, where: m.uuid == ^msg.uuid), set: [user_uuid: nil])
+      refuse_twilio()
+
+      assert :ok = run(msg)
+
+      assert %Message{status: "blocked", error_code: "erased", to: "", body: "", tags: %{}} =
+               reload(msg)
+
+      refute_received {:twilio_request, _}
+    end
   end
 
   describe "an exception before the call" do

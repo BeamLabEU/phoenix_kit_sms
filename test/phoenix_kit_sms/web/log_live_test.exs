@@ -292,6 +292,24 @@ defmodule PhoenixKitSms.Web.LogLiveTest do
       assert has_element?(view, row(msg))
       refute has_element?(view, "#sms-empty")
     end
+
+    test "a burst of status changes is one reload, a moment later", %{conn: conn} do
+      Application.put_env(:phoenix_kit_sms, :log_reload_after_ms, 100)
+      on_exit(fn -> Application.put_env(:phoenix_kit_sms, :log_reload_after_ms, 0) end)
+
+      {:ok, view, _} = live(conn, @path)
+      msgs = for _ <- 1..5, do: insert_message!()
+      Enum.each(msgs, &Messages.broadcast_status(&1.uuid, "queued"))
+      _ = :sys.get_state(view.pid)
+
+      refute has_element?(view, row(hd(msgs)))
+
+      Process.sleep(150)
+      _ = :sys.get_state(view.pid)
+
+      assert Enum.all?(msgs, &has_element?(view, row(&1)))
+      refute :sys.get_state(view.pid).socket.assigns.reload_pending?
+    end
   end
 
   describe "the banner" do

@@ -108,7 +108,7 @@ defmodule PhoenixKitSms.NumberFailureTest do
   end
 
   test "a row without a person, or of a person who is gone, changes nothing", %{user: user} do
-    assert :ok = Messages.on_number_failure(failed!(user, %{user_uuid: nil}))
+    assert :ok = Messages.on_number_failure(failed!(user, %{user_uuid: nil, source: "api"}))
     assert :ok = Messages.on_number_failure(%{failed!(user) | user_uuid: Ecto.UUID.generate()})
     assert sms_config(user)["enabled"] == true
   end

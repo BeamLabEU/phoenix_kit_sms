@@ -144,15 +144,31 @@ defmodule PhoenixKitSms.Providers.TwilioTest do
       assert {:error, {:transient, _}, 7_000} = Twilio.send(message(), creds(), [])
     end
 
-    test "500 with Twilio's own error shape is transient" do
-      stub_reply(500, %{
-        "code" => 20_500,
-        "message" => "Internal",
-        "more_info" => "https://www.twilio.com/docs/errors/20500",
-        "status" => 500
+    test "503 with Twilio's own error shape is transient" do
+      stub_reply(503, %{
+        "code" => 20_503,
+        "message" => "Service Unavailable",
+        "more_info" => "https://www.twilio.com/docs/errors/20503",
+        "status" => 503
       })
 
       assert {:error, {:transient, _}} = Twilio.send(message(), creds(), [])
+    end
+
+    # The message may have been created before the error: sending again could
+    # send it twice.
+    test "500 or 504, even in Twilio's own error shape, is an unknown outcome" do
+      for status <- [500, 504] do
+        stub_reply(status, %{
+          "code" => 20_000 + status,
+          "message" => "Internal",
+          "more_info" => "https://www.twilio.com/docs/errors/#{20_000 + status}",
+          "status" => status
+        })
+
+        assert {:error, {:unknown_outcome, %{http_status: ^status}}} =
+                 Twilio.send(message(), creds(), [])
+      end
     end
 
     test "a gateway's JSON error says nothing about Twilio: unknown outcome" do

@@ -296,7 +296,15 @@ defmodule PhoenixKitSms.Text do
   end
 
   # Shorten the text before the link; `tail` (the link and its follow-up) stays.
+  # A tail that alone is over the limit fits with no head at all: answered
+  # without trying each length of the head over the whole (unbounded) tail.
   defp cut_before(head, tail) do
+    if String.length(String.trim_leading(tail)) > @max_chars,
+      do: nil,
+      else: shorten_head(head, tail)
+  end
+
+  defp shorten_head(head, tail) do
     Enum.find_value(descending(String.length(head)), fn n ->
       candidate =
         case String.slice(head, 0, n) do
