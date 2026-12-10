@@ -20,7 +20,7 @@ defmodule PhoenixKitSms.Schemas.MessageInspectTest do
 
   test "inspecting a changeset (an {:error, changeset} a host may log) shows neither" do
     changeset =
-      PhoenixKitSms.Schemas.Message.create_changeset(%{
+      Message.create_changeset(%{
         to: "+37255551234",
         body: "Your order 77 is ready",
         error_message: "could not reach +37255551234",

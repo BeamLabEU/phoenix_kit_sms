@@ -143,16 +143,8 @@ defmodule PhoenixKitSms.Workers.SendWorker do
       row.source == "verification" and not sync? ->
         finish(row, "failed", %{error_code: "verification_not_sync"})
 
-      row.to == "" or row.body == "" ->
-        finish(row, "blocked", %{error_code: "erased"})
-
-      # A notification always has its person; without one the person was deleted
-      # after `before_user_delete/1` ran (a delivery that raced the delete wrote
-      # the row, then the delete cleared the link). Nothing goes to someone who is
-      # gone, and the number and the text go too, as the erasure would have done.
-      row.source == "notification" and is_nil(row.user_uuid) ->
-        erase_content(row)
-        finish(row, "blocked", %{error_code: "erased"})
+      erased?(row) ->
+        block_erased(row)
 
       not sync? and age(row, now) > @stale_after ->
         finish(row, "blocked", %{error_code: "stale"})
@@ -226,6 +218,19 @@ defmodule PhoenixKitSms.Workers.SendWorker do
       {:ok, moved} -> {{:done, moved}, [{:status, moved}]}
       {:noop, current} -> {{:done, current}, []}
     end
+  end
+
+  defp erased?(row), do: row.to == "" or row.body == "" or person_gone?(row)
+
+  # A notification always has its person; without one the person was deleted
+  # after `before_user_delete/1` ran (a delivery that raced the delete wrote the
+  # row, then the delete cleared the link). Nothing goes to someone who is gone,
+  # and the number and the text go too, as the erasure would have done.
+  defp person_gone?(row), do: row.source == "notification" and is_nil(row.user_uuid)
+
+  defp block_erased(row) do
+    if person_gone?(row), do: erase_content(row)
+    finish(row, "blocked", %{error_code: "erased"})
   end
 
   defp erase_content(%Message{uuid: uuid}) do
