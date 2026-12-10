@@ -48,12 +48,14 @@ defmodule PhoenixKitSms.Schemas.Message do
   @type t :: %__MODULE__{}
 
   # `inspect` of a row (a log line, an error text, a crash report) must not
-  # carry the recipient's number, the text or the provider's error text.
+  # carry the recipient's number, the text or the provider's error text. The
+  # `@derive` covers the struct; `redact: true` covers a changeset, whose
+  # `changes` would otherwise print them (`{:error, changeset}` from `send/3`).
   @derive {Inspect, except: [:to, :body, :error_message]}
   schema "phoenix_kit_sms_messages" do
-    field(:to, :string)
+    field(:to, :string, redact: true)
     field(:sender, :string)
-    field(:body, :string)
+    field(:body, :string, redact: true)
     field(:encoding, :string)
     field(:segments, :integer)
     field(:status, :string, default: "queued")
@@ -66,7 +68,7 @@ defmodule PhoenixKitSms.Schemas.Message do
     field(:type_key, :string)
     field(:tags, :map, default: %{})
     field(:error_code, :string)
-    field(:error_message, :string)
+    field(:error_message, :string, redact: true)
     field(:hold_until, :utc_datetime_usec)
     field(:summary_uuid, Ecto.UUID)
     field(:summary_count, :integer)
