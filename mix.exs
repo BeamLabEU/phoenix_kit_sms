@@ -13,9 +13,16 @@ defmodule PhoenixKitSms.MixProject do
       start_permanent: Mix.env() == :prod,
       deps: deps(),
       aliases: aliases(),
+
+      # Hex
       description:
         "SMS module for PhoenixKit: providers (Twilio first), a message log and a notification channel",
       package: package(),
+
+      # Dialyzer
+      dialyzer: [plt_add_apps: [:phoenix_kit, :mix], ignore_warnings: ".dialyzer_ignore.exs"],
+
+      # Docs
       name: "PhoenixKitSms",
       source_url: @source_url,
       docs: docs(),
@@ -41,30 +48,55 @@ defmodule PhoenixKitSms.MixProject do
         "compile --force --warnings-as-errors",
         "gettext.extract --check-up-to-date",
         "deps.unlock --check-unused",
+        # Scan for retired Hex deps. Run via `cmd` so Hex bootstraps in a fresh
+        # process: the hex.* archive tasks aren't resolvable via Mix.Task.run
+        # inside an alias.
+        "cmd mix hex.audit",
         "quality.ci"
-      ]
+      ],
+      # The test database (`createdb phoenix_kit_sms_test`); test_helper.exs builds
+      # the schema on every run. The preflight's error message names this alias.
+      "test.setup": ["ecto.create --quiet -r PhoenixKitSms.Test.Repo"],
+      "test.reset": ["ecto.drop --quiet -r PhoenixKitSms.Test.Repo", "test.setup"]
     ]
   end
 
-  # phoenix_kit deps resolve from their pin (Hex requirement or git source). For
-  # cross-repo work against a local checkout, export <APP>_PATH — e.g.
-  # PHOENIX_KIT_PATH=../phoenix_kit. Unset => the pin.
-  defp pk_dep(app, requirement_or_source, opts \\ []) do
-    env_var = String.upcase(Atom.to_string(app)) <> "_PATH"
+  # phoenix_kit deps resolve from Hex by default. For cross-repo work against a
+  # local checkout, export <APP>_PATH — e.g. PHOENIX_KIT_PATH=../phoenix_kit.
+  # Unset => the published pin, so mix hex.publish is unaffected.
+  #
+  # <APP>_FLOOR=1 resolves exactly the requirement's floor (`>= 3.10.0 and …`
+  # becomes `== 3.10.0`). mix.lock pins core at the floor so the suite proves
+  # the code against the oldest core it admits; a plain `mix deps.update --all`
+  # moves it off. Update with `PHOENIX_KIT_FLOOR=1 mix deps.update --all`
+  # instead (test/core_pin_conformance_test.exs fails on a lock off the floor).
+  defp pk_dep(app, requirement, opts \\ []) do
+    prefix = String.upcase(Atom.to_string(app))
 
-    case System.get_env(env_var) do
-      nil when is_list(requirement_or_source) -> {app, requirement_or_source ++ opts}
-      nil when opts == [] -> {app, requirement_or_source}
-      nil -> {app, requirement_or_source, opts}
+    requirement =
+      if System.get_env(prefix <> "_FLOOR"), do: floor_of(requirement), else: requirement
+
+    case System.get_env(prefix <> "_PATH") do
+      nil when opts == [] -> {app, requirement}
+      nil -> {app, requirement, opts}
       path -> {app, [path: path, override: true] ++ opts}
+    end
+  end
+
+  defp floor_of(requirement) do
+    case Regex.run(~r/>=\s*(\d+\.\d+\.\d+)/, requirement) do
+      [_match, floor] -> "== " <> floor
+      nil -> requirement
     end
   end
 
   defp deps do
     [
       # PhoenixKit provides the Module behaviour, Settings, Integrations,
-      # Notifications and the time-zone helpers.
-      pk_dep(:phoenix_kit, "~> 3.10"),
+      # Notifications and the time-zone helpers. Floor 3.10.0 (what the code
+      # is built and tested against), ceiling open through every core 3.x
+      # (see test/phoenix_kit_sms/core_pin_conformance_test.exs).
+      pk_dep(:phoenix_kit, ">= 3.10.0 and < 4.0.0"),
 
       # LiveView is needed for the admin pages.
       {:phoenix_live_view, "~> 1.1"},
@@ -91,11 +123,25 @@ defmodule PhoenixKitSms.MixProject do
     [
       licenses: ["MIT"],
       links: %{"GitHub" => @source_url},
-      files: ~w(lib priv .formatter.exs mix.exs README.md LICENSE)
+      files: ~w(lib priv .formatter.exs mix.exs README.md CHANGELOG.md LICENSE)
     ]
   end
 
   defp docs do
-    [main: "PhoenixKitSms", source_ref: "v#{@version}"]
+    [
+      main: "readme",
+      # Tags in this repo are bare version numbers (`0.1.0`), as in the module
+      # template; a "v#{@version}" ref points at a tag that does not exist and
+      # 404s every "Source" link on HexDocs.
+      source_ref: @version,
+      source_url: @source_url,
+      extras: ["README.md", "CHANGELOG.md", "LICENSE"],
+      groups_for_modules: [
+        Providers: ~r/^PhoenixKitSms\.Providers/,
+        Workers: ~r/^PhoenixKitSms\.Workers\./,
+        Web: ~r/^PhoenixKitSms\.Web\./,
+        Schemas: ~r/^PhoenixKitSms\.Schemas\./
+      ]
+    ]
   end
 end
