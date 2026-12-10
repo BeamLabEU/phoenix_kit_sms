@@ -22,6 +22,53 @@ defmodule PhoenixKitSms.AlertsTest do
     def exists?(_query), do: exit(:timeout)
   end
 
+  defmodule ThrowingRepo do
+    @moduledoc false
+    def exists?(_query), do: throw({:secret, "boom@example.test"})
+  end
+
+  # The test repo, except that telling one chosen person fails: `fail_for/2`.
+  defmodule FaultyRepo do
+    @moduledoc false
+    alias PhoenixKitSms.Test.Repo
+
+    for {name, arity} <- Repo.__info__(:functions), name not in [:all, :insert] do
+      args = Macro.generate_arguments(arity, __MODULE__)
+      def unquote(name)(unquote_splicing(args)), do: Repo.unquote(name)(unquote_splicing(args))
+    end
+
+    # `:raise` — a watcher row without a uuid comes first (core's `create/1`
+    # swallows its own raises, so only one outside it gets out). `:throw` and
+    # `:exit` — writing that person's notification does that.
+    def fail_for(fault, user), do: Process.put(__MODULE__, {fault, user.uuid, user.email})
+
+    def all(queryable, opts \\ []) do
+      rows = Repo.all(queryable, opts)
+
+      case {Process.get(__MODULE__), rows} do
+        {{:raise, _, email}, [%PhoenixKit.Users.Auth.User{} | _]} ->
+          [%{is_active: true, custom_fields: %{}, email: email} | rows]
+
+        _ ->
+          rows
+      end
+    end
+
+    def insert(changeset, opts \\ []) do
+      case {Process.get(__MODULE__), changeset} do
+        {{fault, uuid, email}, %{data: %Notification{}, changes: %{recipient_uuid: uuid}}}
+        when fault == :throw ->
+          throw({:secret, uuid, email})
+
+        {{:exit, uuid, email}, %{data: %Notification{}, changes: %{recipient_uuid: uuid}}} ->
+          exit({:secret, uuid, email})
+
+        _ ->
+          Repo.insert(changeset, opts)
+      end
+    end
+  end
+
   defp notifications(%{uuid: uuid}) do
     Repo.all(from(n in Notification, where: n.recipient_uuid == ^uuid))
   end
@@ -66,6 +113,14 @@ defmodule PhoenixKitSms.AlertsTest do
     after
       0 -> count
     end
+  end
+
+  # Core and the module reach the database through this one from here on. Core
+  # reads settings only when a process is registered under the repo's name.
+  defp use_repo!(repo) do
+    start_supervised!(%{id: repo, start: {Agent, :start_link, [fn -> nil end, [name: repo]]}})
+    Application.put_env(:phoenix_kit, :repo, repo)
+    on_exit(fn -> Application.put_env(:phoenix_kit, :repo, Repo) end)
   end
 
   defp watch!(users) do
@@ -421,8 +476,7 @@ defmodule PhoenixKitSms.AlertsTest do
 
     # A database pool that cannot answer exits instead of raising.
     test "says so when the database pool gives up" do
-      Application.put_env(:phoenix_kit, :repo, ExitingRepo)
-      on_exit(fn -> Application.put_env(:phoenix_kit, :repo, Repo) end)
+      use_repo!(ExitingRepo)
 
       log =
         ExUnit.CaptureLog.capture_log(fn ->
@@ -430,6 +484,41 @@ defmodule PhoenixKitSms.AlertsTest do
         end)
 
       assert log =~ "an alert was not given (exit)"
+    end
+
+    test "does not raise on a throw either, and does not print what was thrown" do
+      use_repo!(ThrowingRepo)
+
+      log =
+        ExUnit.CaptureLog.capture_log(fn ->
+          assert :ok = Alerts.notice("no_connection")
+        end)
+
+      assert log =~ "an alert was not given (throw)"
+      refute log =~ "boom@example.test"
+    end
+  end
+
+  describe "a watcher who cannot be told" do
+    for {fault, named} <- [raise: "KeyError", throw: "throw", exit: "exit"] do
+      test "(#{fault}) does not keep the others from being told" do
+        watch!([user_fixture("a"), user_fixture("b"), user_fixture("c")])
+        # The first one told, so that two are still waiting when it fails.
+        [first | others] = Alerts.watchers()
+
+        FaultyRepo.fail_for(unquote(fault), first)
+        use_repo!(FaultyRepo)
+
+        log =
+          ExUnit.CaptureLog.capture_log(fn ->
+            assert :ok = Alerts.notice("no_connection")
+          end)
+
+        assert Enum.all?(others, &match?([_], notifications(&1)))
+        assert log =~ "a watcher was not told (#{unquote(named)})"
+        refute log =~ first.uuid
+        refute log =~ first.email
+      end
     end
   end
 

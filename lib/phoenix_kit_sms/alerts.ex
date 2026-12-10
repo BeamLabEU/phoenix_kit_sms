@@ -15,9 +15,14 @@ defmodule PhoenixKitSms.Alerts do
   An entry and a notification carry only the kind. Never a number, a text or a
   provider's message.
 
-  Two known edges: inside a caller's own transaction the lock and the
-  notifications join it (a database error among them aborts it), and core
-  announces the activity entry just before the commit.
+  Known edges:
+
+    * inside a caller's own transaction the lock and the notifications join it
+      (a database error among them aborts it);
+    * core announces the activity entry just before the commit;
+    * telling is at most once per kind per UTC day: if it fails after the day's
+      entry is written, that kind stays silent until the next day;
+    * watchers who switched the type off do not fall back to the Owners.
   """
 
   use Gettext, backend: PhoenixKitSms.Gettext
@@ -44,7 +49,7 @@ defmodule PhoenixKitSms.Alerts do
   @doc """
   Writes the activity entry of `kind` (`"limit_user"`, `"limit_global"`,
   `"no_connection"`, `"account_failure"`) and tells the watchers, unless an entry
-  was written today (UTC). Never raises.
+  was written today (UTC). Never raises, exits or throws.
   """
   @spec notice(String.t()) :: :ok
   def notice(kind) when is_map_key(@kinds, kind) do
@@ -58,8 +63,8 @@ defmodule PhoenixKitSms.Alerts do
       Logger.warning("[PhoenixKitSms] an alert was not given (#{inspect(error.__struct__)})")
       :ok
   catch
-    :exit, _ ->
-      Logger.warning("[PhoenixKitSms] an alert was not given (exit)")
+    class, _reason ->
+      Logger.warning("[PhoenixKitSms] an alert was not given (#{class})")
       :ok
   end
 
@@ -130,22 +135,30 @@ defmodule PhoenixKitSms.Alerts do
     )
   end
 
-  # One notification each: the text and the link are in the watcher's language,
-  # not in that of the process (a worker, or the page of whoever sent).
-  defp tell_watchers(kind) do
-    Enum.each(watchers(), fn user ->
-      locale = RecipientLocale.for_rendering(user)
+  defp tell_watchers(kind), do: Enum.each(watchers(), &tell(&1, kind))
 
-      Notifications.create(%{
-        recipient_uuid: user.uuid,
-        type: "sms_alerts",
-        # Kept on the row: core names the switch that sent it from this.
-        metadata: %{"type" => "sms_alerts"},
-        text: text_in(locale, kind),
-        icon: "hero-device-phone-mobile",
-        link: Routes.path("/admin/settings/sms", locale: locale)
-      })
-    end)
+  # One notification each: the text and the link are in the watcher's language,
+  # not in that of the process (a worker, or the page of whoever sent). A failure
+  # for one does not keep the others from being told; only its class is logged,
+  # as the error itself may carry the person's data.
+  defp tell(user, kind) do
+    locale = RecipientLocale.for_rendering(user)
+
+    Notifications.create(%{
+      recipient_uuid: user.uuid,
+      type: "sms_alerts",
+      # Kept on the row: core names the switch that sent it from this.
+      metadata: %{"type" => "sms_alerts"},
+      text: text_in(locale, kind),
+      icon: "hero-device-phone-mobile",
+      link: Routes.path("/admin/settings/sms", locale: locale)
+    })
+  rescue
+    error ->
+      Logger.warning("[PhoenixKitSms] a watcher was not told (#{inspect(error.__struct__)})")
+  catch
+    class, _reason ->
+      Logger.warning("[PhoenixKitSms] a watcher was not told (#{class})")
   end
 
   defp text_in(locale, kind) do

@@ -68,6 +68,11 @@ users are not told; when the list is empty or no chosen watcher is active, every
 active Owner is. A watcher can switch the type "SMS sending problems" off in
 their notification settings.
 
+With no connection chosen at all, notification SMS stop before a log row is
+written, so no alert is raised. For "SMS sending problems" pick in-app, e-mail or
+Telegram, not SMS. A chosen watcher who loses the `sms` permission still gets the
+alerts until unticked on the settings page.
+
 The Auth Token lives in the integration (encrypted by PhoenixKit), never in a
 module setting.
 

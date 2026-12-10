@@ -217,9 +217,10 @@ defmodule PhoenixKitSms.Config do
   end
 
   @doc """
-  Takes `user_uuid` out of `sms_alert_watchers`, under the setting's row lock (a
-  change of the list at the same moment is not lost). `{:ok, :unchanged}` when it
-  was not in the list.
+  Takes `user_uuid` out of `sms_alert_watchers`, reading and writing under the
+  setting's row lock. The settings page saves without that lock (it checks, then
+  writes), so a save at the very same moment can win and put the user back.
+  `{:ok, :unchanged}` when it was not in the list.
   """
   @spec remove_alert_watcher(String.t()) :: {:ok, term()} | {:error, term()}
   def remove_alert_watcher(user_uuid) when is_binary(user_uuid) do

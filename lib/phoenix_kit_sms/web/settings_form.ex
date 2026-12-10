@@ -138,8 +138,10 @@ defmodule PhoenixKitSms.Web.SettingsForm do
   Writes who is told when SMS stop going out, the page's own small form.
   `uuids` is what it sent (the blank value is its "nobody"), `offered` the users
   it listed (anyone else is refused), `loaded` the stored list it started from:
-  when that has changed since, nothing is written. A chosen user who is no
-  candidate any more (deleted meanwhile) is left out.
+  when that is found changed, nothing is written. The check comes before the
+  write, with no lock over both, so a change made at the very same moment can be
+  overwritten. A chosen user who is no candidate any more (deleted meanwhile) is
+  left out.
   """
   @spec save_watchers([term()], [String.t()], [String.t()], String.t() | nil) ::
           :saved | :unchanged | {:error, :not_offered | :changed | :write_failed}
