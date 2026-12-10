@@ -163,10 +163,8 @@ defmodule PhoenixKitSms.Workers.SendWorker do
         finish(row, "blocked", %{error_code: code})
 
       {:held, until} ->
-        case finish(row, "held", %{hold_until: until}) do
-          {{:done, held} = result, effects} -> {result, effects ++ [{:after_hold, held}]}
-          other -> other
-        end
+        {{:done, held} = result, effects} = finish(row, "held", %{hold_until: until})
+        {result, effects ++ [{:after_hold, held}]}
 
       :send ->
         connect(row, now, sync?)

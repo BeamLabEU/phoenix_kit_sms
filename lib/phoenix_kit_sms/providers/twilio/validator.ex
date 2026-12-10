@@ -76,6 +76,6 @@ defmodule PhoenixKitSms.Providers.Twilio.Validator do
 
   defp account_status(_body), do: :ok
 
-  defp base_locale(locale) when is_binary(locale), do: locale |> String.split(["-", "_"]) |> hd()
-  defp base_locale(_locale), do: "en"
+  # `Gettext.get_locale/1` always answers a string.
+  defp base_locale(locale), do: locale |> String.split(["-", "_"]) |> hd()
 end
