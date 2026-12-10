@@ -95,6 +95,14 @@ defmodule PhoenixKitSms do
   @impl PhoenixKit.Module
   def migration_module, do: PhoenixKitSms.Migrations
 
+  @doc """
+  The manifest of the module's tables as its migration chain leaves them, which
+  `mix phoenix_kit.repair` and `mix phoenix_kit.doctor` check them against; see
+  `PhoenixKitSms.ExpectedSchema` (generated, regenerate after any chain change).
+  """
+  @impl PhoenixKit.Module
+  def expected_schema, do: PhoenixKitSms.ExpectedSchema
+
   # The module's workers run on the `sms` queue; the host's Oban config gets it
   # through `mix phoenix_kit.install` / `phoenix_kit.update`.
   @impl PhoenixKit.Module
