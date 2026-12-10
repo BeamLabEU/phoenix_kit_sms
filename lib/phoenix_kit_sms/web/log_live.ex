@@ -175,10 +175,17 @@ defmodule PhoenixKitSms.Web.LogLive do
   defp denied(socket),
     do: put_flash(socket, :error, gettext("You do not have access to the SMS log."))
 
-  # One reload however many status changes arrive before it runs: the mailbox is
-  # in order, so the reload comes after the changes already waiting.
+  # One reload however many status changes arrive before it runs. It waits a
+  # moment (`:log_reload_after_ms`, a second by default): a notification to many
+  # people moves each of their rows three or four times, and a reload per move
+  # would be a permission check and a count and a page query for each, on every
+  # open log page.
   defp schedule_reload(socket) do
-    send(self(), :reload)
+    case Application.get_env(:phoenix_kit_sms, :log_reload_after_ms, 1_000) do
+      0 -> send(self(), :reload)
+      after_ms -> Process.send_after(self(), :reload, after_ms)
+    end
+
     assign(socket, reload_pending?: true)
   end
 

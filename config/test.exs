@@ -58,3 +58,7 @@ config :phoenix_kit_sms, PhoenixKitSms.Test.Endpoint,
   server: false,
   url: [host: "localhost"],
   render_errors: [formats: [html: PhoenixKitSms.Test.Layouts]]
+
+# The log page's reload after a status change runs at once in tests (in a
+# host it waits a second, so a burst of changes is one reload).
+config :phoenix_kit_sms, :log_reload_after_ms, 0
