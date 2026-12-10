@@ -110,6 +110,30 @@ defmodule PhoenixKitSms.Workers.SendWorkerTest do
   end
 
   describe "the gate is run again" do
+    test "unreadable settings leave a queued message available for an Oban retry" do
+      msg = queued!()
+      settings_unreadable!()
+      assert {:error, _} = run(msg)
+      assert reload(msg).status == "queued"
+      refute_received {:twilio_request, _}
+
+      settings_readable!()
+      assert :ok = run(msg)
+      assert reload(msg).status == "sent"
+    end
+
+    for change <- [%{"enabled" => false}, %{"types" => %{}}, %{"phone" => "+37255559999"}] do
+      test "a queued notification respects a later change to #{inspect(change)}" do
+        user = PhoenixKitSms.Fixtures.sms_user()
+        msg = queued!(source: "notification", user_uuid: user.uuid, type_key: "test.type")
+        PhoenixKitSms.Fixtures.put_sms_config(user, unquote(Macro.escape(change)))
+
+        assert :ok = run(msg)
+        assert %Message{status: "blocked", error_code: "turned_off", attempts: 0} = reload(msg)
+        refute_received {:twilio_request, _}
+      end
+    end
+
     test "mode switched to log_only after queueing: logged, no provider call" do
       msg = queued!()
       put_config!(:mode, "log_only")

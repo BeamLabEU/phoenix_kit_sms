@@ -150,4 +150,11 @@ defmodule PhoenixKitSms.Account do
     ChannelConfig.enabled?(config) and is_binary(type_key) and
       ChannelConfig.type_enabled?(config, type_key)
   end
+
+  @doc "Rechecks routing for a stored notification. A summary follows the channel switch."
+  @spec message_routed?(map(), PhoenixKitSms.Schemas.Message.t()) :: boolean()
+  def message_routed?(config, %{summary_count: count}) when is_integer(count),
+    do: routed?(config, nil)
+
+  def message_routed?(config, %{type_key: type_key}), do: routed?(config, type_key)
 end

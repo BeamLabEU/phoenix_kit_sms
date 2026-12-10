@@ -565,7 +565,7 @@ defmodule PhoenixKitSms.Messages do
   # the row's lock, where it counts.
   defp switch_off(%Message{user_uuid: user_uuid, to: number}) when is_binary(user_uuid) do
     with %{} = user <- Account.load(user_uuid),
-         true <- current?(Account.config(user), number) do
+         true <- needs_disabling?(Account.config(user), number) do
       mark = make_ref()
 
       case ChannelConfig.update(user, Account.channel_key(), &disable(&1, number, mark)) do
@@ -583,11 +583,13 @@ defmodule PhoenixKitSms.Messages do
 
   defp switch_off(_message), do: false
 
-  defp current?(config, number),
-    do: config["phone"] == number and config["phone_verified_at"] not in [nil, ""]
+  defp needs_disabling?(config, number) do
+    config["phone"] == number and config["phone_verified_at"] not in [nil, ""] and
+      ChannelConfig.enabled?(config)
+  end
 
   defp disable(config, number, mark) do
-    if current?(config, number) do
+    if needs_disabling?(config, number) do
       Process.put(mark, true)
 
       config

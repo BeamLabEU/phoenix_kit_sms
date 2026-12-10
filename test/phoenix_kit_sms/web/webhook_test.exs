@@ -255,6 +255,21 @@ defmodule PhoenixKitSms.Web.WebhookTest do
     refute inspect(meta) =~ "55551234"
   end
 
+  test "an account failure reported after acceptance alerts the watcher once", ctx do
+    owner = PhoenixKitSms.Fixtures.owner_fixture()
+    params = status(ctx.sid, "undelivered", %{"ErrorCode" => "30002"})
+    for _ <- 1..2, do: assert(callback(ctx.msg, ctx.integration, params).status == 200)
+
+    assert [_] = Repo.all(from(e in Entry, where: e.action == "sms.account_failure"))
+
+    assert [_] =
+             Repo.all(
+               from(n in PhoenixKit.Notifications.Notification,
+                 where: n.recipient_uuid == ^owner.uuid and n.metadata["type"] == "sms_alerts"
+               )
+             )
+  end
+
   test "an unknown error code does not call it", ctx do
     params = status(ctx.sid, "undelivered", %{"ErrorCode" => "99999"})
     assert callback(ctx.msg, ctx.integration, params).status == 200

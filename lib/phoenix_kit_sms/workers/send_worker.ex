@@ -21,6 +21,8 @@ defmodule PhoenixKitSms.Workers.SendWorker do
      * older than 24 hours → `blocked`/`stale`;
      * `PhoenixKitSms.Gate.decide/2` again: `logged`, `blocked` or `held` end
        it here;
+     * a queued notification whose number or routing no longer matches the
+       recipient's settings → `blocked`/`turned_off`;
      * no usable connection → retried with a growing delay for an hour from the
        time the row was queued, then `failed`/`no_connection`;
      * `PhoenixKitSms.Limits.check_and_mark_sending/2` — under the locks, in the
@@ -50,7 +52,18 @@ defmodule PhoenixKitSms.Workers.SendWorker do
 
   import Ecto.Query
 
-  alias PhoenixKitSms.{Alerts, CallbackUrl, Config, Gate, Limits, Messages, Providers, UUID}
+  alias PhoenixKitSms.{
+    Account,
+    Alerts,
+    CallbackUrl,
+    Config,
+    Gate,
+    Limits,
+    Messages,
+    Providers,
+    UUID
+  }
+
   alias PhoenixKitSms.Schemas.Message
 
   require Logger
@@ -68,14 +81,10 @@ defmodule PhoenixKitSms.Workers.SendWorker do
 
   @impl Oban.Worker
   def perform(%Oban.Job{args: %{"message_uuid" => uuid}}) do
-    if PhoenixKitSms.enabled?() do
-      case run(uuid) do
-        {:retry, seconds, _row} -> {:snooze, seconds}
-        {:error, reason} -> {:error, reason}
-        {:done, _row} -> :ok
-      end
-    else
-      :ok
+    case run(uuid) do
+      {:retry, seconds, _row} -> {:snooze, seconds}
+      {:error, reason} -> {:error, reason}
+      {:done, _row} -> :ok
     end
   end
 
@@ -91,14 +100,22 @@ defmodule PhoenixKitSms.Workers.SendWorker do
   """
   @spec run(String.t(), keyword()) :: result()
   def run(uuid, opts \\ []) do
-    case prepare(uuid, opts) do
-      {:send, row, conn} -> deliver(row, conn, opts)
-      other -> other
+    cond do
+      not Config.readable?() -> {:error, "settings unreadable"}
+      PhoenixKitSms.enabled?() -> send_when_enabled(uuid, opts)
+      true -> {:done, nil}
     end
   rescue
     exception -> failed_step(exception.__struct__)
   catch
     kind, _reason -> failed_step(kind)
+  end
+
+  defp send_when_enabled(uuid, opts) do
+    case prepare(uuid, opts) do
+      {:send, row, conn} -> deliver(row, conn, opts)
+      other -> other
+    end
   end
 
   defp failed_step(class) do
@@ -167,9 +184,23 @@ defmodule PhoenixKitSms.Workers.SendWorker do
         {result, effects ++ [{:after_hold, held}]}
 
       :send ->
-        connect(row, now, sync?)
+        authorize_recipient(row, now, sync?)
     end
   end
+
+  # Preferences and the confirmed number can change while the send job waits.
+  defp authorize_recipient(%Message{source: "notification", to: to} = row, now, sync?) do
+    with {:ok, user} <- Account.fetch(row.user_uuid),
+         {:ok, ^to} <- Account.number_for(user),
+         true <- Account.message_routed?(Account.config(user), row) do
+      connect(row, now, sync?)
+    else
+      {:error, :lookup} -> {{:error, "recipient lookup failed"}, []}
+      _ -> finish(row, "blocked", %{error_code: "turned_off"})
+    end
+  end
+
+  defp authorize_recipient(row, now, sync?), do: connect(row, now, sync?)
 
   defp connect(row, now, sync?) do
     case Providers.fetch(row.integration_uuid || Config.integration_uuid()) do

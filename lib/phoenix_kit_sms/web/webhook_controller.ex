@@ -19,7 +19,7 @@ defmodule PhoenixKitSms.Web.WebhookController do
   another integration or whose provider id differs, and a callback without a
   status are `200` with nothing written. Otherwise the callback is stored as an
   event and may move the status (`PhoenixKitSms.Messages.record_callback/4`);
-  a number-level failure calls `PhoenixKitSms.Messages.on_number_failure/1`.
+  number failures disable the affected channel and account failures alert the watchers.
 
   The request body, the signature and the numbers in it are never logged.
   """
@@ -28,7 +28,7 @@ defmodule PhoenixKitSms.Web.WebhookController do
 
   require Logger
 
-  alias PhoenixKitSms.{CallbackUrl, Messages, Providers, UUID}
+  alias PhoenixKitSms.{Alerts, CallbackUrl, Messages, Providers, UUID}
 
   def twilio(conn, %{"integration_uuid" => integration}) do
     if PhoenixKitSms.enabled?() do
@@ -71,7 +71,7 @@ defmodule PhoenixKitSms.Web.WebhookController do
          true <- row.integration_uuid == integration,
          true <- row.provider_message_id in [nil, parsed.provider_message_id] do
       case Messages.record_callback(row, parsed, params, provider: connection.provider) do
-        {:ok, moved} -> number_failure(moved, connection.module)
+        {:ok, moved} -> handle_failure(moved, connection.module)
         _ -> :ok
       end
     end
@@ -79,15 +79,18 @@ defmodule PhoenixKitSms.Web.WebhookController do
     reply(conn, 200)
   end
 
-  defp number_failure(%{status: status, error_code: code} = row, module)
+  defp handle_failure(%{status: status, error_code: code} = row, module)
        when status in ~w(failed undelivered) do
-    if function_exported?(module, :failure_kind, 1) and module.failure_kind(code) == :number,
-      do: Messages.on_number_failure(row)
-
-    :ok
+    if function_exported?(module, :failure_kind, 1) do
+      case module.failure_kind(code) do
+        :number -> Messages.on_number_failure(row)
+        :account -> Alerts.notice("account_failure")
+        _ -> :ok
+      end
+    end
   end
 
-  defp number_failure(_row, _module), do: :ok
+  defp handle_failure(_row, _module), do: :ok
 
   defp reply(conn, status), do: Plug.Conn.send_resp(conn, status, "")
 end

@@ -47,7 +47,6 @@ defmodule PhoenixKitSms.Workers.ReleaseWorker do
 
   import Ecto.Query
 
-  alias PhoenixKit.Notifications.ChannelConfig
   alias PhoenixKit.RepoHelper
   alias PhoenixKit.Utils.RecipientLocale
   alias PhoenixKit.Utils.Routes
@@ -213,7 +212,9 @@ defmodule PhoenixKitSms.Workers.ReleaseWorker do
     config = if user, do: Account.config(user), else: %{}
 
     {live, off} =
-      Enum.split_with(rows, fn row -> match?({:ok, _}, number) and routed?(config, row) end)
+      Enum.split_with(rows, fn row ->
+        match?({:ok, _}, number) and Account.message_routed?(config, row)
+      end)
 
     blocked = Enum.flat_map(off, &block(&1, "turned_off"))
 
@@ -225,13 +226,6 @@ defmodule PhoenixKitSms.Workers.ReleaseWorker do
         blocked
     end
   end
-
-  # A summary stands for notifications the person already chose: only the
-  # channel's own switch can stop it.
-  defp routed?(config, %Message{summary_count: count}) when is_integer(count),
-    do: ChannelConfig.enabled?(config)
-
-  defp routed?(config, %Message{type_key: type_key}), do: Account.routed?(config, type_key)
 
   defp send_live(repo, live, user, user_uuid, number, now) do
     if length(live) >= Config.summary_threshold(),

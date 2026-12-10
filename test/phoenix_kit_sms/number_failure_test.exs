@@ -62,6 +62,7 @@ defmodule PhoenixKitSms.NumberFailureTest do
     row = failed!(user)
     assert :ok = Messages.on_number_failure(row)
 
+    assert :ok = Messages.on_number_failure(failed!(user))
     assert [entry] = entries()
     assert entry.resource_uuid == row.uuid
     assert entry.metadata["error_code"] == "30005"
@@ -164,10 +165,11 @@ defmodule PhoenixKitSms.NumberFailureTest do
       stub_twilio(fn _ -> {400, %{"code" => 21_211, "message" => "invalid number"}} end)
 
       {:ok, row} =
-        PhoenixKitSms.send("+37255550000", "Tere", user_uuid: user.uuid, source: "notification")
+        PhoenixKitSms.send("+37255550000", "Tere", user_uuid: user.uuid)
 
       assert :ok = perform_job(SendWorker, %{"message_uuid" => row.uuid})
 
+      assert %Message{status: "failed", error_code: "21211"} = reload(row)
       assert sms_config(user)["enabled"] == true
     end
 
