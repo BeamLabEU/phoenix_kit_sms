@@ -34,8 +34,7 @@ defmodule PhoenixKitSms.Web.ProfileLive do
 
   alias PhoenixKit.Settings
   alias PhoenixKit.Users.Auth.Scope
-  alias PhoenixKit.Utils.Routes
-  alias PhoenixKitSms.{Account, Config, Phone, Verification}
+  alias PhoenixKitSms.{Account, Config, Paths, Phone, Verification}
   alias PhoenixKitWeb.Components.LayoutWrapper
   alias PhoenixKitWeb.Components.ProfileSettingsTabs
   alias PhoenixKitWeb.Users.MultiSession
@@ -48,7 +47,7 @@ defmodule PhoenixKitSms.Web.ProfileLive do
   def mount(_params, session, socket) do
     case signed_in_user(socket) do
       nil ->
-        {:ok, redirect(socket, to: Routes.path("/users/log-in"))}
+        {:ok, redirect(socket, to: Paths.log_in())}
 
       user ->
         {:ok,
@@ -59,10 +58,10 @@ defmodule PhoenixKitSms.Web.ProfileLive do
            page_title: gettext("SMS"),
            page_subtitle: gettext("The number your text messages go to"),
            page_section: gettext("Profile Settings"),
-           page_section_path: Routes.path("/profile/settings"),
+           page_section_path: Paths.profile_settings(),
            project_title: Settings.get_project_title(),
-           url_path: Routes.path("/profile/settings/sms"),
-           matrix_path: Routes.path("/profile/settings/notifications"),
+           url_path: Paths.profile(),
+           matrix_path: Paths.notification_settings(),
            phone_error: nil,
            code_error: nil,
            shown_code: nil

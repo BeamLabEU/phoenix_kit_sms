@@ -42,8 +42,7 @@ defmodule PhoenixKitSms.NotificationChannel do
   use Gettext, backend: PhoenixKitSms.Gettext
 
   alias PhoenixKit.Notifications.Messages, as: OperatorMessages
-  alias PhoenixKit.Utils.Routes
-  alias PhoenixKitSms.{Account, Text}
+  alias PhoenixKitSms.{Account, Paths, Text}
 
   require Logger
 
@@ -75,7 +74,7 @@ defmodule PhoenixKitSms.NotificationChannel do
 
   def connect_path do
     safely(
-      fn -> if PhoenixKitSms.enabled?(), do: Routes.path("/profile/settings/sms") end,
+      fn -> if PhoenixKitSms.enabled?(), do: Paths.profile() end,
       nil
     )
   end

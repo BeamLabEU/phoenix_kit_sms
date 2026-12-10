@@ -29,8 +29,7 @@ defmodule PhoenixKitSms.Web.LogLive do
 
   alias PhoenixKit.PubSub.Manager, as: PubSub
   alias PhoenixKit.Users.Auth
-  alias PhoenixKit.Utils.Routes
-  alias PhoenixKitSms.{Config, Messages}
+  alias PhoenixKitSms.{Config, Messages, Paths}
   alias PhoenixKitSms.Schemas.Message
   alias PhoenixKitSms.Web.Access
 
@@ -57,8 +56,8 @@ defmodule PhoenixKitSms.Web.LogLive do
          zone: zone(),
          # The permission was just checked: the first `handle_params` need not ask again.
          access_fresh?: true,
-         settings_path: Routes.path("/admin/settings/sms"),
-         base_path: Routes.path("/admin/sms"),
+         settings_path: Paths.settings(),
+         base_path: Paths.log(),
          filters: %{status: "", source: "", period: "", page: 1},
          number: "",
          user: "",
@@ -74,7 +73,7 @@ defmodule PhoenixKitSms.Web.LogLive do
       {:ok,
        socket
        |> put_flash(:error, gettext("You do not have access to the SMS log."))
-       |> push_navigate(to: Routes.path("/admin"))}
+       |> push_navigate(to: Paths.admin_home())}
     end
   end
 
@@ -169,7 +168,7 @@ defmodule PhoenixKitSms.Web.LogLive do
 
     socket
     |> put_flash(:error, gettext("You do not have access to the SMS log."))
-    |> push_navigate(to: Routes.path("/admin"))
+    |> push_navigate(to: Paths.admin_home())
   end
 
   defp denied(socket),

@@ -34,8 +34,8 @@ defmodule PhoenixKitSms.Alerts do
   alias PhoenixKit.Notifications
   alias PhoenixKit.RepoHelper
   alias PhoenixKit.Users.{Auth, Permissions, Roles}
-  alias PhoenixKit.Utils.{RecipientLocale, Routes}
-  alias PhoenixKitSms.Config
+  alias PhoenixKit.Utils.RecipientLocale
+  alias PhoenixKitSms.{Config, Paths}
 
   require Logger
 
@@ -151,7 +151,7 @@ defmodule PhoenixKitSms.Alerts do
       metadata: %{"type" => "sms_alerts"},
       text: text_in(locale, kind),
       icon: "hero-device-phone-mobile",
-      link: Routes.path("/admin/settings/sms", locale: locale)
+      link: Paths.settings(locale: locale)
     })
   rescue
     error ->

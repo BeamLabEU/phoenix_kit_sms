@@ -46,7 +46,7 @@ defmodule PhoenixKitSms.Web.SettingsLive do
   alias PhoenixKit.PubSub.Manager, as: PubSub
   alias PhoenixKit.Utils.Routes
   alias PhoenixKit.Utils.TimeZone
-  alias PhoenixKitSms.{Alerts, CallbackUrl, Config, Health, Messages, Phone}
+  alias PhoenixKitSms.{Alerts, CallbackUrl, Config, Health, Messages, Paths, Phone}
   alias PhoenixKitSms.Web.{Access, SettingsForm}
   alias PhoenixKitWeb.Actor
 
@@ -68,9 +68,9 @@ defmodule PhoenixKitSms.Web.SettingsLive do
          page_title: gettext("SMS"),
          page_subtitle: gettext("Settings of text messages"),
          page_section: gettext("Settings"),
-         page_section_path: Routes.path("/admin/settings"),
-         log_path: Routes.path("/admin/sms"),
-         integrations_path: Routes.path("/admin/settings/integrations"),
+         page_section_path: Paths.admin_settings(),
+         log_path: Paths.log(),
+         integrations_path: Paths.integrations(),
          errors: [],
          pending: nil,
          timezone_refused?: false,
@@ -82,7 +82,7 @@ defmodule PhoenixKitSms.Web.SettingsLive do
       {:ok,
        socket
        |> put_flash(:error, gettext("You do not have access to the SMS settings."))
-       |> push_navigate(to: Routes.path("/admin"))}
+       |> push_navigate(to: Paths.admin_home())}
     end
   end
 
@@ -130,7 +130,7 @@ defmodule PhoenixKitSms.Web.SettingsLive do
       %{uuid: ^uuid} = result ->
         if Access.allowed?(socket),
           do: {:noreply, assign(socket, :test_result, test_result(Messages.get(uuid), result))},
-          else: {:noreply, denied(socket) |> push_navigate(to: Routes.path("/admin"))}
+          else: {:noreply, denied(socket) |> push_navigate(to: Paths.admin_home())}
 
       _other ->
         {:noreply, socket}
