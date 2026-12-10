@@ -115,7 +115,7 @@ defmodule PhoenixKitSms.Web.SettingsForm do
   Returns the keys written, or `{:error, key, written}` for the first that could
   not be (the values were checked before, so this is a database failure) with the
   keys written before it — they stay written, and the caller records them.
-  `put` is the write, `Config.put/3`.
+  `put` is the write, `PhoenixKitSms.Config.put/3`.
   """
   @spec save(changes(), String.t() | nil, (atom(), term(), keyword() -> term())) ::
           {:ok, [atom()]} | {:error, atom(), [atom()]}

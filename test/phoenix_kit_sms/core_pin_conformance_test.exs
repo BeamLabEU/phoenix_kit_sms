@@ -15,6 +15,8 @@ defmodule PhoenixKitSms.CorePinConformanceTest do
   module is built against, the ceiling open through every core 3.x.
   """
 
+  alias Mix.Dep.Lock
+
   @floor "3.10.0"
   @must_admit ["3.10.0", "3.10.1", "3.11.0", "3.99.9"]
   @must_reject ["2.65.0", "3.0.0", "3.9.9", "4.0.0"]
@@ -50,7 +52,7 @@ defmodule PhoenixKitSms.CorePinConformanceTest do
       :ok
     else
       [_match, floor] = Regex.run(~r/>=\s*(\d+\.\d+\.\d+)/, committed_requirement())
-      locked = Mix.Dep.Lock.read() |> Map.fetch!(:phoenix_kit) |> elem(2)
+      locked = Lock.read() |> Map.fetch!(:phoenix_kit) |> elem(2)
 
       assert locked == floor, """
       mix.lock resolves phoenix_kit #{locked}, not the floor #{floor}.

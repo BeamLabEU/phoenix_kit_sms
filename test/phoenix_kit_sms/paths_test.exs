@@ -1,13 +1,14 @@
 defmodule PhoenixKitSms.PathsTest do
   use ExUnit.Case, async: true
 
+  alias PhoenixKit.Utils.Routes
   alias PhoenixKitSms.Paths
 
   test "every path goes through core's Routes (the test host mounts PhoenixKit at the root)" do
-    assert Paths.log() == PhoenixKit.Utils.Routes.path("/admin/sms")
-    assert Paths.settings() == PhoenixKit.Utils.Routes.path("/admin/settings/sms")
-    assert Paths.profile() == PhoenixKit.Utils.Routes.path("/profile/settings/sms")
-    assert Paths.admin_home() == PhoenixKit.Utils.Routes.path("/admin")
+    assert Paths.log() == Routes.path("/admin/sms")
+    assert Paths.settings() == Routes.path("/admin/settings/sms")
+    assert Paths.profile() == Routes.path("/profile/settings/sms")
+    assert Paths.admin_home() == Routes.path("/admin")
   end
 
   test "the admin pages' paths match the tabs core mounts them from" do

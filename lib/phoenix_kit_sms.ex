@@ -97,8 +97,9 @@ defmodule PhoenixKitSms do
 
   @doc """
   The manifest of the module's tables as its migration chain leaves them, which
-  `mix phoenix_kit.repair` and `mix phoenix_kit.doctor` check them against; see
-  `PhoenixKitSms.ExpectedSchema` (generated, regenerate after any chain change).
+  `mix phoenix_kit.repair` and `mix phoenix_kit.doctor` check them against. It
+  is generated (`lib/phoenix_kit_sms/expected_schema.ex`): regenerate it after
+  any change to the chain.
   """
   @impl PhoenixKit.Module
   def expected_schema, do: PhoenixKitSms.ExpectedSchema
