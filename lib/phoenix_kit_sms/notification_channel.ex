@@ -20,8 +20,7 @@ defmodule PhoenixKitSms.NotificationChannel do
 
   The operator's wording for the type and language
   (`PhoenixKit.Notifications.Messages.for_message/3`, Settings → Notifications →
-  Messages) when the running core has editable wording for channels like this,
-  else the default `{{title}}: {{text}} {{url}}`. Rendered as one clean line
+  Messages), else the default `{{title}}: {{text}} {{url}}`. Rendered as one clean line
   (`PhoenixKitSms.Text.render/2`) and cut to the module's limit with the link
   kept whole (`PhoenixKitSms.Text.fit/2`, R16, R29).
 
@@ -32,9 +31,7 @@ defmodule PhoenixKitSms.NotificationChannel do
   `deliver/2` answers `{:error, {:transient, _}}`. `configured?/2` answers
   `true`, with a warning, when it cannot find out: core drops the notification
   of a channel that answers `false`, while `deliver/2` checks the same things
-  again and has its failures retried. The four `message_*` callbacks exist only
-  on a core that knows them; this module is written without `@impl` so it
-  compiles without a warning on both.
+  again and has its failures retried.
   """
 
   @behaviour PhoenixKit.Notifications.Channel
@@ -49,12 +46,16 @@ defmodule PhoenixKitSms.NotificationChannel do
   @default "{{title}}: {{text}} {{url}}"
   @limit 480
 
+  @impl true
   def key, do: "sms"
 
+  @impl true
   def label, do: safely(fn -> gettext("SMS") end, "SMS")
 
+  @impl true
   def icon, do: "hero-device-phone-mobile"
 
+  @impl true
   def configured?(user_uuid, config) do
     case Account.readiness(user_uuid, config) do
       {:ok, _number} -> true
@@ -72,6 +73,7 @@ defmodule PhoenixKitSms.NotificationChannel do
     true
   end
 
+  @impl true
   def connect_path do
     safely(
       fn -> if PhoenixKitSms.enabled?(), do: Paths.profile() end,
@@ -81,6 +83,7 @@ defmodule PhoenixKitSms.NotificationChannel do
 
   # ── delivery ──────────────────────────────────────────────────────────
 
+  @impl true
   def deliver(%{visible: false}, _config), do: :ok
 
   def deliver(envelope, config) do
@@ -139,9 +142,10 @@ defmodule PhoenixKitSms.NotificationChannel do
     end
   end
 
-  # One row per source and recipient (R3). Without a source id (a core that does
-  # not give one) a guess would swallow two legitimate identical messages, so
-  # there is no key (R26).
+  # One row per source and recipient (R3): core gives every delivery the id of
+  # what caused it. For an envelope without one (the field is optional in core's
+  # type) a guess would swallow two legitimate identical messages, so there is
+  # no key (R26).
   defp dedup(%{source_uuid: source, recipient_uuid: recipient})
        when is_binary(source) and source != "" and is_binary(recipient),
        do: [dedup_key: "n:" <> source <> ":" <> recipient]
@@ -170,23 +174,16 @@ defmodule PhoenixKitSms.NotificationChannel do
   end
 
   defp wording(envelope) do
-    if editable_wording?() do
-      locale = envelope[:content_locale] || envelope[:locale]
-      OperatorMessages.for_message(envelope[:type_key], key(), locale)
-    else
-      %{}
-    end
+    locale = envelope[:content_locale] || envelope[:locale]
+    OperatorMessages.for_message(envelope[:type_key], key(), locale)
   end
-
-  # A core that has the channel's own wording on its Messages page (and gives
-  # a notification's source id) — the one that has `Channels.shown/0`.
-  defp editable_wording?, do: PhoenixKitSms.Health.core_dedup?()
 
   defp error_class(%Ecto.Changeset{}), do: :invalid_row
   defp error_class(reason) when is_atom(reason), do: reason
 
   # ── what the operator may write (core's Messages page) ────────────────
 
+  @impl true
   def message_spec do
     safely(
       fn -> %{parts: ["text"], variables: ~w(title text url), limits: %{"text" => @limit}} end,
@@ -194,8 +191,10 @@ defmodule PhoenixKitSms.NotificationChannel do
     )
   end
 
+  @impl true
   def message_defaults(_locale), do: %{"text" => @default}
 
+  @impl true
   def message_preview(parts, sample, _locale) do
     safely(
       fn ->
@@ -216,6 +215,7 @@ defmodule PhoenixKitSms.NotificationChannel do
 
   # `locale` is the language being edited. The note is interface text, so it is
   # in the operator's own locale (the process's), not in that language.
+  @impl true
   def message_note(parts, _locale) do
     safely(fn -> parts |> part() |> Kernel.||(@default) |> Text.note() end, nil)
   end

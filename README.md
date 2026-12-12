@@ -15,7 +15,7 @@ notification channel and each person's own SMS tab.
 | Dependency | Version |
 |---|---|
 | Elixir | `~> 1.18` |
-| PhoenixKit | `>= 3.10.0 and < 4.0.0` |
+| PhoenixKit | `>= 3.12.0 and < 4.0.0` |
 | Phoenix LiveView | `~> 1.1` |
 | Oban | the host's, through PhoenixKit (queue `sms`) |
 | A Twilio account | Account SID, Auth Token and a sender number |
@@ -159,7 +159,8 @@ Both are behind the `sms` permission (core mounts them from the tabs' `live_view
 - **Settings → SMS** (`/admin/settings/sms`): the connection (only providers that
   can send SMS), the mode and the allowed numbers, working hours, daily limits,
   how long the log is kept, the address the provider reports delivery to, who is
-  told when SMS stop going out, and a test send. Switching to `live` asks for a
+  told when SMS stop going out, and a test send. The Settings overview lists the
+  page and its search finds these settings by name. Switching to `live` asks for a
   second, explicit click. Banners say what is wrong around the module: not in
   `live` mode, no working connection, the host's Oban does not run the `sms`
   queue, no time zone for the working hours.
@@ -202,9 +203,10 @@ There is no inbound STOP handling: that a number replied STOP is learned from th
 provider's error 21610 on the next send to it; for a message sent to a user, that
 switches their SMS channel off.
 
-Duplicate protection (one SMS per notification and recipient) and editable wording
-need a PhoenixKit core that has them; on an older core the default wording
-`{{title}}: {{text}} {{url}}` is used.
+One SMS goes out per notification and recipient, however often the delivery is
+retried. The wording is the operator's, per notification type and language
+(Settings → Notifications → Messages, with a preview and the count of SMS parts);
+where nothing was written it is `{{title}}: {{text}} {{url}}`.
 
 ## Test mode
 

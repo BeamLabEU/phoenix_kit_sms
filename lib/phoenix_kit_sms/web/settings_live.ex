@@ -491,7 +491,6 @@ defmodule PhoenixKitSms.Web.SettingsLive do
       connection_state: Health.connection_state(connections),
       queue_missing?: Health.queue_missing?(),
       timezone_missing?: Health.timezone_missing?(),
-      core_dedup?: Health.core_dedup?(),
       callback: callback()
     )
     |> assign_watchers()
@@ -623,11 +622,6 @@ defmodule PhoenixKitSms.Web.SettingsLive do
       <.banner :if={@timezone_missing? or @timezone_refused?} id="sms-timezone-banner">
         {gettext(
           "Working hours need a time zone, and none is set. Until one is chosen, messages that wait for working hours are held."
-        )}
-      </.banner>
-      <.banner :if={not @core_dedup?} id="sms-core-note" kind="info">
-        {gettext(
-          "Protection against the same notification being sent twice needs a newer PhoenixKit; with this one it is off."
         )}
       </.banner>
 

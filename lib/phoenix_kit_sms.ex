@@ -258,7 +258,16 @@ defmodule PhoenixKitSms do
     ]
   end
 
-  @doc "The settings tab, `/admin/settings/sms`."
+  @doc """
+  The settings tab, `/admin/settings/sms`.
+
+  Its `metadata` is what core's Settings overview and its search read
+  (`PhoenixKit.Dashboard.SettingsCatalog`): a sentence under the section's name,
+  and the page's blocks with the settings inside them. The page has no tabs of
+  its own, so every group opens the page. Each label is the one the page shows
+  (a test fails when one is no longer there); the keywords are never shown or
+  translated.
+  """
   @impl PhoenixKit.Module
   def settings_tabs do
     [
@@ -273,9 +282,63 @@ defmodule PhoenixKitSms do
         parent: :admin_settings,
         permission: module_key(),
         match: :exact,
-        live_view: {PhoenixKitSms.Web.SettingsLive, :index}
+        live_view: {PhoenixKitSms.Web.SettingsLive, :index},
+        metadata: settings_metadata()
       )
     ]
+  end
+
+  defp settings_metadata do
+    %{
+      description:
+        gettext_noop("The connection, the mode, working hours and daily limits of text messages"),
+      keywords: "sms twilio text message phone",
+      search: [
+        %{
+          label: gettext_noop("Connection"),
+          keywords: "twilio provider webhook callback",
+          items: [
+            gettext_noop("Connection used for sending"),
+            gettext_noop("Address the provider reports delivery to")
+          ]
+        },
+        %{
+          label: gettext_noop("Mode"),
+          keywords: "test allowlist",
+          items: [
+            gettext_noop("Log only"),
+            gettext_noop("Allowed numbers only"),
+            gettext_noop("Live"),
+            gettext_noop("Allowed numbers")
+          ]
+        },
+        %{
+          label: gettext_noop("Working hours"),
+          keywords: "schedule quiet timezone",
+          items: [
+            gettext_noop("Hold notification SMS outside working hours"),
+            gettext_noop("Opens at"),
+            gettext_noop("Closes at"),
+            gettext_noop("Time zone")
+          ]
+        },
+        %{
+          label: gettext_noop("Limits and the log"),
+          keywords: "cap quota retention",
+          items: [
+            gettext_noop("Limit per number per day"),
+            gettext_noop("Limit for the site per day"),
+            gettext_noop("Keep the log, days"),
+            gettext_noop("Summary from how many held SMS")
+          ]
+        },
+        %{
+          label: gettext_noop("Who is told when SMS stop going out"),
+          keywords: "alerts watchers"
+        },
+        %{label: gettext_noop("Send a test SMS")}
+      ]
+    }
   end
 
   @doc """

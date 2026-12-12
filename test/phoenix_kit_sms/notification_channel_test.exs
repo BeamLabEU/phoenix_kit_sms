@@ -49,18 +49,15 @@ defmodule PhoenixKitSms.NotificationChannelTest do
     end
 
     test "the profile tab, as core reads it" do
-      if Code.ensure_loaded?(PhoenixKit.ProfileSettingsTab) and
-           function_exported?(PhoenixKit.ProfileSettingsTab, :from_module, 1) do
-        assert [tab] = PhoenixKit.ProfileSettingsTab.from_module(PhoenixKitSms)
-        assert tab.id == "sms"
-        assert tab.after == "notifications"
-        assert match?({PhoenixKitSms.Web.ProfileLive, _}, tab.live_view)
-        assert tab.icon == "hero-device-phone-mobile"
-        # the label is computed at render time, after the locale is set
-        assert is_function(tab.label, 0) or is_binary(tab.label)
-        # and the page the channel sends people to is this tab
-        assert NotificationChannel.connect_path() =~ "/profile/settings/#{tab.id}"
-      end
+      assert [tab] = PhoenixKit.ProfileSettingsTab.from_module(PhoenixKitSms)
+      assert tab.id == "sms"
+      assert tab.after == "notifications"
+      assert match?({PhoenixKitSms.Web.ProfileLive, _}, tab.live_view)
+      assert tab.icon == "hero-device-phone-mobile"
+      # the label is computed at render time, after the locale is set
+      assert is_function(tab.label, 0) or is_binary(tab.label)
+      # and the page the channel sends people to is this tab
+      assert NotificationChannel.connect_path() =~ "/profile/settings/#{tab.id}"
     end
 
     test "connect_path/0 is nil while the module is off" do
@@ -319,7 +316,7 @@ defmodule PhoenixKitSms.NotificationChannelTest do
       assert String.length(row.body) <= 480
     end
 
-    test "operator wording is used when core has it, else the default", %{user: user} do
+    test "the operator's wording replaces the default", %{user: user} do
       live!()
 
       {:ok, _} =
@@ -329,13 +326,8 @@ defmodule PhoenixKitSms.NotificationChannelTest do
           "notifications"
         )
 
-      expected =
-        if PhoenixKitSms.Health.core_dedup?(),
-          do: "Hey: Moved to production",
-          else: "Order 7: Moved to production https://sms.example.org/orders/7"
-
       assert :ok = NotificationChannel.deliver(envelope(user), sms_config(user))
-      assert [%{body: ^expected}] = rows(user)
+      assert [%{body: "Hey: Moved to production"}] = rows(user)
     end
 
     test "a number that does not normalise is not retried", %{user: user} do

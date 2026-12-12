@@ -1,9 +1,8 @@
 defmodule PhoenixKitSms.Health do
   @moduledoc """
   Checks of the setup around the module that the settings page turns into
-  banners: whether the host's Oban runs the module's queue, whether core can give
-  a notification a source id (duplicate protection), whether the working window
-  has a time zone, and what the chosen connection is.
+  banners: whether the host's Oban runs the module's queue, whether the working
+  window has a time zone, and what the chosen connection is.
 
   None of them writes anything or raises.
   """
@@ -14,16 +13,11 @@ defmodule PhoenixKitSms.Health do
   Whether the host's Oban runs queues but not the module's: rows would sit in
   `queued` with nothing to send them. A node that runs no queues at all (a web
   node, a test) is missing nothing — core's own rule (`PhoenixKit.ObanQueues.missing/2`).
-  When Oban is not running or core does not know the rule, it is `false`.
+  When Oban is not running, it is `false`.
   """
   @spec queue_missing?() :: boolean()
   def queue_missing? do
-    if Code.ensure_loaded?(PhoenixKit.ObanQueues) and
-         function_exported?(PhoenixKit.ObanQueues, :missing, 2) do
-      queue_missing?(Oban.config().queues)
-    else
-      false
-    end
+    queue_missing?(Oban.config().queues)
   rescue
     _ -> false
   catch
@@ -38,16 +32,6 @@ defmodule PhoenixKitSms.Health do
           do: %{name: name, limit: limit, kind: nil, owner: PhoenixKitSms}
 
     PhoenixKit.ObanQueues.missing([queues: queues], declared) != []
-  end
-
-  @doc """
-  Whether the running core gives a notification channel the id of what caused it
-  (`source_uuid`), which the module's duplicate protection needs. A core that has
-  `Channels.shown/0` has it.
-  """
-  @spec core_dedup?(module()) :: boolean()
-  def core_dedup?(channels \\ PhoenixKit.Notifications.Channels) do
-    Code.ensure_loaded?(channels) and function_exported?(channels, :shown, 0)
   end
 
   @doc "Whether the working window is on but has no valid time zone to count in."

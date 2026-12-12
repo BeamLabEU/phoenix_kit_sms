@@ -97,6 +97,22 @@ defmodule PhoenixKitSms.Web.SettingsLiveTest do
     end
   end
 
+  describe "what the tab says about the page (core's Settings overview and search)" do
+    test "every label is one the page shows", %{conn: conn} do
+      {:ok, _view, html} = live(conn, @path)
+      text = html |> LazyHTML.from_fragment() |> LazyHTML.text()
+
+      assert [%{metadata: %{search: groups}}] = PhoenixKitSms.settings_tabs()
+      labels = Enum.flat_map(groups, &[&1.label | Map.get(&1, :items, [])])
+      assert length(labels) > 15
+
+      for label <- labels do
+        assert text =~ label,
+               "#{inspect(label)} is named by the settings tab but is not on the page"
+      end
+    end
+  end
+
   describe "connections" do
     test "lists the connections of providers that can send SMS, and only those", %{
       conn: conn,
@@ -616,23 +632,6 @@ defmodule PhoenixKitSms.Web.SettingsLiveTest do
         render_hook(view, "validate", %{"settings" => %{field => ["0"]}})
         assert has_element?(view, "#sms-settings-form"), field
       end
-    end
-  end
-
-  describe "health checks" do
-    # Stand-ins for core's `Channels`: the suite runs against cores with and
-    # without `shown/0`.
-    defmodule ChannelsWithShown do
-      def shown, do: []
-    end
-
-    defmodule ChannelsWithoutShown do
-      def list, do: []
-    end
-
-    test "duplicate protection is noted only for a core that cannot give a source id" do
-      assert Health.core_dedup?(ChannelsWithShown)
-      refute Health.core_dedup?(ChannelsWithoutShown)
     end
   end
 

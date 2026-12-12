@@ -65,8 +65,8 @@ defmodule PhoenixKitSms.MixProject do
   # local checkout, export <APP>_PATH — e.g. PHOENIX_KIT_PATH=../phoenix_kit.
   # Unset => the published pin, so mix hex.publish is unaffected.
   #
-  # <APP>_FLOOR=1 resolves exactly the requirement's floor (`>= 3.10.0 and …`
-  # becomes `== 3.10.0`). mix.lock pins core at the floor so the suite proves
+  # <APP>_FLOOR=1 resolves exactly the requirement's floor (`>= 3.12.0 and …`
+  # becomes `== 3.12.0`). mix.lock pins core at the floor so the suite proves
   # the code against the oldest core it admits; a plain `mix deps.update --all`
   # moves it off. Update with `PHOENIX_KIT_FLOOR=1 mix deps.update --all`
   # instead (test/core_pin_conformance_test.exs fails on a lock off the floor).
@@ -93,10 +93,10 @@ defmodule PhoenixKitSms.MixProject do
   defp deps do
     [
       # PhoenixKit provides the Module behaviour, Settings, Integrations,
-      # Notifications and the time-zone helpers. Floor 3.10.0 (what the code
+      # Notifications and the time-zone helpers. Floor 3.12.0 (what the code
       # is built and tested against), ceiling open through every core 3.x
       # (see test/phoenix_kit_sms/core_pin_conformance_test.exs).
-      pk_dep(:phoenix_kit, ">= 3.10.0 and < 4.0.0"),
+      pk_dep(:phoenix_kit, ">= 3.12.0 and < 4.0.0"),
 
       # LiveView is needed for the admin pages.
       {:phoenix_live_view, "~> 1.1"},

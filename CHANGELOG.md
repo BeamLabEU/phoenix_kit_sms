@@ -4,9 +4,9 @@ All notable changes to **PhoenixKitSms** are documented here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 project adheres to [Semantic Versioning](https://semver.org/).
 
-## Unreleased — 0.1.0
+## 0.1.0 - 2026-12-12
 
-The first release. Requires `phoenix_kit` `>= 3.10.0 and < 4.0.0`. Run
+The first release. Requires `phoenix_kit` `>= 3.12.0 and < 4.0.0`. Run
 `mix phoenix_kit.update` after installing: it applies the module's migration
 (V1) and adds the `sms` queue to the host's Oban config.
 
@@ -35,11 +35,17 @@ The first release. Requires `phoenix_kit` `>= 3.10.0 and < 4.0.0`. Run
   - The settings page covers the connection, mode, allowed numbers, working
     hours, caps, retention, the callback address, alert watchers and a test
     send.
+  - The Settings overview lists the settings page with a sentence, and its
+    search finds the page's settings by name.
   - Going live asks for a second click.
 - **Notification channel.** SMS next to e-mail, push and Telegram.
   - A person confirms a number with a six-digit code on their own SMS tab. The
     code is stored only as an HMAC; there are five attempts and per-person and
     per-number budgets.
+  - One SMS goes out per notification and recipient, however often the
+    delivery is retried.
+  - The wording is editable per notification type and language under Settings →
+    Notifications → Messages, with a preview and the count of SMS parts.
   - Messages outside working hours are held and released at the next opening,
     several as one summary.
   - A number the provider permanently refuses switches that person's channel
