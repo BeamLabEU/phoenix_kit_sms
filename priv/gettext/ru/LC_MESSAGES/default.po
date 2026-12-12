@@ -350,7 +350,7 @@ msgstr "Лимит на сайт в сутки"
 msgid "Limit per number per day"
 msgstr "Лимит на номер в сутки"
 
-#: lib/phoenix_kit_sms/web/components.ex:177
+#: lib/phoenix_kit_sms/web/components.ex:178
 #, elixir-autogen, elixir-format
 msgid "Limited mode: SMS go only to the allowed numbers"
 msgstr "Ограниченный режим: SMS уходят только на разрешённые номера"
@@ -380,12 +380,12 @@ msgstr "Только журнал"
 msgid "Logged only"
 msgstr "Только записано"
 
-#: lib/phoenix_kit_sms/web/components.ex:174
+#: lib/phoenix_kit_sms/web/components.ex:175
 #, elixir-autogen, elixir-format
 msgid "Messages are only written to the log."
 msgstr "Сообщения только записываются в журнал."
 
-#: lib/phoenix_kit_sms/web/components.ex:180
+#: lib/phoenix_kit_sms/web/components.ex:181
 #, elixir-autogen, elixir-format
 msgid "Messages to other numbers are stopped."
 msgstr "Сообщения на другие номера останавливаются."
@@ -507,7 +507,7 @@ msgstr "Цена"
 msgid "Program"
 msgstr "Программа"
 
-#: lib/phoenix_kit_sms/web/components.ex:92
+#: lib/phoenix_kit_sms/web/components.ex:93
 #, elixir-autogen, elixir-format
 msgid "Provider error %{code}"
 msgstr "Ошибка провайдера %{code}"
@@ -593,7 +593,7 @@ msgstr "Отправляю…"
 msgid "Sent"
 msgstr "Отправлено"
 
-#: lib/phoenix_kit_sms/web/components.ex:189
+#: lib/phoenix_kit_sms/web/components.ex:190
 #: lib/phoenix_kit_sms/web/settings_live.ex:65
 #: lib/phoenix_kit_sms/web/settings_live.ex:566
 #, elixir-autogen, elixir-format
@@ -648,7 +648,7 @@ msgstr "Метки"
 msgid "Test"
 msgstr "Тест"
 
-#: lib/phoenix_kit_sms/web/components.ex:171
+#: lib/phoenix_kit_sms/web/components.ex:172
 #, elixir-autogen, elixir-format
 msgid "Test mode: no SMS are sent"
 msgstr "Тестовый режим: SMS не отправляются"
@@ -1175,22 +1175,22 @@ msgstr "Шаблон для пробного аккаунта"
 msgid "Used only on a Twilio trial account, which does not send your own text: this Twilio template goes instead. Confirmation codes are never replaced."
 msgstr "Используется только на пробном аккаунте Twilio, который не отправляет ваш текст: вместо него уходит этот шаблон Twilio. Коды подтверждения не подменяются."
 
-#: lib/phoenix_kit_sms/web/components.ex:84
+#: lib/phoenix_kit_sms/web/components.ex:85
 #, elixir-autogen, elixir-format
 msgid "A Twilio trial account does not send your own text"
 msgstr "Пробный аккаунт Twilio не отправляет ваш текст"
 
-#: lib/phoenix_kit_sms/web/components.ex:88
+#: lib/phoenix_kit_sms/web/components.ex:89
 #, elixir-autogen, elixir-format
 msgid "The recipient's number is not verified in Twilio (a trial account sends only to verified numbers)"
 msgstr "Номер получателя не подтверждён в Twilio (пробный аккаунт шлёт только на подтверждённые номера)"
 
-#: lib/phoenix_kit_sms/web/components.ex:104
+#: lib/phoenix_kit_sms/web/components.ex:105
 #, elixir-autogen, elixir-format
 msgid "Twilio trial account: the template “%{template}” was sent instead, your own text was not delivered."
 msgstr "Пробный аккаунт Twilio: вместо вашего текста отправлен шаблон «%{template}», ваш текст не доставлен."
 
-#: lib/phoenix_kit_sms/web/components.ex:111
+#: lib/phoenix_kit_sms/web/components.ex:112
 #, elixir-autogen, elixir-format
 msgid "Twilio trial account: the template “%{template}” was being sent instead, and whether Twilio took it is not known. Your own text was not delivered."
 msgstr "Пробный аккаунт Twilio: вместо вашего текста отправлялся шаблон «%{template}», принял ли его Twilio — неизвестно. Ваш текст не доставлен."
@@ -1262,3 +1262,8 @@ msgstr "Кому сообщать, когда SMS перестают уходи�
 #, elixir-autogen, elixir-format
 msgid "The connection, the mode, working hours and daily limits of text messages"
 msgstr "Подключение, режим, рабочее время и дневные лимиты SMS"
+
+#: lib/phoenix_kit_sms/web/components.ex:81
+#, elixir-autogen, elixir-format
+msgid "The confirmation code was not sent"
+msgstr "Код подтверждения не был отправлен"

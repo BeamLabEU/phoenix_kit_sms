@@ -169,6 +169,23 @@ defmodule PhoenixKitSms.TrialAccountTest do
   end
 
   describe "the operator's words for the refusals" do
+    # A code the module writes itself is not "Provider error <code>": the
+    # provider had no part in it.
+    test "name every code the module itself writes" do
+      codes =
+        for path <- Path.wildcard("lib/**/*.ex"),
+            [_, code] <- Regex.scan(~r/error_code: "([a-z_]+)"/, File.read!(path)),
+            uniq: true,
+            do: code
+
+      assert "verification_not_sync" in codes
+      assert length(codes) >= 8
+
+      for code <- codes ++ ~w(limit_user limit_global no_timezone) do
+        refute Components.error_label(code) =~ code, "#{code} has no words of its own"
+      end
+    end
+
     test "name the trial account's limits in each language, not a bare code" do
       for code <- ~w(572006 572005) do
         [en, et, ru] =

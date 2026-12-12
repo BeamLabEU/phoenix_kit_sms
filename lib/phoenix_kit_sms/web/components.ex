@@ -78,6 +78,7 @@ defmodule PhoenixKitSms.Web.Components do
   def error_label("no_timezone"), do: gettext("No time zone is set for working hours")
   def error_label("send_failed"), do: gettext("The provider refused the message")
   def error_label("erased"), do: gettext("Erased")
+  def error_label("verification_not_sync"), do: gettext("The confirmation code was not sent")
 
   # Two of Twilio's own codes, for what a trial account cannot do.
   def error_label("572006"),

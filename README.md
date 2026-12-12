@@ -98,6 +98,10 @@ message.status
 - Ordinary sends can join a host transaction. Call synchronous verification
   outside a transaction. It returns `{:error, :in_transaction}` from
   `PhoenixKitSms.send/3` if a caller could roll back the send record.
+- In a host's test suite, Oban's `:inline` testing mode runs the send job
+  inside the transaction that writes the row, where the job refuses to send:
+  the row stays `queued`. Use `:manual` mode and run the job afterwards
+  (`Oban.drain_queue/1` or `perform_job/2`).
 - Options: `PhoenixKitSms.send/3`.
 - A message's further progress (`sending`, `sent`, `delivered`, `failed`, …)
   is in the log, and is broadcast as `{:sms_status, uuid, status}` on

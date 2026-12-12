@@ -350,7 +350,7 @@ msgstr "Saidi limiit päevas"
 msgid "Limit per number per day"
 msgstr "Limiit ühe numbri kohta päevas"
 
-#: lib/phoenix_kit_sms/web/components.ex:177
+#: lib/phoenix_kit_sms/web/components.ex:178
 #, elixir-autogen, elixir-format
 msgid "Limited mode: SMS go only to the allowed numbers"
 msgstr "Piiratud režiim: SMS-id lähevad ainult lubatud numbritele"
@@ -380,12 +380,12 @@ msgstr "Ainult logi"
 msgid "Logged only"
 msgstr "Ainult logitud"
 
-#: lib/phoenix_kit_sms/web/components.ex:174
+#: lib/phoenix_kit_sms/web/components.ex:175
 #, elixir-autogen, elixir-format
 msgid "Messages are only written to the log."
 msgstr "Sõnumid kirjutatakse ainult logisse."
 
-#: lib/phoenix_kit_sms/web/components.ex:180
+#: lib/phoenix_kit_sms/web/components.ex:181
 #, elixir-autogen, elixir-format
 msgid "Messages to other numbers are stopped."
 msgstr "Teistele numbritele minevad sõnumid peatatakse."
@@ -507,7 +507,7 @@ msgstr "Hind"
 msgid "Program"
 msgstr "Programm"
 
-#: lib/phoenix_kit_sms/web/components.ex:92
+#: lib/phoenix_kit_sms/web/components.ex:93
 #, elixir-autogen, elixir-format
 msgid "Provider error %{code}"
 msgstr "Teenusepakkuja viga %{code}"
@@ -593,7 +593,7 @@ msgstr "Saadan…"
 msgid "Sent"
 msgstr "Saadetud"
 
-#: lib/phoenix_kit_sms/web/components.ex:189
+#: lib/phoenix_kit_sms/web/components.ex:190
 #: lib/phoenix_kit_sms/web/settings_live.ex:65
 #: lib/phoenix_kit_sms/web/settings_live.ex:566
 #, elixir-autogen, elixir-format
@@ -648,7 +648,7 @@ msgstr "Sildid"
 msgid "Test"
 msgstr "Test"
 
-#: lib/phoenix_kit_sms/web/components.ex:171
+#: lib/phoenix_kit_sms/web/components.ex:172
 #, elixir-autogen, elixir-format
 msgid "Test mode: no SMS are sent"
 msgstr "Testrežiim: SMS-e ei saadeta"
@@ -1174,22 +1174,22 @@ msgstr "Proovikonto mall"
 msgid "Used only on a Twilio trial account, which does not send your own text: this Twilio template goes instead. Confirmation codes are never replaced."
 msgstr "Kasutatakse ainult Twilio proovikontol, mis ei saada sinu enda teksti: selle asemel saadetakse see Twilio mall. Kinnituskoode ei asendata."
 
-#: lib/phoenix_kit_sms/web/components.ex:84
+#: lib/phoenix_kit_sms/web/components.ex:85
 #, elixir-autogen, elixir-format
 msgid "A Twilio trial account does not send your own text"
 msgstr "Twilio proovikonto ei saada sinu enda teksti"
 
-#: lib/phoenix_kit_sms/web/components.ex:88
+#: lib/phoenix_kit_sms/web/components.ex:89
 #, elixir-autogen, elixir-format
 msgid "The recipient's number is not verified in Twilio (a trial account sends only to verified numbers)"
 msgstr "Saaja number ei ole Twilios kinnitatud (proovikonto saadab ainult kinnitatud numbritele)"
 
-#: lib/phoenix_kit_sms/web/components.ex:104
+#: lib/phoenix_kit_sms/web/components.ex:105
 #, elixir-autogen, elixir-format
 msgid "Twilio trial account: the template “%{template}” was sent instead, your own text was not delivered."
 msgstr "Twilio proovikonto: sinu teksti asemel saadeti mall „%{template}“, sinu teksti kohale ei toimetatud."
 
-#: lib/phoenix_kit_sms/web/components.ex:111
+#: lib/phoenix_kit_sms/web/components.ex:112
 #, elixir-autogen, elixir-format
 msgid "Twilio trial account: the template “%{template}” was being sent instead, and whether Twilio took it is not known. Your own text was not delivered."
 msgstr "Twilio proovikonto: sinu teksti asemel oli saatmisel mall „%{template}“; kas Twilio selle vastu võttis, pole teada. Sinu teksti kohale ei toimetatud."
@@ -1261,3 +1261,8 @@ msgstr "Keda teavitatakse, kui SMS-e enam ei saadeta"
 #, elixir-autogen, elixir-format
 msgid "The connection, the mode, working hours and daily limits of text messages"
 msgstr "SMS-ide ühendus, režiim, tööaeg ja päevalimiidid"
+
+#: lib/phoenix_kit_sms/web/components.ex:81
+#, elixir-autogen, elixir-format
+msgid "The confirmation code was not sent"
+msgstr "Kinnituskoodi ei saadetud"
