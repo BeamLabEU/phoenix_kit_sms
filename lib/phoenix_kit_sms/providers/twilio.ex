@@ -31,7 +31,10 @@ defmodule PhoenixKitSms.Providers.Twilio do
   ## What a failed request means
 
   A request is made once (`retry: false`; the trial template above is the one
-  case of a second one): a duplicate would be a second paid message. Only what
+  case of a second one): a duplicate would be a second paid message. The host
+  is pinned as well (`base_url` is forced on every request, after the host's
+  own `:req_options` are merged), so a host override cannot point the request —
+  and with it the basic-auth credentials — at another server. Only what
   proves Twilio did not take the message is
   `:transient` — a refused connection, an unknown host, a 429, or a 503 that
   carries a Twilio error body. A timeout, a dropped connection, any other 5xx
@@ -461,8 +464,10 @@ defmodule PhoenixKitSms.Providers.Twilio do
     ]
     |> Keyword.merge(Application.get_env(:phoenix_kit_sms, :req_options, []))
     |> Req.new()
-    # Neither a host override nor a redirect may replay the paid request.
-    |> Req.request(Keyword.merge(options, retry: false, redirect: false))
+    # Neither a host override nor a redirect may replay the paid request, and
+    # the credentials only ever go to Twilio's own host: the endpoint is pinned
+    # per request, after the host's options are merged.
+    |> Req.request(Keyword.merge(options, base_url: @base_url, retry: false, redirect: false))
   end
 
   @doc false

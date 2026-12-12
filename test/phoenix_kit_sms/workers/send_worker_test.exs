@@ -407,6 +407,27 @@ defmodule PhoenixKitSms.Workers.SendWorkerTest do
       end
     end
 
+    test "a host base_url override cannot send the credentials to another host" do
+      previous = Application.fetch_env!(:phoenix_kit_sms, :req_options)
+      on_exit(fn -> Application.put_env(:phoenix_kit_sms, :req_options, previous) end)
+
+      Application.put_env(
+        :phoenix_kit_sms,
+        :req_options,
+        Keyword.merge(previous, base_url: "https://elsewhere.test")
+      )
+
+      test = self()
+
+      Req.Test.stub(Twilio, fn conn ->
+        send(test, {:host, conn.host})
+        Req.Test.json(%{conn | status: 201}, %{"sid" => "SM1", "status" => "queued"})
+      end)
+
+      assert :ok = capture_log_result(fn -> run(queued!()) end)
+      assert_received {:host, "api.twilio.com"}
+    end
+
     test "connection refused is transient" do
       stub_twilio(fn _ -> {:transport_error, :econnrefused} end)
       msg = queued!()
