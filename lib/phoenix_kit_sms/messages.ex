@@ -41,7 +41,7 @@ defmodule PhoenixKitSms.Messages do
   alias PhoenixKit.Notifications.ChannelConfig
   alias PhoenixKit.PubSub.Manager, as: PubSub
   alias PhoenixKit.RepoHelper
-  alias PhoenixKitSms.{Account, Providers, UUID}
+  alias PhoenixKitSms.{Account, Alerts, Providers, UUID}
   alias PhoenixKitSms.Schemas.{Event, Message}
   alias PhoenixKitSms.Workers.{ReleaseWorker, SendWorker}
 
@@ -109,7 +109,7 @@ defmodule PhoenixKitSms.Messages do
     multi =
       Multi.new()
       |> Multi.run(:guard, fn repo, _ -> guard(repo, Map.get(attrs, :guard)) end)
-      |> Multi.run(:message, fn repo, _ -> insert(repo, cap_held(repo, changeset)) end)
+      |> Multi.run(:message, fn repo, _ -> insert(repo, cap_held(changeset)) end)
       |> Multi.run(:job, fn _repo, %{message: message} -> enqueue(message, sync?) end)
 
     repo = RepoHelper.repo()
@@ -142,30 +142,29 @@ defmodule PhoenixKitSms.Messages do
   # At most @max_held held rows per person (R7): the next one is `blocked`
   # (`held_overflow`) when it is written. Counted under a lock per person, so
   # two deliveries at once cannot both take the last place.
-  defp cap_held(repo, changeset) do
+  defp cap_held(changeset) do
     user = Ecto.Changeset.get_field(changeset, :user_uuid)
 
-    with "held" <- Ecto.Changeset.get_field(changeset, :status),
-         true <- is_binary(user),
-         :ok <- lock_held(repo, user),
-         true <- held_count(repo, user) >= @max_held do
+    if Ecto.Changeset.get_field(changeset, :status) == "held" and held_full?(user) do
       Ecto.Changeset.change(changeset,
         status: "blocked",
         error_code: "held_overflow",
         hold_until: nil
       )
     else
-      _ -> changeset
+      changeset
     end
   end
 
-  defp lock_held(repo, user) do
-    repo.query!("SELECT pg_advisory_xact_lock(hashtext($1))", ["pk_sms_held:" <> user])
-    :ok
-  end
+  @doc "Checks the held cap under a per-user lock inside the transaction that holds the row."
+  @spec held_full?(String.t() | nil) :: boolean()
+  def held_full?(nil), do: false
 
-  defp held_count(repo, user) do
-    repo.aggregate(from(m in Message, where: m.user_uuid == ^user and m.status == "held"), :count)
+  def held_full?(user) when is_binary(user) do
+    repo = RepoHelper.repo()
+    repo.query!("SELECT pg_advisory_xact_lock(hashtext($1))", ["pk_sms_held:" <> user])
+    held = from(m in Message, where: m.user_uuid == ^user and m.status == "held")
+    repo.aggregate(held, :count) >= @max_held
   end
 
   defp insert(repo, changeset) do
@@ -228,7 +227,9 @@ defmodule PhoenixKitSms.Messages do
 
     with true <- map_size(clean) <= @max_tag_keys,
          {:ok, json} <- Jason.encode(clean),
-         true <- byte_size(json) <= @max_tags_bytes do
+         true <- byte_size(json) <= @max_tags_bytes,
+         # JSONB cannot store NUL, even nested. Ignore escaped backslashes.
+         false <- String.contains?(String.replace(json, "\\\\", ""), "\\u0000") do
       {:ok, clean}
     else
       _ -> :error
@@ -313,8 +314,9 @@ defmodule PhoenixKitSms.Messages do
     implied =
       case status do
         "sent" -> [sent_at: now()]
-        "delivered" -> [delivered_at: now()]
-        s when s in ~w(failed undelivered) -> [failed_at: now()]
+        "delivered" -> [sent_at: now(), delivered_at: now()]
+        "undelivered" -> [sent_at: now(), failed_at: now()]
+        "failed" -> [failed_at: now()]
         _ -> []
       end
 
@@ -517,6 +519,23 @@ defmodule PhoenixKitSms.Messages do
   end
 
   def after_hold(%Message{}), do: :ok
+
+  @doc "Handles a new delivery failure from either the send response or a callback."
+  @spec on_delivery_failure(Message.t(), module()) :: :ok
+  def on_delivery_failure(%Message{status: status, error_code: code} = row, module)
+      when status in ~w(failed undelivered) do
+    if function_exported?(module, :failure_kind, 1) do
+      case module.failure_kind(code) do
+        :number -> on_number_failure(row)
+        :account -> Alerts.notice("account_failure")
+        _ -> :ok
+      end
+    end
+
+    :ok
+  end
+
+  def on_delivery_failure(_row, _module), do: :ok
 
   @doc """
   Called when a message failed for a reason that belongs to its number (the
@@ -763,16 +782,22 @@ defmodule PhoenixKitSms.Messages do
 
   # The range on the `coalesce(sent_at, queued_at, inserted_at)` expression
   # matches the indexes `phoenix_kit_sms_messages_counted_index` and
-  # `..._to_counted_index` (migration V1), so the count reads the last day's rows
-  # only — it runs under the global advisory lock, where a table scan would
-  # hold every other send up.
+  # `..._to_counted_index` (migration V1). A message can wait up to a day
+  # before the attempt. Include that extra day in the index range so a
+  # recent attempt without a sent_at still counts for its full 24 hours.
   @doc false
   def recent_query(scope, opts) do
     now = opts[:now] || DateTime.utc_now()
     since = DateTime.add(now, -@day, :second)
+    earliest_queue = DateTime.add(since, -@day, :second)
 
     from(m in Message,
-      where: fragment("coalesce(?, ?, ?)", m.sent_at, m.queued_at, m.inserted_at) >= ^since
+      where:
+        fragment("coalesce(?, ?, ?)", m.sent_at, m.queued_at, m.inserted_at) >= ^earliest_queue,
+      where:
+        fragment("coalesce(?, ?, ?)", m.sent_at, m.queued_at, m.inserted_at) >= ^since or
+          (m.status == "sending" and m.updated_at >= ^since) or
+          (m.status == "failed" and m.error_code == "unknown_outcome" and m.failed_at >= ^since)
     )
     |> in_scope(scope)
     |> counted(opts[:exclude])

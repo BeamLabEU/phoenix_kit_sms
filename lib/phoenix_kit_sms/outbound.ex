@@ -44,6 +44,7 @@ defmodule PhoenixKitSms.Outbound do
           | :invalid_body
           | :invalid_tags
           | :invalid_mask
+          | :in_transaction
           | :send_failed
           | :dedup_conflict
           | atom()
@@ -59,6 +60,7 @@ defmodule PhoenixKitSms.Outbound do
          {:ok, text} <- text(body),
          source = Keyword.get(opts, :source, "api"),
          {:ok, stored} <- stored_text(text, source, opts[:mask]),
+         :ok <- check_transaction(source),
          {:ok, uuids} <- uuids(opts),
          {:ok, tags} <-
            tags(opts[:tags], opts[:respect_window] == true and source != "verification") do
@@ -81,6 +83,14 @@ defmodule PhoenixKitSms.Outbound do
   defp enabled do
     if PhoenixKitSms.enabled?(), do: :ok, else: {:error, :disabled}
   end
+
+  # A synchronous send needs its own commit. An outer rollback would erase
+  # both the send marker and the verification budget entry after the call.
+  defp check_transaction("verification") do
+    if PhoenixKit.RepoHelper.repo().in_transaction?(), do: {:error, :in_transaction}, else: :ok
+  end
+
+  defp check_transaction(_source), do: :ok
 
   defp number(to) when is_binary(to) do
     case Phone.normalize(to) do

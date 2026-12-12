@@ -53,7 +53,8 @@ defmodule PhoenixKitSms.Providers.Twilio do
       account suspended, 572005 and 572006 the trial account's limits): not the
       recipient's fault, no user is blamed.
     * `:retry` — 20429 (rate limit), 30003 (handset unreachable), 30008
-      (unknown error).
+      (unknown error). This describes the code. Only the HTTP and transport
+      outcomes above can authorise another request.
     * `:unknown` — anything else: the message fails, nobody is blamed.
 
   ## Callback signature
@@ -178,7 +179,8 @@ defmodule PhoenixKitSms.Providers.Twilio do
            provider_message_id: sid,
            status: to_string(body["status"] || "queued"),
            segments: segments(body["num_segments"])
-         }}
+         }
+         |> with_error_code(body["error_code"])}
 
       _ ->
         {:error, {:unknown_outcome, %{http_status: status, message: "unreadable answer"}}}
@@ -205,12 +207,7 @@ defmodule PhoenixKitSms.Providers.Twilio do
   end
 
   defp handle_send({:ok, %Req.Response{status: status, body: body}}) when status in 400..499 do
-    reason = failure(status, body)
-
-    case reason.kind do
-      :retry -> {:error, {:transient, reason}}
-      _ -> {:error, {:permanent, reason}}
-    end
+    {:error, {:permanent, failure(status, body)}}
   end
 
   defp handle_send({:ok, %Req.Response{status: status}}) do
@@ -227,6 +224,13 @@ defmodule PhoenixKitSms.Providers.Twilio do
 
   defp handle_send({:error, exception}) do
     {:error, {:unknown_outcome, %{message: "request failed: #{inspect(exception.__struct__)}"}}}
+  end
+
+  defp with_error_code(sent, code) do
+    case blank_to_nil(code) do
+      nil -> sent
+      value -> Map.put(sent, :error_code, value)
+    end
   end
 
   defp failure(http_status, body) do
@@ -452,15 +456,13 @@ defmodule PhoenixKitSms.Providers.Twilio do
     [
       base_url: @base_url,
       method: method,
-      retry: false,
-      # a 3xx must never re-send the credentials, or turn a POST into a GET
-      redirect: false,
       receive_timeout: receive_timeout,
       connect_options: [timeout: 5_000]
     ]
     |> Keyword.merge(Application.get_env(:phoenix_kit_sms, :req_options, []))
     |> Req.new()
-    |> Req.request(options)
+    # Neither a host override nor a redirect may replay the paid request.
+    |> Req.request(Keyword.merge(options, retry: false, redirect: false))
   end
 
   @doc false

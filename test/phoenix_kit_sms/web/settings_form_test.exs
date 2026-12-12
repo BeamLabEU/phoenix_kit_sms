@@ -15,6 +15,34 @@ defmodule PhoenixKitSms.Web.SettingsFormTest do
       assert Config.retention_days() == 30
     end
 
+    test "a failed window write cannot turn on paid sending" do
+      put = fn
+        :window_from, _value, _opts -> {:error, :boom}
+        key, value, opts -> Config.put(key, value, opts)
+      end
+
+      for mode <- ["live", "allowlist"] do
+        assert {:error, :window_from, []} =
+                 SettingsForm.save(%{mode: mode, window_from: "11:00"}, nil, put)
+
+        assert Config.mode() == :log_only
+      end
+    end
+
+    test "switching off paid sending takes priority over other writes" do
+      live!()
+
+      put = fn
+        :allowlist, _value, _opts -> {:error, :boom}
+        key, value, opts -> Config.put(key, value, opts)
+      end
+
+      assert {:error, :allowlist, [:mode]} =
+               SettingsForm.save(%{mode: "log_only", allowlist: []}, nil, put)
+
+      assert Config.mode() == :log_only
+    end
+
     test "a failed write returns the keys written before it" do
       put = fn
         :retention_days, _value, _opts -> {:error, :boom}
@@ -82,6 +110,14 @@ defmodule PhoenixKitSms.Web.SettingsFormTest do
 
       assert {:ok, %{limit_user_day: 21}, []} =
                SettingsForm.parse(%{"limit_user_day" => "21"}, [], loaded)
+    end
+
+    test "checks the resulting window against a concurrent edit to the other end" do
+      loaded = SettingsForm.snapshot()
+      put_config!(:window_to, "13:00")
+
+      assert {:error, [{"window_to", _}]} =
+               SettingsForm.parse(%{"window_from" => "15:00", "window_to" => "18:00"}, [], loaded)
     end
 
     test "days given twice are one" do

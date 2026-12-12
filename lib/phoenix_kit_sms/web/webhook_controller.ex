@@ -28,7 +28,7 @@ defmodule PhoenixKitSms.Web.WebhookController do
 
   require Logger
 
-  alias PhoenixKitSms.{Alerts, CallbackUrl, Messages, Providers, UUID}
+  alias PhoenixKitSms.{CallbackUrl, Messages, Providers, UUID}
 
   def twilio(conn, %{"integration_uuid" => integration}) do
     if PhoenixKitSms.enabled?() do
@@ -71,26 +71,13 @@ defmodule PhoenixKitSms.Web.WebhookController do
          true <- row.integration_uuid == integration,
          true <- row.provider_message_id in [nil, parsed.provider_message_id] do
       case Messages.record_callback(row, parsed, params, provider: connection.provider) do
-        {:ok, moved} -> handle_failure(moved, connection.module)
+        {:ok, moved} -> Messages.on_delivery_failure(moved, connection.module)
         _ -> :ok
       end
     end
 
     reply(conn, 200)
   end
-
-  defp handle_failure(%{status: status, error_code: code} = row, module)
-       when status in ~w(failed undelivered) do
-    if function_exported?(module, :failure_kind, 1) do
-      case module.failure_kind(code) do
-        :number -> Messages.on_number_failure(row)
-        :account -> Alerts.notice("account_failure")
-        _ -> :ok
-      end
-    end
-  end
-
-  defp handle_failure(_row, _module), do: :ok
 
   defp reply(conn, status), do: Plug.Conn.send_resp(conn, status, "")
 end

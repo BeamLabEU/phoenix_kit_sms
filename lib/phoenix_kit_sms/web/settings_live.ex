@@ -46,14 +46,9 @@ defmodule PhoenixKitSms.Web.SettingsLive do
   alias PhoenixKit.PubSub.Manager, as: PubSub
   alias PhoenixKit.Utils.Routes
   alias PhoenixKit.Utils.TimeZone
-  alias PhoenixKitSms.{Alerts, CallbackUrl, Config, Health, Messages, Paths, Phone}
+  alias PhoenixKitSms.{Alerts, CallbackUrl, Config, Health, Limits, Messages, Paths, Phone}
   alias PhoenixKitSms.Web.{Access, SettingsForm}
   alias PhoenixKitWeb.Actor
-
-  # Test sends one person may make in a minute and in a day (the site's own
-  # daily cap is 200: one person must not use it up).
-  @test_per_minute 5
-  @test_per_day 20
 
   @impl true
   def mount(_params, session, socket) do
@@ -406,37 +401,41 @@ defmodule PhoenixKitSms.Web.SettingsLive do
   defp send_test(socket, number) do
     actor = Actor.uuid(socket)
 
-    cond do
-      is_nil(actor) ->
-        assign(socket,
-          test_result: nil,
-          test_error: gettext("The test message could not be made.")
-        )
-
-      Messages.count_test_sends(actor, 60) >= @test_per_minute ->
-        assign(socket,
-          test_result: nil,
-          test_error: gettext("Too many test messages in a minute. Wait a little.")
-        )
-
-      Messages.count_test_sends(actor, 86_400) >= @test_per_day ->
-        assign(socket,
-          test_result: nil,
-          test_error:
-            gettext("Too many test messages today (at most %{max}). Try again tomorrow.",
-              max: @test_per_day
-            )
-        )
-
-      true ->
-        send_test(socket, number, actor)
+    if actor do
+      send_test(socket, number, actor)
+    else
+      assign(socket,
+        test_result: nil,
+        test_error: gettext("The test message could not be made.")
+      )
     end
   end
 
   defp send_test(socket, number, actor) do
     body = gettext("This is a test SMS from the site.")
 
-    case PhoenixKitSms.send(number, body, source: "test", tags: %{"_test_actor" => actor}) do
+    opts = [
+      source: "test",
+      tags: %{"_test_actor" => actor},
+      guard: fn -> Limits.check_test_send(actor) end
+    ]
+
+    case PhoenixKitSms.send(number, body, opts) do
+      {:error, :test_minute} ->
+        assign(socket,
+          test_result: nil,
+          test_error: gettext("Too many test messages in a minute. Wait a little.")
+        )
+
+      {:error, :test_day} ->
+        assign(socket,
+          test_result: nil,
+          test_error:
+            gettext("Too many test messages today (at most %{max}). Try again tomorrow.",
+              max: Limits.test_per_day()
+            )
+        )
+
       {:ok, row} ->
         Activity.log(
           "sms",
@@ -482,11 +481,12 @@ defmodule PhoenixKitSms.Web.SettingsLive do
   # banners, the callback address. Called on mount and after a write.
   defp refresh(socket) do
     connections = connections()
+    loaded = SettingsForm.snapshot()
 
     socket
     |> assign(
       mode: Config.mode(),
-      loaded: SettingsForm.snapshot(),
+      loaded: loaded,
       connections: connections,
       connection_state: Health.connection_state(connections),
       queue_missing?: Health.queue_missing?(),
@@ -494,7 +494,7 @@ defmodule PhoenixKitSms.Web.SettingsLive do
       callback: callback()
     )
     |> assign_watchers()
-    |> assign_form(SettingsForm.values())
+    |> assign_form(SettingsForm.values(loaded))
   end
 
   defp assign_form(socket, values) do

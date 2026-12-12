@@ -113,6 +113,15 @@ defmodule PhoenixKitSms.ConfigTest do
       assert Config.mode() == :log_only
     end
 
+    test "direct allowlist writes keep phone numbers out of settings history" do
+      assert {:ok, _} = Config.put(:allowlist, ["+37255551234"])
+      assert {:ok, _} = Config.put(:allowlist, [], source: "settings")
+
+      for entry <- Repo.all(PhoenixKit.Activity.Entry) do
+        refute inspect(entry.metadata) =~ "37255551234"
+      end
+    end
+
     test "allowlist is normalised, de-duplicated and kept as JSON" do
       assert {:ok, _} =
                Config.put(:allowlist, ["+372 5555 1234", "00372 5555 1234", "+358 40 123 4567"])

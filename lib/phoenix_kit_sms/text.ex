@@ -8,8 +8,8 @@ defmodule PhoenixKitSms.Text do
   A text is `:gsm7` when every character is in the GSM 03.38 basic set or its
   extension table (an extension character counts as two), otherwise `:ucs2`
   (counted in UTF-16 units: an emoji is two). One part holds 160 GSM-7 units or
-  70 UCS-2 units; a longer text is split into parts of 153 and 67. `segments/1`
-  does not model a character that would straddle a part boundary.
+  70 UCS-2 units. Longer texts use parts of 153 and 67. The estimate keeps
+  escape sequences and UTF-16 surrogate pairs together within a part.
 
   ## Limits
 
@@ -58,10 +58,20 @@ defmodule PhoenixKitSms.Text do
   @doc "The number of SMS parts the text takes (at least one)."
   @spec segments(String.t()) :: pos_integer()
   def segments(text) when is_binary(text) do
-    {single, multi} = if encoding(text) == :gsm7, do: {160, 153}, else: {70, 67}
-    units = units(text)
+    points = codepoints(text)
+    gsm? = Enum.all?(points, &gsm_char?/1)
+    {single, multi} = if gsm?, do: {160, 153}, else: {70, 67}
 
-    if units <= single, do: 1, else: ceil(units / multi)
+    {units, parts, _used} =
+      Enum.reduce(points, {0, 1, 0}, fn point, {total, parts, used} ->
+        width = units(point, gsm?)
+
+        if used + width > multi,
+          do: {total + width, parts + 1, width},
+          else: {total + width, parts, used + width}
+      end)
+
+    if units <= single, do: 1, else: parts
   end
 
   @doc """
@@ -145,15 +155,8 @@ defmodule PhoenixKitSms.Text do
 
   defp gsm_char?(c), do: MapSet.member?(@gsm_basic, c) or MapSet.member?(@gsm_extension, c)
 
-  defp units(text) do
-    points = codepoints(text)
-
-    if Enum.all?(points, &gsm_char?/1) do
-      Enum.reduce(points, 0, &(&2 + if(MapSet.member?(@gsm_extension, &1), do: 2, else: 1)))
-    else
-      Enum.reduce(points, 0, &(&2 + if(&1 > 0xFFFF, do: 2, else: 1)))
-    end
-  end
+  defp units(point, true), do: if(MapSet.member?(@gsm_extension, point), do: 2, else: 1)
+  defp units(point, false), do: if(point > 0xFFFF, do: 2, else: 1)
 
   defp fits?(text), do: String.length(text) <= @max_chars and segments(text) <= @max_parts
 

@@ -18,6 +18,7 @@ defmodule PhoenixKitSms.ConcurrencyTest do
   alias PhoenixKitSms.Test.Repo
 
   @moduletag :concurrency
+  @moduletag :integration
   @to "+37299900001"
 
   setup do
@@ -225,6 +226,30 @@ defmodule PhoenixKitSms.ConcurrencyTest do
         assert Repo.aggregate(told, :count) == 1
       end
     end
+  end
+
+  test "simultaneous test sends share one person's minute budget" do
+    actor = Ecto.UUID.generate()
+
+    results =
+      1..10
+      |> Task.async_stream(
+        fn _ ->
+          Messages.create(%{
+            to: @to,
+            body: "Test",
+            source: "test",
+            mode: "log_only",
+            status: "logged",
+            tags: %{"_test_actor" => actor},
+            guard: fn -> Limits.check_test_send(actor) end
+          })
+        end, max_concurrency: 10, timeout: 30_000)
+      |> Enum.map(fn {:ok, result} -> result end)
+
+    assert Enum.count(results, &match?({:ok, %Message{}}, &1)) == 5
+    assert Enum.count(results, &(&1 == {:error, :test_minute})) == 5
+    assert Messages.count_test_sends(actor, 60) == 5
   end
 
   describe "dedup_key without the sandbox" do

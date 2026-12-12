@@ -226,6 +226,18 @@ defmodule PhoenixKitSms.Workers.SweepWorkerTest do
     end
   end
 
+  test "an interrupted verification never gets a background send job" do
+    msg = insert_message!(%{source: "verification", body: "Code ••••••"}) |> age!(900)
+    assert :ok = sweep()
+    assert jobs() == []
+    assert %Message{status: "failed", error_code: "verification_not_sync"} = reload(msg)
+  end
+
+  test "unreadable settings fail the sweep for retry" do
+    settings_unreadable!()
+    assert {:error, _} = sweep()
+  end
+
   test "while the module is off the sweep does nothing" do
     stuck = insert_message!(%{status: "sending"}) |> age!(3700)
     orphan = insert_message!() |> age!(900)

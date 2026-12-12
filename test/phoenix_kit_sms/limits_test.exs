@@ -94,6 +94,18 @@ defmodule PhoenixKitSms.LimitsTest do
       assert {:blocked, "limit_global"} = Limits.check_and_mark_sending(msg)
     end
 
+    test "a delayed send still counts a day after queueing, including an unknown outcome" do
+      now = DateTime.utc_now()
+      msg = insert_message!() |> age!(23 * 3600)
+      assert {:ok, sending} = Limits.check_and_mark_sending(msg)
+      later = DateTime.add(now, 2 * 3600, :second)
+      assert Messages.count_recent(:all, now: later) == 1
+
+      assert {:ok, _} = Messages.transition(sending, "failed", %{error_code: "unknown_outcome"})
+      assert Messages.count_recent(:all, now: later) == 1
+      assert Messages.count_recent(:all, now: DateTime.add(now, 25 * 3600, :second)) == 0
+    end
+
     test "a failed row the provider refused counts against neither" do
       put_config!(:limit_user_day, 1)
       put_config!(:limit_global_day, 1)

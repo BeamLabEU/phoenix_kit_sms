@@ -17,7 +17,8 @@ defmodule PhoenixKitSms.Workers.ReleaseWorker do
   opening as their time and the job is set for it; a window that cannot be
   evaluated (no time zone) → nothing, the rows stay held (R25).
 
-  With the window open, the person's held rows are **taken in one
+  Before release or postponement, rows overdue for more than a day expire
+  under the same rules as the sweeper. The person's held rows are **taken in one
   transaction** — selected `FOR UPDATE`, so a second run waits and finds
   nothing, and every move is `from: "held"`, so a row the sweeper (or anyone)
   settled meanwhile is left alone. Then, by the person's state **now**
@@ -50,7 +51,7 @@ defmodule PhoenixKitSms.Workers.ReleaseWorker do
   alias PhoenixKit.RepoHelper
   alias PhoenixKit.Utils.RecipientLocale
   alias PhoenixKit.Utils.Routes
-  alias PhoenixKitSms.{Account, Config, Gate, Messages, Summary, UUID, Window}
+  alias PhoenixKitSms.{Account, Config, Gate, Held, Messages, Summary, UUID, Window}
   alias PhoenixKitSms.Schemas.Message
   alias PhoenixKitSms.Workers.SendWorker
 
@@ -129,7 +130,7 @@ defmodule PhoenixKitSms.Workers.ReleaseWorker do
     window = Config.window()
 
     case Window.state(window, now) do
-      :open -> take(user_uuid, now)
+      :open -> take(user_uuid, now, :release)
       :closed -> postpone(user_uuid, window, now)
       {:invalid, _reason} -> :ok
     end
@@ -139,12 +140,8 @@ defmodule PhoenixKitSms.Workers.ReleaseWorker do
   defp postpone(user_uuid, window, now) do
     case Window.next_opening(window, now) do
       {:ok, at} ->
-        RepoHelper.repo().update_all(
-          from(m in Message, where: m.user_uuid == ^user_uuid and m.status == "held"),
-          set: [hold_until: %{at | microsecond: {elem(at.microsecond, 0), 6}}]
-        )
-
-        schedule(user_uuid)
+        until = %{at | microsecond: {elem(at.microsecond, 0), 6}}
+        with :ok <- take(user_uuid, now, {:postpone, until}), do: schedule(user_uuid)
 
       {:invalid, _reason} ->
         :ok
@@ -153,10 +150,10 @@ defmodule PhoenixKitSms.Workers.ReleaseWorker do
 
   # ── taking the rows ───────────────────────────────────────────────────
 
-  defp take(user_uuid, now) do
+  defp take(user_uuid, now, action) do
     repo = RepoHelper.repo()
 
-    case repo.transaction(fn -> release_held(repo, user_uuid, now) end) do
+    case repo.transaction(fn -> process_held(repo, user_uuid, now, action) end) do
       {:ok, changes} ->
         Enum.each(changes, fn {uuid, status} -> Messages.broadcast_status(uuid, status) end)
         :ok
@@ -180,7 +177,7 @@ defmodule PhoenixKitSms.Workers.ReleaseWorker do
   defp error_class(reason) when is_atom(reason), do: Atom.to_string(reason)
   defp error_class(_reason), do: "error"
 
-  defp release_held(repo, user_uuid, now) do
+  defp process_held(repo, user_uuid, now, action) do
     rows =
       repo.all(
         from(m in Message,
@@ -190,6 +187,23 @@ defmodule PhoenixKitSms.Workers.ReleaseWorker do
         )
       )
 
+    {expired, fresh} = Enum.split_with(rows, &Held.stale?(&1, now))
+
+    blocked =
+      for row <- expired,
+          {:ok, moved} <- [Held.expire(row, broadcast: false)],
+          do: {moved.uuid, moved.status}
+
+    blocked ++ process_fresh(repo, fresh, user_uuid, now, action)
+  end
+
+  defp process_fresh(repo, rows, _user_uuid, _now, {:postpone, until}) do
+    ids = Enum.map(rows, & &1.uuid)
+    repo.update_all(from(m in Message, where: m.uuid in ^ids), set: [hold_until: until])
+    []
+  end
+
+  defp process_fresh(repo, rows, user_uuid, now, :release) do
     {notifications, others} = Enum.split_with(rows, &(&1.source == "notification"))
 
     Enum.flat_map(others, &release_row(&1, nil, now)) ++

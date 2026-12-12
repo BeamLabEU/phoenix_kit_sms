@@ -56,6 +56,10 @@ defmodule PhoenixKitSms.Web.Access do
       else: socket.assigns[:phoenix_kit_current_scope]
   end
 
+  @doc "Whether the mounted user's browser session is still valid for profile actions."
+  @spec live_session?(Phoenix.LiveView.Socket.t()) :: boolean()
+  def live_session?(socket), do: match?(%Scope{}, live_session_scope(socket))
+
   defp live_session_scope(socket) do
     with {token_uuid, _user_uuid} <- socket.assigns[:sms_session_ref],
          %Scope{user: %{uuid: user_uuid}} <- socket.assigns[:phoenix_kit_current_scope],

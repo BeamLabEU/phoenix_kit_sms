@@ -20,6 +20,24 @@ defmodule PhoenixKitSms.Limits do
   alias PhoenixKitSms.{Config, Messages}
   alias PhoenixKitSms.Schemas.Message
 
+  @test_per_minute 5
+  @test_per_day 20
+
+  @doc "Daily test sends allowed per administrator."
+  def test_per_day, do: @test_per_day
+
+  @doc "A message creation guard. Serialises the settings page's test sends per actor."
+  @spec check_test_send(String.t()) :: :ok | {:error, :test_minute | :test_day}
+  def check_test_send(actor) do
+    lock("pk_sms_test:" <> actor)
+
+    cond do
+      Messages.count_test_sends(actor, 60) >= @test_per_minute -> {:error, :test_minute}
+      Messages.count_test_sends(actor, 86_400) >= @test_per_day -> {:error, :test_day}
+      true -> :ok
+    end
+  end
+
   @doc """
   Moves a `queued` row to `sending` (one attempt more) when no cap is reached.
   `attrs` are set on the same update (the connection the send uses).

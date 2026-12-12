@@ -134,7 +134,8 @@ defmodule PhoenixKitSms.Web.LogLive do
   def handle_info({:sms_status, uuid, _status}, socket) when is_binary(uuid) do
     cond do
       # Something is pushed to the page: the person may still see it.
-      MapSet.member?(socket.assigns.shown, uuid) ->
+      socket.assigns.filters.status == "" and socket.assigns.number == "" and
+          MapSet.member?(socket.assigns.shown, uuid) ->
         with_access(socket, fn socket -> refresh_row(socket, uuid) end)
 
       # Nothing is pushed until the reload runs, and that one checks.
@@ -210,8 +211,15 @@ defmodule PhoenixKitSms.Web.LogLive do
       total: result.total,
       total_pages: result.total_pages,
       shown: shown,
-      open: Map.take(socket.assigns.open, MapSet.to_list(shown))
+      open: refreshed_details(result.entries, socket.assigns.open)
     )
+  end
+
+  # A filtered reload may keep a row open even as new provider events arrive.
+  defp refreshed_details(entries, open) do
+    for message <- entries, Map.has_key?(open, message.uuid), into: %{} do
+      {message.uuid, open_data(message)}
+    end
   end
 
   defp list(filters, number, user, page) do
@@ -263,14 +271,13 @@ defmodule PhoenixKitSms.Web.LogLive do
   # ── details ───────────────────────────────────────────────────────────
 
   defp open(socket, uuid) do
-    if MapSet.member?(socket.assigns.shown, uuid) and match?(%Message{}, Messages.get(uuid)) do
-      message = Messages.get(uuid)
-
+    with true <- MapSet.member?(socket.assigns.shown, uuid),
+         %Message{} = message <- Messages.get(uuid) do
       socket
       |> update(:open, &Map.put(&1, uuid, open_data(message)))
       |> stream_insert(:messages, message)
     else
-      socket
+      _ -> socket
     end
   end
 

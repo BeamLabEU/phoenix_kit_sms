@@ -153,7 +153,8 @@ personal data:
 - **Lock order is row → number → site.** Caps take `pg_advisory_xact_lock`
   inside the send step's transaction, after the row's `FOR UPDATE`, and count
   again under the lock. Other keys: `pk_sms_verify` (code budgets),
-  `pk_sms_held:<user>` (the 50-held cap), `pk_sms_alert:<kind>` (once a day).
+  `pk_sms_held:<user>` (the 50-held cap), `pk_sms_test:<actor>` (admin test sends),
+  `pk_sms_alert:<kind>` (once a day).
   Taking them in another order can deadlock.
 - **The gate decides twice.** `Gate.decide/2` runs when the row is written and
   again in the send step (and in the sweeper and the release). A setting changed
@@ -208,7 +209,7 @@ lib/phoenix_kit_sms/
 - **Modes:** `log_only` (the default: nothing leaves), `allowlist`, `live`.
 - **Queue:** `sms` (`oban_queues/0` → `sms: 5`).
   - Crons: `SweepWorker` `*/10 * * * *` and `CleanupWorker` `17 3 * * *`.
-  - Without the queue nothing is sent; the settings page shows a banner.
+  - Without the queue ordinary messages wait. Synchronous verification still runs.
 - **PubSub:** `{:sms_status, uuid, status}` on `"phoenix_kit_sms:status"` of
   core's own `PhoenixKit.PubSub.Manager` (not the host's PubSub). It is
   broadcast after commit. The log page reloads at most once per
@@ -313,7 +314,6 @@ Open points from the review of PRs #1 and #2 (details and reasoning in their
 - Callbacks are verified against a URL rebuilt at callback time; storing the
   signed URL would survive a `site_url` change.
 - `Web.Access` reads a database error as "permission revoked".
-- Heavy reads (settings `refresh/1`, profile `Account.load`) run on both mount
-  renders.
+- Settings `refresh/1` runs on both mount renders.
 - Alert watchers are not re-checked for the permission when told.
 - No inbound STOP handling.

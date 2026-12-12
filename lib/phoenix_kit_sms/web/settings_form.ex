@@ -3,7 +3,7 @@ defmodule PhoenixKitSms.Web.SettingsForm do
   The settings page's form, apart from the page: the values it shows, checking
   what comes back from it, and writing what changed.
 
-  `parse/2` checks **every** value before `save/2` writes any: a crafted value
+  `parse/3` checks **every** value before `save/2` writes any: a crafted value
   (an unknown mode, a negative limit, a day 9, a time 25:00) is an error and
   nothing is stored. A key the form did not send stays as it is. Only the
   settings that really changed are written, so a save that changes nothing writes
@@ -32,22 +32,13 @@ defmodule PhoenixKitSms.Web.SettingsForm do
   @type errors :: [{String.t(), String.t()}]
 
   @doc "The form's values as the current settings: a map with string keys and string values."
-  @spec values() :: map()
-  def values do
-    %{
-      "integration_uuid" => Config.integration_uuid() || "",
-      "mode" => to_string(Config.mode()),
-      "allowlist" => Enum.join(Config.allowlist(), "\n"),
-      "window_enabled" => to_string(Config.get(:window_enabled)),
-      "days" => Enum.map(Config.get(:window_days), &Integer.to_string/1),
-      "window_from" => Config.get(:window_from),
-      "window_to" => Config.get(:window_to),
-      "timezone" => Config.get(:timezone) || "",
-      "limit_user_day" => to_string(Config.limit_user_day()),
-      "limit_global_day" => to_string(Config.limit_global_day()),
-      "retention_days" => to_string(Config.retention_days()),
-      "summary_threshold" => to_string(Config.summary_threshold())
-    }
+  @spec values(changes()) :: map()
+  def values(loaded \\ snapshot()) do
+    Map.new(loaded, fn
+      {:window_days, days} -> {"days", Enum.map(days, &Integer.to_string/1)}
+      {:allowlist, numbers} -> {"allowlist", Enum.join(numbers, "\n")}
+      {key, value} -> {Atom.to_string(key), to_string(value)}
+    end)
   end
 
   @doc """
@@ -89,11 +80,17 @@ defmodule PhoenixKitSms.Web.SettingsForm do
     {typed, errors} =
       Enum.reduce(@fields, {%{}, []}, fn field, acc -> read_field(field, params, offered, acc) end)
 
-    errors = Enum.reverse(errors) ++ cross_checks(typed)
+    current = snapshot()
 
-    if errors == [],
-      do: typed |> Enum.reject(&unchanged?(&1, loaded)) |> resolve(loaded, snapshot()),
-      else: {:error, errors}
+    {writes, conflicts} =
+      typed |> Enum.reject(&unchanged?(&1, loaded)) |> resolve(loaded, current)
+
+    # Unchanged and conflicting inputs keep their current values. Check the
+    # window that will actually be stored, including the other editor's changes.
+    case Enum.reverse(errors) ++ cross_checks(Map.merge(current, writes)) do
+      [] -> {:ok, writes, conflicts}
+      errors -> {:error, errors}
+    end
   end
 
   def parse(_params, _offered, _loaded),
@@ -121,7 +118,7 @@ defmodule PhoenixKitSms.Web.SettingsForm do
           {:ok, [atom()]} | {:error, atom(), [atom()]}
   def save(changes, actor, put \\ &Config.put/3) do
     changes
-    |> Enum.sort_by(&elem(&1, 0))
+    |> Enum.sort_by(&write_order/1)
     |> Enum.reduce_while({:ok, []}, fn {key, value}, {:ok, written} ->
       case write(put, key, value, actor) do
         {:ok, _} -> {:cont, {:ok, [key | written]}}
@@ -133,6 +130,12 @@ defmodule PhoenixKitSms.Web.SettingsForm do
       {:error, key, written} -> {:error, key, Enum.reverse(written)}
     end
   end
+
+  # A partial save should stop paid sending immediately and only start it
+  # after the rest of the operator's settings have been written.
+  defp write_order({:mode, "log_only"}), do: {0, :mode}
+  defp write_order({:mode, _}), do: {2, :mode}
+  defp write_order({key, _}), do: {1, key}
 
   @doc """
   Writes who is told when SMS stop going out, the page's own small form.
@@ -338,25 +341,15 @@ defmodule PhoenixKitSms.Web.SettingsForm do
     window_times(typed) ++ zone_required(typed)
   end
 
-  defp window_times(typed) do
-    from = Map.get(typed, :window_from, Config.get(:window_from))
-    to = Map.get(typed, :window_to, Config.get(:window_to))
-
+  defp window_times(%{window_from: from, window_to: to}) do
     if from < to,
       do: [],
       else: [{"window_to", gettext("The window must end after it starts.")}]
   end
 
   # R25: a window that is on needs a zone to count in; never "window off".
-  defp zone_required(typed) do
-    enabled = Map.get(typed, :window_enabled, Config.get(:window_enabled))
-
-    zone =
-      if Map.has_key?(typed, :timezone),
-        do: typed.timezone || site_zone(),
-        else: Config.get(:timezone)
-
-    if enabled and is_nil(zone),
+  defp zone_required(%{window_enabled: enabled, timezone: zone}) do
+    if enabled and is_nil(zone || site_zone()),
       do: [{"timezone", gettext("Choose a time zone before switching working hours on.")}],
       else: []
   end
@@ -386,6 +379,6 @@ defmodule PhoenixKitSms.Web.SettingsForm do
         end
       end)
 
-    {:ok, writes, Enum.sort(conflicts)}
+    {writes, Enum.sort(conflicts)}
   end
 end

@@ -279,6 +279,19 @@ defmodule PhoenixKitSms.Web.LogLiveTest do
       assert has_element?(view, "#{row(msg)} [data-role=status]", "Delivered")
     end
 
+    test "a message leaving the selected status leaves the list", %{conn: conn} do
+      msg = insert_message!(%{status: "sent"})
+      {:ok, view, _} = live(conn, @path <> "?status=sent")
+      assert has_element?(view, row(msg))
+
+      {:ok, _} = Messages.transition(msg, "delivered")
+      _ = :sys.get_state(view.pid)
+      _ = :sys.get_state(view.pid)
+
+      refute has_element?(view, row(msg))
+      assert has_element?(view, "#sms-empty")
+    end
+
     test "a new row shows up without a reload", %{conn: conn} do
       {:ok, view, _} = live(conn, @path)
       assert has_element?(view, "#sms-empty")

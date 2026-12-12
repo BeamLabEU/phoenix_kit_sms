@@ -102,7 +102,9 @@ defmodule PhoenixKitSms.Config do
 
   @doc """
   Writes a setting after checking it. `opts` go to `PhoenixKit.Settings` (for
-  example `actor_uuid:`). Returns `{:ok, term}` or `{:error, reason}`:
+  example `actor_uuid:`). The allowlist always skips value history, including
+  the actor and source options that would require recording the numbers.
+  Returns `{:ok, term}` or `{:error, reason}`:
   `:unknown_key`, `:invalid_mode`, `:invalid_uuid`, `:invalid_timezone`,
   `:invalid_days`, `:invalid_time`, `:invalid_boolean`, `:invalid_number`,
   `{:invalid_number, input}` for an allowlist entry.
@@ -183,6 +185,14 @@ defmodule PhoenixKitSms.Config do
 
   @spec retention_days() :: non_neg_integer()
   def retention_days, do: get(:retention_days)
+
+  @doc "Reads the retention for cleanup without defaulting a failed read to 90 days."
+  @spec fetch_retention_days() :: {:ok, non_neg_integer()} | :error
+  def fetch_retention_days do
+    with {:ok, value} <- Settings.fetch_setting_cached(setting_key(:retention_days)) do
+      {:ok, decode_integer(:retention_days, value, @kinds.retention_days)}
+    end
+  end
 
   @spec summary_threshold() :: pos_integer()
   def summary_threshold, do: get(:summary_threshold)
@@ -312,8 +322,10 @@ defmodule PhoenixKitSms.Config do
     end
   end
 
-  defp read(name, {:integer, min, max}) do
-    with value when is_binary(value) <- raw(name),
+  defp read(name, {:integer, _, _} = kind), do: decode_integer(name, raw(name), kind)
+
+  defp decode_integer(name, value, {:integer, min, max}) do
+    with true <- is_binary(value),
          {int, ""} when int >= min <- Integer.parse(String.trim(value)) do
       min(int, max)
     else
@@ -349,7 +361,7 @@ defmodule PhoenixKitSms.Config do
       setting_key(:allowlist),
       %{"numbers" => numbers},
       @module,
-      opts
+      opts |> Keyword.drop([:actor_uuid, :source]) |> Keyword.put(:history, false)
     )
   end
 

@@ -85,6 +85,20 @@ defmodule PhoenixKitSms.SendTest do
       assert {:error, :invalid_body} = PhoenixKitSms.send("+37255551234", "ok" <> <<0xC3>>, [])
     end
 
+    test "Postgres-incompatible text in metadata is rejected before insert" do
+      assert {:error, :invalid_tags} =
+               PhoenixKitSms.send("+37255551234", "OK", tags: %{nested: ["a\0b"]})
+
+      for key <- [:type_key, :dedup_key], value <- ["a\0b", <<255>>] do
+        assert {:error, %Ecto.Changeset{} = changeset} =
+                 PhoenixKitSms.send("+37255551234", "OK", [{key, value}])
+
+        assert changeset.errors[key]
+      end
+
+      assert Repo.aggregate(Message, :count) == 0
+    end
+
     test "tags must be a small JSON map" do
       send = &PhoenixKitSms.send("+37255551234", "Tere", tags: &1)
 
@@ -222,6 +236,19 @@ defmodule PhoenixKitSms.SendTest do
     setup do
       live!()
       :ok
+    end
+
+    test "verification requires a commit before the provider call" do
+      assert {:ok, {:error, :in_transaction}} =
+               Repo.transaction(fn ->
+                 PhoenixKitSms.send("+37255551234", "Code 123456",
+                   source: "verification",
+                   mask: "123456"
+                 )
+               end)
+
+      refute_received {:twilio_request, _}
+      assert Repo.aggregate(Message, :count) == 0
     end
 
     test "is sent inside the caller: no job, the provider got the real text, the log has the mask" do

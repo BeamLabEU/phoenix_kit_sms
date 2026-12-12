@@ -11,19 +11,20 @@ defmodule PhoenixKitSms.Workers.SweepWorker do
     * `queued` for more than ten minutes → a send job is inserted again (unique
       per message, so a row that still has its job gets no second one) — this is
       what resumes rows after the module was switched on again and what resolves
-      a row whose job was discarded;
+      a row whose job was discarded. An interrupted verification fails here
+      because only the original caller had the code;
     * `held` and due → `PhoenixKitSms.Held.due/1`.
 
     Each step runs on its own: one failing does not stop the others, and only
     the class of an exception is logged.
   """
 
-  use Oban.Worker, queue: :sms, max_attempts: 1
+  use Oban.Worker, queue: :sms, max_attempts: 3
 
   import Ecto.Query
 
   alias PhoenixKit.RepoHelper
-  alias PhoenixKitSms.{Held, Messages}
+  alias PhoenixKitSms.{Config, Held, Messages}
   alias PhoenixKitSms.Schemas.Message
   alias PhoenixKitSms.Workers.SendWorker
 
@@ -35,6 +36,10 @@ defmodule PhoenixKitSms.Workers.SweepWorker do
 
   @impl Oban.Worker
   def perform(%Oban.Job{}) do
+    if Config.readable?(), do: sweep(), else: {:error, "settings unreadable"}
+  end
+
+  defp sweep do
     if PhoenixKitSms.enabled?() do
       now = DateTime.utc_now()
 
@@ -76,12 +81,18 @@ defmodule PhoenixKitSms.Workers.SweepWorker do
       where:
         m.status == "queued" and
           fragment("coalesce(?, ?)", m.queued_at, m.inserted_at) < ^cutoff,
-      select: m.uuid,
+      select: struct(m, [:uuid, :source]),
       limit: ^@batch
     )
     |> RepoHelper.repo().all()
-    |> Enum.each(fn uuid ->
-      %{"message_uuid" => uuid} |> SendWorker.new() |> Oban.insert()
-    end)
+    |> Enum.each(&recover/1)
+  end
+
+  defp recover(%Message{source: "verification"} = row) do
+    Messages.transition(row, "failed", %{error_code: "verification_not_sync"}, from: "queued")
+  end
+
+  defp recover(%Message{uuid: uuid}) do
+    %{"message_uuid" => uuid} |> SendWorker.new() |> Oban.insert()
   end
 end

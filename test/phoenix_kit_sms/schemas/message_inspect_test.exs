@@ -1,6 +1,12 @@
 defmodule PhoenixKitSms.Schemas.MessageInspectTest do
   use PhoenixKitSms.SmsCase
 
+  test "host metadata can also contain personal data" do
+    attrs = %{tags: %{"phone" => "+37255551234"}, dedup_key: "order-for-55551234"}
+    refute inspect(insert_message!(attrs)) =~ "55551234"
+    refute inspect(Message.create_changeset(attrs)) =~ "55551234"
+  end
+
   test "inspecting a row shows neither the number nor the text nor the error text" do
     row =
       insert_message!(%{

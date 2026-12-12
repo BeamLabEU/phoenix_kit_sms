@@ -31,6 +31,22 @@ defmodule PhoenixKitSms.Workers.CleanupWorkerTest do
     end
   end
 
+  test "a message released after the retention period still counts for 24 hours" do
+    put_config!(:retention_days, 1)
+    msg = insert_message!(%{status: "sent", sent_at: DateTime.utc_now()}) |> age!(3 * 86_400)
+
+    assert :ok = cleanup()
+    assert Messages.count_recent(:all) == 1
+    age!(msg, 25 * 3600, [:sent_at])
+    assert :ok = cleanup()
+    refute Repo.get(Message, msg.uuid)
+  end
+
+  test "unreadable settings fail cleanup for retry" do
+    settings_unreadable!()
+    assert {:error, _} = cleanup()
+  end
+
   test "retention 0 keeps everything" do
     put_config!(:retention_days, 0)
     old = insert_message!() |> age!(900 * 86_400)

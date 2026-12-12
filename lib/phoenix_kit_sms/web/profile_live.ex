@@ -35,6 +35,7 @@ defmodule PhoenixKitSms.Web.ProfileLive do
   alias PhoenixKit.Settings
   alias PhoenixKit.Users.Auth.Scope
   alias PhoenixKitSms.{Account, Config, Paths, Phone, Verification}
+  alias PhoenixKitSms.Web.Access
   alias PhoenixKitWeb.Components.LayoutWrapper
   alias PhoenixKitWeb.Components.ProfileSettingsTabs
   alias PhoenixKitWeb.Users.MultiSession
@@ -52,6 +53,7 @@ defmodule PhoenixKitSms.Web.ProfileLive do
       user ->
         {:ok,
          socket
+         |> Access.assign_session(session)
          |> assign(
            user_uuid: user.uuid,
            impersonated: MultiSession.impersonated?(session),
@@ -66,13 +68,13 @@ defmodule PhoenixKitSms.Web.ProfileLive do
            code_error: nil,
            shown_code: nil
          )
-         |> refresh()}
+         |> refresh(user)}
     end
   end
 
   defp signed_in_user(socket) do
     case socket.assigns[:phoenix_kit_current_scope] do
-      %Scope{user: %{uuid: uuid}} when is_binary(uuid) -> Account.load(uuid)
+      %Scope{user: %{uuid: uuid} = user} when is_binary(uuid) -> user
       _ -> nil
     end
   end
@@ -98,8 +100,10 @@ defmodule PhoenixKitSms.Web.ProfileLive do
 
   # A failure inside is logged as its class only (never the event's content) and
   # shown as a plain "try again".
+  defp guarded(%{assigns: %{impersonated: true}} = socket, _fun), do: socket
+
   defp guarded(socket, fun) do
-    fun.(socket)
+    if Access.live_session?(socket), do: fun.(socket), else: redirect(socket, to: Paths.log_in())
   rescue
     exception ->
       Logger.error("[PhoenixKitSms] the profile page failed (#{inspect(exception.__struct__)})")
@@ -113,8 +117,6 @@ defmodule PhoenixKitSms.Web.ProfileLive do
   defp failed(socket),
     do: assign(socket, phone_error: gettext("Something went wrong. Try again."))
 
-  defp send_code(%{assigns: %{impersonated: true}} = socket, _number), do: socket
-
   defp send_code(socket, number) do
     case Verification.request_code(user(socket), number, false) do
       {:ok, :sent} ->
@@ -127,8 +129,6 @@ defmodule PhoenixKitSms.Web.ProfileLive do
         socket |> assign(phone_error: error_text(reason), shown_code: nil) |> refresh()
     end
   end
-
-  defp confirm(%{assigns: %{impersonated: true}} = socket, _code), do: socket
 
   defp confirm(socket, code) do
     case Verification.confirm(user(socket), code, false) do
@@ -148,8 +148,6 @@ defmodule PhoenixKitSms.Web.ProfileLive do
     end
   end
 
-  defp remove(%{assigns: %{impersonated: true}} = socket), do: socket
-
   defp remove(socket) do
     case Verification.remove(user(socket), false) do
       :ok -> socket |> assign(phone_error: nil, code_error: nil, shown_code: nil) |> refresh()
@@ -157,13 +155,14 @@ defmodule PhoenixKitSms.Web.ProfileLive do
     end
   end
 
-  # The account as it stands now, never the one the page was opened with.
-  defp user(socket), do: Account.load(socket.assigns.user_uuid)
+  # Verification reloads the account before every operation.
+  defp user(socket), do: %{uuid: socket.assigns.user_uuid}
 
   # ── state ─────────────────────────────────────────────────────────────
 
-  defp refresh(socket) do
-    user = user(socket)
+  defp refresh(socket), do: refresh(socket, Account.load(socket.assigns.user_uuid))
+
+  defp refresh(socket, user) do
     config = if user, do: Account.config(user), else: %{}
 
     assign(socket,

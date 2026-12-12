@@ -51,7 +51,7 @@ defmodule PhoenixKitSms.Schemas.Message do
   # carry the recipient's number, the text or the provider's error text. The
   # `@derive` covers the struct; `redact: true` covers a changeset, whose
   # `changes` would otherwise print them (`{:error, changeset}` from `send/3`).
-  @derive {Inspect, except: [:to, :body, :error_message]}
+  @derive {Inspect, except: [:to, :body, :error_message, :tags, :dedup_key]}
   schema "phoenix_kit_sms_messages" do
     field(:to, :string, redact: true)
     field(:sender, :string)
@@ -66,7 +66,7 @@ defmodule PhoenixKitSms.Schemas.Message do
     field(:provider_message_id, :string)
     field(:notification_uuid, Ecto.UUID)
     field(:type_key, :string)
-    field(:tags, :map, default: %{})
+    field(:tags, :map, default: %{}, redact: true)
     field(:error_code, :string)
     field(:error_message, :string, redact: true)
     field(:hold_until, :utc_datetime_usec)
@@ -75,7 +75,7 @@ defmodule PhoenixKitSms.Schemas.Message do
     field(:attempts, :integer, default: 0)
     field(:price, :decimal)
     field(:price_unit, :string)
-    field(:dedup_key, :string)
+    field(:dedup_key, :string, redact: true)
     field(:queued_at, :utc_datetime_usec)
     field(:sent_at, :utc_datetime_usec)
     field(:delivered_at, :utc_datetime_usec)
@@ -140,6 +140,8 @@ defmodule PhoenixKitSms.Schemas.Message do
     |> change(Map.take(attrs, @fields))
     |> validate_required([:to, :body])
     |> validate_person()
+    |> validate_change(:type_key, &valid_text/2)
+    |> validate_change(:dedup_key, &valid_text/2)
     |> validate_inclusion(:status, @statuses)
     |> validate_inclusion(:encoding, @encodings)
     |> validate_inclusion(:source, @sources)
@@ -158,6 +160,12 @@ defmodule PhoenixKitSms.Schemas.Message do
     if get_field(changeset, :source) == "notification",
       do: validate_required(changeset, [:user_uuid]),
       else: changeset
+  end
+
+  defp valid_text(key, value) do
+    if is_binary(value) and String.valid?(value) and not String.contains?(value, <<0>>),
+      do: [],
+      else: [{key, "is invalid"}]
   end
 
   defp validate_lengths(changeset) do

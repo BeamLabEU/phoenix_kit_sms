@@ -133,6 +133,13 @@ defmodule PhoenixKitSms.Providers.TwilioTest do
       assert {:error, {:permanent, %{kind: :account}}} = Twilio.send(message(), creds(), [])
     end
 
+    test "other 4xx responses never retry just because of a delivery error code" do
+      for code <- [20_429, 30_003, 30_008] do
+        stub_reply(400, %{"code" => code})
+        assert {:error, {:permanent, _}} = Twilio.send(message(), creds(), [])
+      end
+    end
+
     test "429 is transient and carries a retry time" do
       stub_reply(429, %{"code" => 20_429, "message" => "Too many requests"})
       assert {:error, {:transient, _}, ms} = Twilio.send(message(), creds(), [])

@@ -45,6 +45,16 @@ defmodule PhoenixKitSms.TextTest do
       assert Text.segments(String.duplicate("😀", 36)) == 2
     end
 
+    test "a two-unit character stays whole across multipart boundaries" do
+      for {character, per_part} <- [{"€", 76}, {"😀", 33}] do
+        assert Text.segments(String.duplicate(character, 2 * per_part)) == 2
+        assert Text.segments(String.duplicate(character, 2 * per_part + 1)) == 3
+        long = String.duplicate(character, 4 * per_part + 1)
+        assert Text.segments(long) == 5
+        assert Text.segments(Text.fit(long, nil)) == 4
+      end
+    end
+
     test "an empty text is one segment" do
       assert Text.segments("") == 1
     end

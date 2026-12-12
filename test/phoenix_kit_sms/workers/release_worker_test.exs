@@ -305,6 +305,25 @@ defmodule PhoenixKitSms.Workers.ReleaseWorkerTest do
   end
 
   describe "taking the rows" do
+    test "a delayed job expires overdue rows before building a summary", %{user: user} do
+      overdue = held!(user) |> age!(25 * 3600, [:hold_until])
+      no_zone = held!(user, %{hold_until: nil}) |> age!(25 * 3600)
+      fresh = held!(user)
+      assert :ok = release(user)
+      assert %Message{status: "blocked", error_code: "stale"} = reload(overdue)
+      assert %Message{status: "blocked", error_code: "no_timezone"} = reload(no_zone)
+      assert reload(fresh).status == "queued"
+      assert length(send_jobs()) == 1
+    end
+
+    test "a closed window cannot postpone an already expired row", %{user: user} do
+      closed_window!()
+      overdue = held!(user) |> age!(25 * 3600, [:hold_until])
+      assert :ok = release(user)
+      assert %Message{status: "blocked", error_code: "stale"} = reload(overdue)
+      assert all_enqueued(worker: ReleaseWorker) == []
+    end
+
     test "a row another step already settled is left alone (from: held)", %{user: user} do
       stale = held!(user, %{hold_until: DateTime.add(DateTime.utc_now(), -25 * 3600, :second)})
       fresh = held!(user)

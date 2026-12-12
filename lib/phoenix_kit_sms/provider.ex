@@ -40,6 +40,7 @@ defmodule PhoenixKitSms.Provider do
           required(:provider_message_id) => String.t(),
           required(:status) => String.t(),
           required(:segments) => pos_integer() | nil,
+          optional(:error_code) => String.t(),
           optional(:trial_template) => String.t()
         }
 

@@ -21,7 +21,7 @@ defmodule PhoenixKitSms do
   The module uses the host's Oban (the default instance, `PhoenixKit.RepoHelper.repo/0`
   as its repo, so a message and its job are written in one transaction). Add the queue
   `sms: 5` and the crons from `oban_crons/0` (`mix phoenix_kit.update` does it); without
-  the `sms` queue nothing is sent and the safety net does not run. Status callbacks need a
+  the `sms` queue ordinary messages wait and the safety net does not run. Status callbacks need a
   public https `site_url` setting. Oban is not declared in this module's `mix.exs`:
   it comes with `phoenix_kit` (as in `phoenix_kit_agent`).
 
@@ -424,12 +424,13 @@ defmodule PhoenixKitSms do
       queues nothing more;
     * `:mask` — for `source: "verification"`: the string (the code) that is
       replaced by `••••••` in the stored text; such a message is sent
-      synchronously.
+      synchronously. Call outside a repo transaction so the send marker can
+      commit before the HTTP request. Otherwise this returns `{:error, :in_transaction}`.
 
   Returns `{:ok, row}` — `queued` (a job was enqueued), `held`, `blocked`,
   `logged`, or for a verification message the row after the provider call — or
-  `{:error, :disabled | :invalid_number | :empty_body | :invalid_mask | changeset}`,
-  or `{:error, :settings_unreadable}`: nothing was decided or written; try again.
+  `{:error, reason}` (see `t:PhoenixKitSms.Outbound.error/0`). On
+  `{:error, :settings_unreadable}` nothing was decided or written and the caller can retry.
   The text is cut to the module's limit (480 characters, 4 parts).
   """
   @spec send(term(), term(), keyword()) ::

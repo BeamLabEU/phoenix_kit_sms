@@ -98,6 +98,20 @@ defmodule PhoenixKitSms.Workers.SendWorkerTest do
       assert_received {:sms_status, ^uuid, "sent"}
     end
 
+    test "a final failure in the create response records the code and alerts once" do
+      stub_twilio(fn _ ->
+        {201, %{"sid" => "SM1", "status" => "failed", "error_code" => 30_002}}
+      end)
+
+      msg = queued!()
+      assert :ok = run(msg)
+
+      assert %Message{status: "failed", error_code: "30002", provider_message_id: "SM1"} =
+               reload(msg)
+
+      assert [_] = activity("sms.account_failure")
+    end
+
     test "Twilio's own words are mapped to the module's (queued -> sent, delivered stays delivered)" do
       stub_twilio(fn _ ->
         {201, %{"sid" => "SM1", "status" => "delivered", "num_segments" => "2"}}
@@ -165,6 +179,17 @@ defmodule PhoenixKitSms.Workers.SendWorkerTest do
       refute_received {:twilio_request, _}
     end
 
+    test "the held cap also applies when the window closes after queueing" do
+      user = user_uuid!()
+      msg = queued!(respect_window: true, user_uuid: user)
+      for _ <- 1..50, do: insert_message!(%{status: "held", user_uuid: user})
+      closed_window!()
+
+      assert :ok = run(msg)
+      assert %Message{status: "blocked", error_code: "held_overflow"} = reload(msg)
+      refute_received {:twilio_request, _}
+    end
+
     test "a window that cannot be evaluated holds without a release time" do
       msg = queued!(respect_window: true)
       put_config!(:window_enabled, true)
@@ -186,6 +211,21 @@ defmodule PhoenixKitSms.Workers.SendWorkerTest do
   end
 
   describe "what is on entry" do
+    test "a caller transaction cannot roll back the send marker after HTTP" do
+      msg = queued!()
+
+      assert {:error, :undo} =
+               Repo.transaction(fn ->
+                 SendWorker.run(msg.uuid)
+                 Repo.rollback(:undo)
+               end)
+
+      refute_received {:twilio_request, _}
+      assert reload(msg).status == "queued"
+      assert :ok = run(msg)
+      assert_received {:twilio_request, _}
+    end
+
     test "a row that is already sending is not sent again (R23)" do
       msg = insert_message!(%{status: "sending", attempts: 1})
       refuse_twilio()
@@ -338,6 +378,33 @@ defmodule PhoenixKitSms.Workers.SendWorkerTest do
       msg = queued!()
       assert {:snooze, 7} = run(msg)
       assert reload(msg).status == "queued"
+    end
+
+    test "host request options cannot enable HTTP retries or redirects" do
+      previous = Application.fetch_env!(:phoenix_kit_sms, :req_options)
+      on_exit(fn -> Application.put_env(:phoenix_kit_sms, :req_options, previous) end)
+
+      Application.put_env(
+        :phoenix_kit_sms,
+        :req_options,
+        Keyword.merge(previous, retry: :transient, retry_delay: fn _ -> 0 end, redirect: true)
+      )
+
+      test = self()
+
+      for status <- [500, 307] do
+        Req.Test.stub(Twilio, fn conn ->
+          send(test, :hit)
+
+          conn
+          |> Plug.Conn.put_resp_header("location", "/redirect")
+          |> Plug.Conn.send_resp(status, "")
+        end)
+
+        assert :ok = capture_log_result(fn -> run(queued!()) end)
+        assert_received :hit
+        refute_received :hit
+      end
     end
 
     test "connection refused is transient" do

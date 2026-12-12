@@ -25,7 +25,7 @@ notification channel and each person's own SMS tab.
 Add the package to the host's `mix.exs`:
 
 ```elixir
-{:phoenix_kit_sms, "~> 0.1"}
+{:phoenix_kit_sms, "~> 0.1.0"}
 ```
 
 Run `mix deps.get`, then `mix phoenix_kit.update`. It generates and applies the
@@ -40,6 +40,9 @@ Then:
 3. Press **Test Connection**.
 
 Nothing real is sent until you leave `log_only` mode (see "Test mode").
+To receive delivery updates, set a public HTTPS `site_url` and make sure Twilio
+can reach the callback shown in Settings → SMS. Keep the URL stable while
+messages are in flight. Changing it can invalidate callback signatures.
 
 ### Oban setup
 
@@ -63,8 +66,9 @@ config :my_app, Oban,
   ]
 ```
 
-The queue name must be exactly `sms`: without it nothing is sent, and the
-settings page says so in a banner. The queue's concurrency is a throughput
+Use the default Oban instance with the same repo as PhoenixKit. Without the
+`sms` queue, ordinary messages wait and the scheduled workers cannot run.
+Verification codes are sent synchronously. The queue's concurrency is a throughput
 ceiling only; the daily caps are the module's own settings.
 
 ## Usage
@@ -87,9 +91,13 @@ message.status
 - The number is international (`+372…` or `00372…`; spaces, dashes and
   brackets are ignored).
 - The text is cut to 480 characters and 4 SMS parts.
-- Errors: `{:error, :disabled | :invalid_number | :empty_body | :invalid_mask}`,
-  a changeset, or `{:error, :settings_unreadable}`. With the last one nothing
-  was written; try again.
+- Input errors include `:invalid_number`, `:empty_body`, `:invalid_body`,
+  `:invalid_tags`, `:invalid_mask` and validation changesets, returned as
+  `{:error, reason}`. A disabled module returns `{:error, :disabled}`. On
+  `{:error, :settings_unreadable}` nothing was written and the caller can retry.
+- Ordinary sends can join a host transaction. Call synchronous verification
+  outside a transaction. It returns `{:error, :in_transaction}` from
+  `PhoenixKitSms.send/3` if a caller could roll back the send record.
 - Options: `PhoenixKitSms.send/3`.
 - A message's further progress (`sending`, `sent`, `delivered`, `failed`, …)
   is in the log, and is broadcast as `{:sms_status, uuid, status}` on
@@ -129,7 +137,7 @@ Stored under module `sms` (keys `sms_*`, read through `PhoenixKitSms.Config`):
 | `sms_allowlist` | none — numbers allowed in `allowlist` mode |
 | `sms_window_enabled`, `sms_window_days`, `sms_window_from`, `sms_window_to`, `sms_timezone` | on, Mon–Fri, 09:00–18:00, the site zone when it is an IANA name |
 | `sms_limit_user_day`, `sms_limit_global_day` | 20, 200 per rolling 24 h |
-| `sms_retention_days` | 90 (0 keeps everything) |
+| `sms_retention_days` | 90 (0 keeps everything). Cleanup keeps pending rows and recent sends until the rolling daily limit expires. |
 | `sms_summary_threshold` | 2 |
 | `sms_alert_watchers` | none — when empty or no chosen user is active, every active Owner is told |
 
@@ -237,6 +245,7 @@ belong to core and stay until removed there.
 mix deps.get
 mix test.setup   # once: creates phoenix_kit_sms_test
 mix test         # never touches the network: Twilio is stubbed with Req.Test
+PK_SMS_SKIP_DB=1 mix test  # unit tests only, without PostgreSQL
 mix precommit    # format, compile --warnings-as-errors, gettext, unused deps, hex.audit, credo --strict, dialyzer
 ```
 

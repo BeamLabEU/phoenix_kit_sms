@@ -76,15 +76,17 @@ defmodule PhoenixKitSms.Held do
     end
   end
 
-  # Without a release time the age is the row's; with one, how long it is overdue.
-  defp stale?(%{hold_until: nil, inserted_at: at}, now), do: older?(now, at)
-  defp stale?(%{hold_until: until}, now), do: older?(now, until)
+  @doc "Without a release time the age is the row's. Otherwise it is how long the row is overdue."
+  @spec stale?(Message.t(), DateTime.t()) :: boolean()
+  def stale?(%{hold_until: nil, inserted_at: at}, now), do: older?(now, at)
+  def stale?(%{hold_until: until}, now), do: older?(now, until)
 
   defp older?(now, at), do: DateTime.diff(now, at, :second) > @stale_after
 
-  defp expire(row) do
+  @doc false
+  def expire(row, opts \\ []) do
     code = if row.hold_until, do: "stale", else: "no_timezone"
-    Messages.transition(row, "blocked", %{error_code: code}, from: "held")
+    Messages.transition(row, "blocked", %{error_code: code}, Keyword.put(opts, :from, "held"))
   end
 
   defp hand_to_release(row, now) do

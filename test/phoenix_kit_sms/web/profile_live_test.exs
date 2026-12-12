@@ -396,6 +396,25 @@ defmodule PhoenixKitSms.Web.ProfileLiveTest do
   end
 
   describe "events are checked on the server" do
+    for action <- ~w(send_code confirm remove) do
+      test "a revoked session cannot #{action} on an open page", %{conn: conn, user: user} do
+        assert {:ok, :sent} = PhoenixKitSms.Verification.request_code(user, @number, false)
+        code = sent_code()
+        {:ok, view, _} = open(conn)
+        before = sms_config(user)
+        # Keep the test socket connected to model an event arriving before disconnect.
+        token = Auth.get_session_token_record(get_session(conn, :user_token))
+        Repo.delete!(token)
+
+        params = %{"phone" => %{"number" => @number}, "code" => %{"value" => code}}
+        render_hook(view, unquote(action), params)
+
+        assert sms_config(user) == before
+        refute_received {:twilio_request, _}
+        assert_redirect(view, PhoenixKitSms.Paths.log_in())
+      end
+    end
+
     test "crafted events do nothing and do not crash", %{conn: conn, user: user} do
       {:ok, view, _} = open(conn)
 

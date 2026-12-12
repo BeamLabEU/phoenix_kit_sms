@@ -101,9 +101,17 @@ defmodule PhoenixKitSms.Workers.SendWorker do
   @spec run(String.t(), keyword()) :: result()
   def run(uuid, opts \\ []) do
     cond do
-      not Config.readable?() -> {:error, "settings unreadable"}
-      PhoenixKitSms.enabled?() -> send_when_enabled(uuid, opts)
-      true -> {:done, nil}
+      PhoenixKit.RepoHelper.repo().in_transaction?() ->
+        {:error, "send requires its own transaction"}
+
+      not Config.readable?() ->
+        {:error, "settings unreadable"}
+
+      PhoenixKitSms.enabled?() ->
+        send_when_enabled(uuid, opts)
+
+      true ->
+        {:done, nil}
     end
   rescue
     exception -> failed_step(exception.__struct__)
@@ -180,11 +188,19 @@ defmodule PhoenixKitSms.Workers.SendWorker do
         finish(row, "blocked", %{error_code: code})
 
       {:held, until} ->
-        {{:done, held} = result, effects} = finish(row, "held", %{hold_until: until})
-        {result, effects ++ [{:after_hold, held}]}
+        hold(row, until)
 
       :send ->
         authorize_recipient(row, now, sync?)
+    end
+  end
+
+  defp hold(row, until) do
+    if Messages.held_full?(row.user_uuid) do
+      finish(row, "blocked", %{error_code: "held_overflow"})
+    else
+      {{:done, held} = result, effects} = finish(row, "held", %{hold_until: until})
+      {result, effects ++ [{:after_hold, held}]}
     end
   end
 
@@ -324,7 +340,9 @@ defmodule PhoenixKitSms.Workers.SendWorker do
     })
 
     status = normalize_status(conn.module, sent[:status])
-    {moved, current} = Messages.transition(row, status, %{}, broadcast: false)
+    attrs = if status in ~w(failed undelivered), do: Map.take(sent, [:error_code]), else: %{}
+    {moved, current} = Messages.transition(row, status, attrs, broadcast: false)
+    if moved == :ok, do: Messages.on_delivery_failure(current, conn.module)
     # After the move, so a failed write cannot leave the row `sending`; before the
     # broadcast, so a page that reads the row again finds the note.
     note_trial_template(row, sent)
