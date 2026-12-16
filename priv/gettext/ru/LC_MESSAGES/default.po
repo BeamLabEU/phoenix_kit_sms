@@ -585,7 +585,7 @@ msgstr "Отправляется"
 #: lib/phoenix_kit_sms/web/settings_live.ex:886
 #, elixir-autogen, elixir-format
 msgid "Sending…"
-msgstr "Отправляю…"
+msgstr "Отправка…"
 
 #: lib/phoenix_kit_sms/web/components.ex:23
 #: lib/phoenix_kit_sms/web/log_live.ex:585
@@ -671,7 +671,7 @@ msgstr "Это не номер телефона."
 #: lib/phoenix_kit_sms/web/settings_live.ex:454
 #, elixir-autogen, elixir-format
 msgid "The SMS module is switched off."
-msgstr "Модуль SMS выключен."
+msgstr "Модуль SMS отключён."
 
 #: lib/phoenix_kit_sms/web/settings_live.ex:615
 #, elixir-autogen, elixir-format
@@ -939,7 +939,7 @@ msgstr "Код отправлен на номер %{number}. Он действу
 #: lib/phoenix_kit_sms/web/profile_live.ex:414
 #, elixir-autogen, elixir-format
 msgid "Checking…"
-msgstr "Проверяю…"
+msgstr "Проверка…"
 
 #: lib/phoenix_kit_sms/web/profile_live.ex:344
 #, elixir-autogen, elixir-format
