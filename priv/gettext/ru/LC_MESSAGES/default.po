@@ -19,7 +19,7 @@ msgstr "Номер телефона в международном формате
 #: lib/phoenix_kit_sms.ex:144
 #, elixir-autogen, elixir-format
 msgid "Account SID"
-msgstr "SID аккаунта"
+msgstr "Account SID"
 
 #: lib/phoenix_kit_sms.ex:153
 #, elixir-autogen, elixir-format
@@ -87,7 +87,7 @@ msgstr "Отправитель"
 #: lib/phoenix_kit_sms.ex:212
 #, elixir-autogen, elixir-format
 msgid "Twilio reports delivery to a public https address of this site. The address to use is shown in the SMS settings; on a site that is not public (a local or test stand) no status is reported and messages stay at **sent**"
-msgstr "Twilio сообщает о доставке на публичный https-адрес этого сайта. Нужный адрес показан в настройках SMS; на непубличном сайте (локальный или тестовый стенд) статус не приходит, и сообщения остаются в состоянии **sent**"
+msgstr "Twilio сообщает о доставке на публичный https-адрес этого сайта. Нужный адрес показан в настройках SMS; на непубличном сайте (локальный или тестовый стенд) статус не приходит, и сообщения остаются в состоянии **Отправлено**"
 
 #: lib/phoenix_kit_sms.ex:201
 #, elixir-autogen, elixir-format
@@ -416,7 +416,7 @@ msgstr "Подключение не выбрано, поэтому ничего 
 #: lib/phoenix_kit_sms/web/settings_live.ex:650
 #, elixir-autogen, elixir-format
 msgid "No connection that can send SMS yet."
-msgstr "Подключений, которые умеют отправлять SMS, пока нет."
+msgstr "Подключений, которые могут отправлять SMS, пока нет."
 
 #: lib/phoenix_kit_sms/web/log_live.ex:476
 #, elixir-autogen, elixir-format
@@ -505,7 +505,7 @@ msgstr "Цена"
 #: lib/phoenix_kit_sms/web/components.ex:59
 #, elixir-autogen, elixir-format
 msgid "Program"
-msgstr "Программа"
+msgstr "Приложение"
 
 #: lib/phoenix_kit_sms/web/components.ex:93
 #, elixir-autogen, elixir-format
@@ -563,7 +563,7 @@ msgstr "Сохранить настройки"
 #: lib/phoenix_kit_sms/web/settings_live.ex:930
 #, elixir-autogen, elixir-format
 msgid "Saving…"
-msgstr "Сохраняю…"
+msgstr "Сохранение…"
 
 #: lib/phoenix_kit_sms.ex:339
 #: lib/phoenix_kit_sms/web/settings_live.ex:868
@@ -706,7 +706,7 @@ msgstr "Исход неизвестен"
 #: lib/phoenix_kit_sms/web/components.ex:75
 #, elixir-autogen, elixir-format
 msgid "The person turned SMS off"
-msgstr "Сотрудник отключил SMS"
+msgstr "Пользователь отключил SMS"
 
 #: lib/phoenix_kit_sms/web/settings_live.ex:672
 #, elixir-autogen, elixir-format
@@ -826,6 +826,7 @@ msgstr "Рабочее время"
 msgid "Working hours need a time zone, and none is set. Until one is chosen, messages that wait for working hours are held."
 msgstr "Для рабочего времени нужен часовой пояс, а он не задан. Пока его нет, сообщения, ожидающие рабочего времени, остаются отложенными."
 
+#: lib/phoenix_kit_sms/web/profile_live.ex:258
 #: lib/phoenix_kit_sms/web/settings_live.ex:393
 #, elixir-autogen, elixir-format
 msgid "Write the number with the country code, like +372 5555 1234."
@@ -1101,11 +1102,6 @@ msgstr "Слишком много неверных кодов. Запросит�
 msgid "With the country code, for example +372 5555 1234."
 msgstr "С кодом страны, например +372 5555 1234."
 
-#: lib/phoenix_kit_sms/web/profile_live.ex:258
-#, elixir-autogen, elixir-format
-msgid "Write the number with the country code, for example +372 5555 1234."
-msgstr "Введите номер с кодом страны, например +372 5555 1234."
-
 #: lib/phoenix_kit_sms/web/profile_live.ex:302
 #, elixir-autogen, elixir-format
 msgid "You are in someone else's session: the number cannot be changed here."
@@ -1223,7 +1219,7 @@ msgstr "SMS не отправляются: SMS-провайдер отклони
 #: lib/phoenix_kit_sms/alerts.ex:177
 #, elixir-autogen, elixir-format
 msgid "SMS are not being sent: the site's daily SMS limit was reached"
-msgstr "SMS не отправляются: достигнут дневной лимит SMS для всего сайта"
+msgstr "SMS не отправляются: достигнут суточный лимит SMS для всего сайта"
 
 #: lib/phoenix_kit_sms.ex:384
 #: lib/phoenix_kit_sms/alerts.ex:180
@@ -1239,7 +1235,7 @@ msgstr "Проблемы с отправкой SMS"
 #: lib/phoenix_kit_sms/alerts.ex:174
 #, elixir-autogen, elixir-format
 msgid "SMS to one number are not being sent: its daily limit was reached"
-msgstr "SMS на один номер не отправляются: достигнут его дневной лимит"
+msgstr "SMS на один номер не отправляются: достигнут его суточный лимит"
 
 #: lib/phoenix_kit_sms/web/settings_live.ex:862
 #, elixir-autogen, elixir-format
@@ -1249,7 +1245,7 @@ msgstr "Сохранить"
 #: lib/phoenix_kit_sms.ex:381
 #, elixir-autogen, elixir-format
 msgid "The site's SMS stop going out: a daily limit is reached, there is no working connection, or the provider refused a message"
-msgstr "SMS сайта перестают уходить: достигнут дневной лимит, нет работающего подключения или провайдер отклонил сообщение"
+msgstr "SMS сайта перестают уходить: достигнут суточный лимит, нет работающего подключения или провайдер отклонил сообщение"
 
 #: lib/phoenix_kit_sms.ex:336
 #: lib/phoenix_kit_sms/web/settings_live.ex:840
@@ -1261,7 +1257,7 @@ msgstr "Кому сообщать, когда SMS перестают уходи�
 #: lib/phoenix_kit_sms.ex:294
 #, elixir-autogen, elixir-format
 msgid "The connection, the mode, working hours and daily limits of text messages"
-msgstr "Подключение, режим, рабочее время и дневные лимиты SMS"
+msgstr "Подключение, режим, рабочее время и суточные лимиты SMS"
 
 #: lib/phoenix_kit_sms/web/components.ex:81
 #, elixir-autogen, elixir-format

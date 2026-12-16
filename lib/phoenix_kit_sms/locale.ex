@@ -6,6 +6,10 @@ defmodule PhoenixKitSms.Locale do
   and Gettext does not reduce a dialect itself: `"uk-UA"` or `"de_AT"` would
   read as English. A text for a person (the confirmation code, the summary, a
   note) is therefore always looked up under the base language of their locale.
+
+  This is core's `PhoenixKit.Utils.RecipientLocale.global_locale/1` (the locale
+  the web installs for module backends) plus a `nil`: the release job and the
+  settings check have no locale of their own.
   """
 
   @fallback "en"

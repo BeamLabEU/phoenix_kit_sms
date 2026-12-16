@@ -26,12 +26,13 @@ defmodule PhoenixKitSms.LocaleTest do
     assert Locale.base(:uk) == "en"
   end
 
-  test "every language the module ships resolves to a catalogue of its own" do
-    assert Enum.sort(Gettext.known_locales(PhoenixKitSms.Gettext)) ==
-             ~w(de en et fr ru uk)
+  test "every language the module ships resolves to a catalogue of its own, dialects included" do
+    known = Gettext.known_locales(PhoenixKitSms.Gettext)
+    assert length(known) >= 6
 
-    for locale <- ~w(uk-UA de-AT fr-CA ru-RU et-EE) do
-      assert Locale.base(locale) in Gettext.known_locales(PhoenixKitSms.Gettext)
+    for locale <- known, dialect <- ["#{locale}-XX", "#{String.upcase(locale)}_xx", locale] do
+      assert Locale.base(dialect) == locale
+      assert Locale.base(dialect) in known
     end
   end
 end

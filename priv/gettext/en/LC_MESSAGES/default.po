@@ -826,6 +826,7 @@ msgstr "Working hours"
 msgid "Working hours need a time zone, and none is set. Until one is chosen, messages that wait for working hours are held."
 msgstr "Working hours need a time zone, and none is set. Until one is chosen, messages that wait for working hours are held."
 
+#: lib/phoenix_kit_sms/web/profile_live.ex:258
 #: lib/phoenix_kit_sms/web/settings_live.ex:393
 #, elixir-autogen, elixir-format
 msgid "Write the number with the country code, like +372 5555 1234."
@@ -1101,11 +1102,6 @@ msgstr "Too many wrong codes. Ask for a new one."
 msgid "With the country code, for example +372 5555 1234."
 msgstr "With the country code, for example +372 5555 1234."
 
-#: lib/phoenix_kit_sms/web/profile_live.ex:258
-#, elixir-autogen, elixir-format
-msgid "Write the number with the country code, for example +372 5555 1234."
-msgstr "Write the number with the country code, like +372 5555 1234."
-
 #: lib/phoenix_kit_sms/web/profile_live.ex:302
 #, elixir-autogen, elixir-format
 msgid "You are in someone else's session: the number cannot be changed here."
@@ -1147,7 +1143,7 @@ msgstr "What you typed is still in the form; save again to replace it."
 #: lib/phoenix_kit_sms/web/settings_live.ex:284
 #, elixir-autogen, elixir-format
 msgid "not chosen"
-msgstr "— not chosen —"
+msgstr "not chosen"
 
 #: lib/phoenix_kit_sms/web/settings_live.ex:279
 #, elixir-autogen, elixir-format

@@ -19,7 +19,7 @@ msgstr "Telefoninumber rahvusvahelisel kujul, tähtnumbriline saatja nimi või M
 #: lib/phoenix_kit_sms.ex:144
 #, elixir-autogen, elixir-format
 msgid "Account SID"
-msgstr "Konto SID"
+msgstr "Account SID"
 
 #: lib/phoenix_kit_sms.ex:153
 #, elixir-autogen, elixir-format
@@ -87,7 +87,7 @@ msgstr "Saatja"
 #: lib/phoenix_kit_sms.ex:212
 #, elixir-autogen, elixir-format
 msgid "Twilio reports delivery to a public https address of this site. The address to use is shown in the SMS settings; on a site that is not public (a local or test stand) no status is reported and messages stay at **sent**"
-msgstr "Twilio teatab kohaletoimetamisest selle saidi avalikule https-aadressile. Kasutatav aadress on näha SMS-i seadetes; mitteavalikul saidil (kohalik või testkeskkond) olekut ei teatata ja sõnumid jäävad olekusse **sent**"
+msgstr "Twilio teatab kohaletoimetamisest selle saidi avalikule https-aadressile. Kasutatav aadress on näha SMS-i seadetes; mitteavalikul saidil (kohalik või testkeskkond) olekut ei teatata ja sõnumid jäävad olekusse **Saadetud**"
 
 #: lib/phoenix_kit_sms.ex:201
 #, elixir-autogen, elixir-format
@@ -177,7 +177,7 @@ msgstr "Kõik allikad"
 #: lib/phoenix_kit_sms/web/log_live.ex:356
 #, elixir-autogen, elixir-format
 msgid "Any status"
-msgstr "Kõik staatused"
+msgstr "Mis tahes olek"
 
 #: lib/phoenix_kit_sms/web/log_live.ex:365
 #, elixir-autogen, elixir-format
@@ -505,7 +505,7 @@ msgstr "Hind"
 #: lib/phoenix_kit_sms/web/components.ex:59
 #, elixir-autogen, elixir-format
 msgid "Program"
-msgstr "Programm"
+msgstr "Rakendus"
 
 #: lib/phoenix_kit_sms/web/components.ex:93
 #, elixir-autogen, elixir-format
@@ -563,7 +563,7 @@ msgstr "Salvesta seaded"
 #: lib/phoenix_kit_sms/web/settings_live.ex:930
 #, elixir-autogen, elixir-format
 msgid "Saving…"
-msgstr "Salvestan…"
+msgstr "Salvestamine…"
 
 #: lib/phoenix_kit_sms.ex:339
 #: lib/phoenix_kit_sms/web/settings_live.ex:868
@@ -585,7 +585,7 @@ msgstr "Saadetakse"
 #: lib/phoenix_kit_sms/web/settings_live.ex:886
 #, elixir-autogen, elixir-format
 msgid "Sending…"
-msgstr "Saadan…"
+msgstr "Saatmine…"
 
 #: lib/phoenix_kit_sms/web/components.ex:23
 #: lib/phoenix_kit_sms/web/log_live.ex:585
@@ -626,7 +626,7 @@ msgstr "Alustada päris SMS-ide saatmist?"
 #: lib/phoenix_kit_sms/web/log_live.ex:462
 #, elixir-autogen, elixir-format
 msgid "Status"
-msgstr "Staatus"
+msgstr "Olek"
 
 #: lib/phoenix_kit_sms/web/components.ex:28
 #, elixir-autogen, elixir-format
@@ -691,7 +691,7 @@ msgstr "Logi säilitatakse igavesti: iga sõnumi number ja tekst jäävad andmeb
 #: lib/phoenix_kit_sms/web/settings_live.ex:892
 #, elixir-autogen, elixir-format
 msgid "The message is"
-msgstr "Sõnumi staatus:"
+msgstr "Sõnumi olek:"
 
 #: lib/phoenix_kit_sms/web/components.ex:72
 #, elixir-autogen, elixir-format
@@ -754,7 +754,7 @@ msgstr "Tööaeg peab lõppema pärast algust."
 #: lib/phoenix_kit_sms/web/settings_live.ex:675
 #, elixir-autogen, elixir-format
 msgid "This address is not reachable from the internet (it needs https and a public site address). Delivery is not reported; messages stay at “Sent”."
-msgstr "See aadress pole internetist kättesaadav (vaja on https-i ja avalikku saidi aadressi). Kohaletoimetamisest ei teatata; sõnumid jäävad staatusesse „Saadetud“."
+msgstr "See aadress pole internetist kättesaadav (vaja on https-i ja avalikku saidi aadressi). Kohaletoimetamisest ei teatata; sõnumid jäävad olekusse „Saadetud“."
 
 #: lib/phoenix_kit_sms/web/settings_live.ex:415
 #, elixir-autogen, elixir-format
@@ -826,6 +826,7 @@ msgstr "Tööaeg"
 msgid "Working hours need a time zone, and none is set. Until one is chosen, messages that wait for working hours are held."
 msgstr "Tööajale on vaja ajavööndit, kuid seda pole määratud. Kuni see on valimata, jäävad tööaega ootavad sõnumid ootele."
 
+#: lib/phoenix_kit_sms/web/profile_live.ex:258
 #: lib/phoenix_kit_sms/web/settings_live.ex:393
 #, elixir-autogen, elixir-format
 msgid "Write the number with the country code, like +372 5555 1234."
@@ -1063,7 +1064,7 @@ msgstr "Number %{number} on kinnitatud."
 #: lib/phoenix_kit_sms/web/profile_live.ex:263
 #, elixir-autogen, elixir-format
 msgid "The number cannot be changed in a borrowed session."
-msgstr "Numbrit ei saa laenatud sessioonis muuta."
+msgstr "Numbrit ei saa teise inimese sessioonis muuta."
 
 #: lib/phoenix_kit_sms/web/profile_live.ex:61
 #, elixir-autogen, elixir-format
@@ -1100,11 +1101,6 @@ msgstr "Liiga palju valesid koode. Küsi uus kood."
 #, elixir-autogen, elixir-format
 msgid "With the country code, for example +372 5555 1234."
 msgstr "Koos riigikoodiga, näiteks +372 5555 1234."
-
-#: lib/phoenix_kit_sms/web/profile_live.ex:258
-#, elixir-autogen, elixir-format
-msgid "Write the number with the country code, for example +372 5555 1234."
-msgstr "Kirjuta number koos riigikoodiga, näiteks +372 5555 1234."
 
 #: lib/phoenix_kit_sms/web/profile_live.ex:302
 #, elixir-autogen, elixir-format

@@ -4,6 +4,15 @@ All notable changes to **PhoenixKitSms** are documented here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 project adheres to [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- **Translations:** Ukrainian (`uk`), German (`de`) and French (`fr`)
+  catalogues, next to `en`, `et` and `ru`. The English entries now all repeat
+  their msgid.
+- A text written for a person (the confirmation code, the summary SMS, the
+  editor note, the connection check) is read under the base language of their
+  locale, so a dialect such as `uk-UA` or `de_AT` reaches its catalogue.
+
 ## 0.1.0 - 2026-12-12
 
 The first release. Requires `phoenix_kit` `>= 3.12.0 and < 4.0.0`. Run

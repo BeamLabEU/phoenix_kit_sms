@@ -255,7 +255,7 @@ defmodule PhoenixKitSms.Web.ProfileLive do
   defp error_text(:invalid_number), do: gettext("That does not look like a phone number.")
 
   defp error_text(:no_country_code),
-    do: gettext("Write the number with the country code, for example +372 5555 1234.")
+    do: gettext("Write the number with the country code, like +372 5555 1234.")
 
   defp error_text(:unavailable), do: gettext("Number confirmation is not available now.")
 

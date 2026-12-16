@@ -44,12 +44,12 @@ msgstr "Zustellstatus"
 #: lib/phoenix_kit_sms.ex:188
 #, elixir-autogen, elixir-format
 msgid "Find the credentials"
-msgstr "Zugangsdaten finden"
+msgstr "Anmeldedaten finden"
 
 #: lib/phoenix_kit_sms.ex:190
 #, elixir-autogen, elixir-format
 msgid "In the [Twilio Console](https://console.twilio.com) open the account dashboard and copy the **Account SID** and the **Auth Token**"
-msgstr "Öffnen Sie in der [Twilio-Konsole](https://console.twilio.com) das Dashboard des Kontos und kopieren Sie die **Account SID** und den **Auth Token**"
+msgstr "Öffnen Sie in der [Twilio-Konsole](https://console.twilio.com) das Dashboard des Kontos und kopieren Sie die **Account SID** und das **Auth Token**"
 
 #: lib/phoenix_kit_sms.ex:193
 #, elixir-autogen, elixir-format
@@ -107,12 +107,12 @@ msgstr "Twilio ist nicht erreichbar"
 #: lib/phoenix_kit_sms/providers/twilio/validator.ex:44
 #, elixir-autogen, elixir-format
 msgid "Enter the Account SID (starts with AC) and the Auth Token"
-msgstr "Geben Sie die Account SID (beginnt mit AC) und den Auth Token ein"
+msgstr "Geben Sie die Account SID (beginnt mit AC) und das Auth Token ein"
 
 #: lib/phoenix_kit_sms/providers/twilio/validator.ex:48
 #, elixir-autogen, elixir-format
 msgid "Enter the Account SID and the Auth Token"
-msgstr "Geben Sie die Account SID und den Auth Token ein"
+msgstr "Geben Sie die Account SID und das Auth Token ein"
 
 #: lib/phoenix_kit_sms/providers/twilio/validator.ex:72
 #, elixir-autogen, elixir-format
@@ -132,7 +132,7 @@ msgstr "Twilio kennt diese Account SID nicht"
 #: lib/phoenix_kit_sms/providers/twilio/validator.ex:58
 #, elixir-autogen, elixir-format
 msgid "Twilio refused the Account SID or the Auth Token"
-msgstr "Twilio hat die Account SID oder den Auth Token abgelehnt"
+msgstr "Twilio hat die Account SID oder das Auth Token abgelehnt"
 
 #: lib/phoenix_kit_sms/web/log_live.ex:551
 #, elixir-autogen, elixir-format
@@ -401,7 +401,7 @@ msgstr "Modus"
 #: lib/phoenix_kit_sms/web/log_live.ex:588
 #, elixir-autogen, elixir-format
 msgid "Mode when written"
-msgstr "Modus beim Schreiben"
+msgstr "Modus bei der Aufzeichnung"
 
 #: lib/phoenix_kit_sms/web/settings_live.ex:578
 #, elixir-autogen, elixir-format
@@ -826,6 +826,7 @@ msgstr "Arbeitszeit"
 msgid "Working hours need a time zone, and none is set. Until one is chosen, messages that wait for working hours are held."
 msgstr "Die Arbeitszeit braucht eine Zeitzone, und es ist keine festgelegt. Bis eine gewählt ist, werden Nachrichten, die auf die Arbeitszeit warten, zurückgehalten."
 
+#: lib/phoenix_kit_sms/web/profile_live.ex:258
 #: lib/phoenix_kit_sms/web/settings_live.ex:393
 #, elixir-autogen, elixir-format
 msgid "Write the number with the country code, like +372 5555 1234."
@@ -1028,7 +1029,7 @@ msgstr "SMS sind auf dieser Website derzeit nicht verfügbar."
 #: lib/phoenix_kit_sms/web/profile_live.ex:298
 #, elixir-autogen, elixir-format
 msgid "Text messages are not set up on this site yet. Ask an administrator."
-msgstr "SMS sind auf dieser Website noch nicht eingerichtet. Wenden Sie sich an Ihre Administration."
+msgstr "SMS sind auf dieser Website noch nicht eingerichtet. Wenden Sie sich an einen Administrator."
 
 #: lib/phoenix_kit_sms/web/profile_live.ex:310
 #, elixir-autogen, elixir-format
@@ -1100,11 +1101,6 @@ msgstr "Zu viele falsche Codes. Fordern Sie einen neuen an."
 #, elixir-autogen, elixir-format
 msgid "With the country code, for example +372 5555 1234."
 msgstr "Mit Ländervorwahl, zum Beispiel +372 5555 1234."
-
-#: lib/phoenix_kit_sms/web/profile_live.ex:258
-#, elixir-autogen, elixir-format
-msgid "Write the number with the country code, for example +372 5555 1234."
-msgstr "Geben Sie die Nummer mit Ländervorwahl ein, zum Beispiel +372 5555 1234."
 
 #: lib/phoenix_kit_sms/web/profile_live.ex:302
 #, elixir-autogen, elixir-format
@@ -1248,14 +1244,14 @@ msgstr "Speichern"
 #: lib/phoenix_kit_sms.ex:381
 #, elixir-autogen, elixir-format
 msgid "The site's SMS stop going out: a daily limit is reached, there is no working connection, or the provider refused a message"
-msgstr "Die SMS der Website gehen nicht mehr hinaus: Ein Tageslimit ist erreicht, es gibt keine funktionierende Verbindung, oder der Anbieter hat eine Nachricht abgelehnt"
+msgstr "Die SMS der Website werden nicht mehr versendet: Ein Tageslimit ist erreicht, es gibt keine funktionierende Verbindung, oder der Anbieter hat eine Nachricht abgelehnt"
 
 #: lib/phoenix_kit_sms.ex:336
 #: lib/phoenix_kit_sms/web/settings_live.ex:840
 #: lib/phoenix_kit_sms/web/settings_live.ex:848
 #, elixir-autogen, elixir-format
 msgid "Who is told when SMS stop going out"
-msgstr "Wer benachrichtigt wird, wenn keine SMS mehr hinausgehen"
+msgstr "Wer benachrichtigt wird, wenn keine SMS mehr versendet werden"
 
 #: lib/phoenix_kit_sms.ex:294
 #, elixir-autogen, elixir-format

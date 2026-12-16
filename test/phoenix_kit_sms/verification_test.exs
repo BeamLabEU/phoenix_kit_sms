@@ -68,7 +68,7 @@ defmodule PhoenixKitSms.VerificationTest do
       refute hash == Verification.code_hash(user.uuid, "+37255550000", code)
     end
 
-    test "the text is in the language of the person asking, a dialect included", %{user: user} do
+    test "the text is in the language of the person asking, a dialect included" do
       expected = [
         {"en", "Your confirmation code: "},
         {"et", "Sinu kinnituskood: "},
@@ -81,7 +81,9 @@ defmodule PhoenixKitSms.VerificationTest do
         {"fr-CA", "Votre code de confirmation : "}
       ]
 
-      for {locale, prefix} <- expected do
+      for {{locale, prefix}, i} <- Enum.with_index(expected) do
+        # one person per language: the budget of codes is per person
+        user = user_fixture("lang#{i}")
         Gettext.put_locale(PhoenixKitSms.Gettext, locale)
         age_all!(3600)
         assert {:ok, :sent} = request(user)
@@ -90,8 +92,10 @@ defmodule PhoenixKitSms.VerificationTest do
       end
     end
 
-    test "the German and French texts are GSM-7, the Ukrainian one is not", %{user: user} do
-      for {locale, encoding} <- [{"de", :gsm7}, {"fr", :gsm7}, {"uk", :ucs2}] do
+    test "the German and French texts are GSM-7, the Ukrainian one is not" do
+      for {{locale, encoding}, i} <-
+            Enum.with_index([{"de", :gsm7}, {"fr", :gsm7}, {"uk", :ucs2}]) do
+        user = user_fixture("enc#{i}")
         Gettext.put_locale(PhoenixKitSms.Gettext, locale)
         age_all!(3600)
         assert {:ok, :sent} = request(user)

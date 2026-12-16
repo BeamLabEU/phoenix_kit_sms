@@ -19,7 +19,7 @@ msgstr "Номер телефону в міжнародному форматі, 
 #: lib/phoenix_kit_sms.ex:144
 #, elixir-autogen, elixir-format
 msgid "Account SID"
-msgstr "SID облікового запису"
+msgstr "Account SID"
 
 #: lib/phoenix_kit_sms.ex:153
 #, elixir-autogen, elixir-format
@@ -117,7 +117,7 @@ msgstr "Введіть Account SID і Auth Token"
 #: lib/phoenix_kit_sms/providers/twilio/validator.ex:72
 #, elixir-autogen, elixir-format
 msgid "The Twilio account is not active"
-msgstr "Обліковий запис Twilio не активний"
+msgstr "Обліковий запис Twilio неактивний"
 
 #: lib/phoenix_kit_sms/providers/twilio/validator.ex:64
 #, elixir-autogen, elixir-format
@@ -353,7 +353,7 @@ msgstr "Ліміт на номер на добу"
 #: lib/phoenix_kit_sms/web/components.ex:178
 #, elixir-autogen, elixir-format
 msgid "Limited mode: SMS go only to the allowed numbers"
-msgstr "Обмежений режим: SMS надходять лише на дозволені номери"
+msgstr "Обмежений режим: SMS надсилаються лише на дозволені номери"
 
 #: lib/phoenix_kit_sms.ex:326
 #: lib/phoenix_kit_sms/web/settings_live.ex:769
@@ -416,7 +416,7 @@ msgstr "Підключення не вибрано, тож нічого не н�
 #: lib/phoenix_kit_sms/web/settings_live.ex:650
 #, elixir-autogen, elixir-format
 msgid "No connection that can send SMS yet."
-msgstr "Підключень, які вміють надсилати SMS, поки немає."
+msgstr "Підключень, які можуть надсилати SMS, поки немає."
 
 #: lib/phoenix_kit_sms/web/log_live.ex:476
 #, elixir-autogen, elixir-format
@@ -451,7 +451,7 @@ msgstr "Нічого не надсилається; повідомлення з�
 #: lib/phoenix_kit_sms/web/log_live.ex:476
 #, elixir-autogen, elixir-format
 msgid "Nothing matches these filters"
-msgstr "Нічого не відповідає фільтрам"
+msgstr "Нічого не знайдено за цими фільтрами"
 
 #: lib/phoenix_kit_sms/web/settings_live.ex:191
 #: lib/phoenix_kit_sms/web/settings_live.ex:338
@@ -490,7 +490,7 @@ msgstr "Відкрити журнал"
 #: lib/phoenix_kit_sms/web/log_live.ex:463
 #, elixir-autogen, elixir-format
 msgid "Parts"
-msgstr "Частин"
+msgstr "Частини"
 
 #: lib/phoenix_kit_sms/web/log_live.ex:423
 #, elixir-autogen, elixir-format
@@ -515,7 +515,7 @@ msgstr "Помилка провайдера %{code}"
 #: lib/phoenix_kit_sms/web/log_live.ex:591
 #, elixir-autogen, elixir-format
 msgid "Provider's id"
-msgstr "ID у провайдера"
+msgstr "ID провайдера"
 
 #: lib/phoenix_kit_sms/web/log_live.ex:612
 #, elixir-autogen, elixir-format
@@ -541,7 +541,7 @@ msgstr "E-mail одержувача"
 #: lib/phoenix_kit_sms/web/settings_live.ex:591
 #, elixir-autogen, elixir-format
 msgid "SMS go only to the numbers on the list below; others are stopped."
-msgstr "SMS надходять лише на номери зі списку нижче; решта зупиняються."
+msgstr "SMS надсилаються лише на номери зі списку нижче; решта зупиняються."
 
 #: lib/phoenix_kit_sms/web/settings_live.ex:583
 #, elixir-autogen, elixir-format
@@ -711,7 +711,7 @@ msgstr "Користувач вимкнув SMS"
 #: lib/phoenix_kit_sms/web/settings_live.ex:672
 #, elixir-autogen, elixir-format
 msgid "The provider calls it to tell the site that a message was delivered."
-msgstr "Провайдер звертається за нею, щоб повідомити сайт про доставку повідомлення."
+msgstr "Провайдер надсилає на неї запит, щоб повідомити сайт про доставку повідомлення."
 
 #: lib/phoenix_kit_sms/web/components.ex:79
 #, elixir-autogen, elixir-format
@@ -826,6 +826,7 @@ msgstr "Робочий час"
 msgid "Working hours need a time zone, and none is set. Until one is chosen, messages that wait for working hours are held."
 msgstr "Для робочого часу потрібен часовий пояс, а його не задано. Доки його не вибрано, повідомлення, що чекають на робочий час, залишаються відкладеними."
 
+#: lib/phoenix_kit_sms/web/profile_live.ex:258
 #: lib/phoenix_kit_sms/web/settings_live.ex:393
 #, elixir-autogen, elixir-format
 msgid "Write the number with the country code, like +372 5555 1234."
@@ -963,7 +964,7 @@ msgstr "Підтверджено %{date}"
 #: lib/phoenix_kit_sms/web/profile_live.ex:270
 #, elixir-autogen, elixir-format
 msgid "No code is waiting. Ask for a new one."
-msgstr "Немає коду, що очікує. Отримайте новий."
+msgstr "Немає активного коду. Запросіть новий."
 
 #: lib/phoenix_kit_sms/web/profile_live.ex:336
 #, elixir-autogen, elixir-format
@@ -1048,7 +1049,7 @@ msgstr "Не вдалося надіслати код. Спробуйте піз
 #: lib/phoenix_kit_sms/web/profile_live.ex:268
 #, elixir-autogen, elixir-format
 msgid "The code has expired. Ask for a new one."
-msgstr "Термін дії коду минув. Отримайте новий."
+msgstr "Термін дії коду минув. Запросіть новий."
 
 #: lib/phoenix_kit_sms/web/profile_live.ex:267
 #, elixir-autogen, elixir-format
@@ -1068,7 +1069,7 @@ msgstr "У чужому сеансі номер змінити не можна."
 #: lib/phoenix_kit_sms/web/profile_live.ex:61
 #, elixir-autogen, elixir-format
 msgid "The number your text messages go to"
-msgstr "Номер, на який надходять ваші SMS"
+msgstr "Номер, на який надсилаються ваші SMS"
 
 #: lib/phoenix_kit_sms/web/profile_live.ex:200
 #, elixir-autogen, elixir-format
@@ -1089,22 +1090,17 @@ msgstr "Цього номера немає в списку номерів, до�
 #: lib/phoenix_kit_sms/web/profile_live.ex:247
 #, elixir-autogen, elixir-format
 msgid "Too many codes were requested. Try again in an hour."
-msgstr "Забагато запитів на код. Спробуйте за годину."
+msgstr "Забагато запитів на код. Спробуйте ще раз через годину."
 
 #: lib/phoenix_kit_sms/web/profile_live.ex:269
 #, elixir-autogen, elixir-format
 msgid "Too many wrong codes. Ask for a new one."
-msgstr "Забагато неправильних кодів. Отримайте новий."
+msgstr "Забагато неправильних кодів. Запросіть новий."
 
 #: lib/phoenix_kit_sms/web/profile_live.ex:373
 #, elixir-autogen, elixir-format
 msgid "With the country code, for example +372 5555 1234."
 msgstr "З кодом країни, наприклад +372 5555 1234."
-
-#: lib/phoenix_kit_sms/web/profile_live.ex:258
-#, elixir-autogen, elixir-format
-msgid "Write the number with the country code, for example +372 5555 1234."
-msgstr "Введіть номер із кодом країни, наприклад +372 5555 1234."
 
 #: lib/phoenix_kit_sms/web/profile_live.ex:302
 #, elixir-autogen, elixir-format
@@ -1173,7 +1169,7 @@ msgstr "Шаблон для пробного облікового запису"
 #: lib/phoenix_kit_sms.ex:179
 #, elixir-autogen, elixir-format
 msgid "Used only on a Twilio trial account, which does not send your own text: this Twilio template goes instead. Confirmation codes are never replaced."
-msgstr "Використовується лише для пробного облікового запису Twilio, який не надсилає ваш текст: замість нього надходить цей шаблон Twilio. Коди підтвердження не підміняються."
+msgstr "Використовується лише для пробного облікового запису Twilio, який не надсилає ваш текст: замість нього надсилається цей шаблон Twilio. Коди підтвердження не підміняються."
 
 #: lib/phoenix_kit_sms/web/components.ex:85
 #, elixir-autogen, elixir-format
@@ -1198,7 +1194,7 @@ msgstr "Пробний обліковий запис Twilio: замість ва
 #: lib/phoenix_kit_sms/providers/twilio/validator.ex:76
 #, elixir-autogen, elixir-format
 msgid "Trial account: a Twilio template is sent instead of your own text"
-msgstr "Пробний обліковий запис: замість вашого тексту надійде шаблон Twilio"
+msgstr "Пробний обліковий запис: замість вашого тексту буде надіслано шаблон Twilio"
 
 #: lib/phoenix_kit_sms/web/settings_live.ex:343
 #, elixir-autogen, elixir-format

@@ -19,7 +19,7 @@ msgstr "Un numéro de téléphone au format international, un nom d'expéditeur 
 #: lib/phoenix_kit_sms.ex:144
 #, elixir-autogen, elixir-format
 msgid "Account SID"
-msgstr "SID du compte"
+msgstr "Account SID"
 
 #: lib/phoenix_kit_sms.ex:153
 #, elixir-autogen, elixir-format
@@ -172,7 +172,7 @@ msgstr "Numéros autorisés uniquement"
 #: lib/phoenix_kit_sms/web/log_live.ex:360
 #, elixir-autogen, elixir-format
 msgid "Any source"
-msgstr "Toute source"
+msgstr "Toutes les sources"
 
 #: lib/phoenix_kit_sms/web/log_live.ex:356
 #, elixir-autogen, elixir-format
@@ -383,7 +383,7 @@ msgstr "Consigné uniquement"
 #: lib/phoenix_kit_sms/web/components.ex:175
 #, elixir-autogen, elixir-format
 msgid "Messages are only written to the log."
-msgstr "Les messages sont seulement écrits dans le journal."
+msgstr "Les messages sont seulement consignés dans le journal."
 
 #: lib/phoenix_kit_sms/web/components.ex:181
 #, elixir-autogen, elixir-format
@@ -446,7 +446,7 @@ msgstr "Non livré"
 #: lib/phoenix_kit_sms/web/settings_live.ex:589
 #, elixir-autogen, elixir-format
 msgid "Nothing is sent; messages are written to the log."
-msgstr "Rien n'est envoyé ; les messages sont écrits dans le journal."
+msgstr "Rien n'est envoyé ; les messages sont consignés dans le journal."
 
 #: lib/phoenix_kit_sms/web/log_live.ex:476
 #, elixir-autogen, elixir-format
@@ -826,6 +826,7 @@ msgstr "Heures de travail"
 msgid "Working hours need a time zone, and none is set. Until one is chosen, messages that wait for working hours are held."
 msgstr "Les heures de travail nécessitent un fuseau horaire, et aucun n'est défini. Tant qu'aucun n'est choisi, les messages qui attendent les heures de travail restent différés."
 
+#: lib/phoenix_kit_sms/web/profile_live.ex:258
 #: lib/phoenix_kit_sms/web/settings_live.ex:393
 #, elixir-autogen, elixir-format
 msgid "Write the number with the country code, like +372 5555 1234."
@@ -852,7 +853,7 @@ msgstr "Vous n'avez pas accès aux paramètres des SMS."
 #: lib/phoenix_kit_sms/web/settings_live.ex:549
 #, elixir-autogen, elixir-format
 msgid "connected"
-msgstr "connecté"
+msgstr "connectée"
 
 #: lib/phoenix_kit_sms/web/settings_live.ex:551
 #, elixir-autogen, elixir-format
@@ -862,17 +863,17 @@ msgstr "erreur"
 #: lib/phoenix_kit_sms/web/settings_live.ex:550
 #, elixir-autogen, elixir-format
 msgid "not checked yet"
-msgstr "pas encore vérifié"
+msgstr "pas encore vérifiée"
 
 #: lib/phoenix_kit_sms/web/settings_live.ex:552
 #, elixir-autogen, elixir-format
 msgid "not connected"
-msgstr "non connecté"
+msgstr "non connectée"
 
 #: lib/phoenix_kit_sms/web/settings_live.ex:646
 #, elixir-autogen, elixir-format
 msgid "— not chosen —"
-msgstr "— non choisi —"
+msgstr "— non choisie —"
 
 #: lib/phoenix_kit_sms/web/settings_live.ex:764
 #, elixir-autogen, elixir-format
@@ -1063,7 +1064,7 @@ msgstr "Le numéro %{number} est confirmé."
 #: lib/phoenix_kit_sms/web/profile_live.ex:263
 #, elixir-autogen, elixir-format
 msgid "The number cannot be changed in a borrowed session."
-msgstr "Le numéro ne peut pas être modifié dans une session empruntée."
+msgstr "Le numéro ne peut pas être modifié dans la session d'une autre personne."
 
 #: lib/phoenix_kit_sms/web/profile_live.ex:61
 #, elixir-autogen, elixir-format
@@ -1100,11 +1101,6 @@ msgstr "Trop de codes incorrects. Demandez-en un nouveau."
 #, elixir-autogen, elixir-format
 msgid "With the country code, for example +372 5555 1234."
 msgstr "Avec l'indicatif du pays, par exemple +372 5555 1234."
-
-#: lib/phoenix_kit_sms/web/profile_live.ex:258
-#, elixir-autogen, elixir-format
-msgid "Write the number with the country code, for example +372 5555 1234."
-msgstr "Saisissez le numéro avec l'indicatif du pays, par exemple +372 5555 1234."
 
 #: lib/phoenix_kit_sms/web/profile_live.ex:302
 #, elixir-autogen, elixir-format
@@ -1147,22 +1143,22 @@ msgstr "Ce que vous avez saisi est toujours dans le formulaire ; enregistrez à 
 #: lib/phoenix_kit_sms/web/settings_live.ex:284
 #, elixir-autogen, elixir-format
 msgid "not chosen"
-msgstr "non choisi"
+msgstr "non choisie"
 
 #: lib/phoenix_kit_sms/web/settings_live.ex:279
 #, elixir-autogen, elixir-format
 msgid "off"
-msgstr "désactivé"
+msgstr "désactivées"
 
 #: lib/phoenix_kit_sms/web/settings_live.ex:278
 #, elixir-autogen, elixir-format
 msgid "on"
-msgstr "activé"
+msgstr "activées"
 
 #: lib/phoenix_kit_sms/web/settings_live.ex:289
 #, elixir-autogen, elixir-format
 msgid "unknown"
-msgstr "inconnu"
+msgstr "inconnue"
 
 #: lib/phoenix_kit_sms.ex:174
 #, elixir-autogen, elixir-format
