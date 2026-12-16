@@ -1,0 +1,1268 @@
+## "msgid"s in this file come from POT (.pot) files.
+###
+### Do not add, change, or remove "msgid"s manually here as
+### they're tied to the ones in the corresponding POT file
+### (with the same domain).
+###
+### Use "mix gettext.extract --merge" or "mix gettext.merge"
+### to merge POT files into PO files.
+msgid ""
+msgstr ""
+"Language: fr\n"
+"Plural-Forms: nplurals=2; plural=(n>1);\n"
+
+#: lib/phoenix_kit_sms.ex:167
+#, elixir-autogen, elixir-format
+msgid "A phone number in international form, an alphanumeric sender name, or a Messaging Service SID (MG…)"
+msgstr "Un numéro de téléphone au format international, un nom d'expéditeur alphanumérique ou le SID d'un Messaging Service (MG…)"
+
+#: lib/phoenix_kit_sms.ex:144
+#, elixir-autogen, elixir-format
+msgid "Account SID"
+msgstr "SID du compte"
+
+#: lib/phoenix_kit_sms.ex:153
+#, elixir-autogen, elixir-format
+msgid "Auth Token"
+msgstr "Auth Token"
+
+#: lib/phoenix_kit_sms/text.ex:147
+#, elixir-autogen, elixir-format
+msgid "Characters: %{chars} · SMS: %{parts} (%{encoding})"
+msgstr "Caractères : %{chars} · SMS : %{parts} (%{encoding})"
+
+#: lib/phoenix_kit_sms.ex:199
+#, elixir-autogen, elixir-format
+msgid "Choose the sender"
+msgstr "Choisissez l'expéditeur"
+
+#: lib/phoenix_kit_sms.ex:210
+#, elixir-autogen, elixir-format
+msgid "Delivery status"
+msgstr "Statut de livraison"
+
+#: lib/phoenix_kit_sms.ex:188
+#, elixir-autogen, elixir-format
+msgid "Find the credentials"
+msgstr "Retrouvez les identifiants"
+
+#: lib/phoenix_kit_sms.ex:190
+#, elixir-autogen, elixir-format
+msgid "In the [Twilio Console](https://console.twilio.com) open the account dashboard and copy the **Account SID** and the **Auth Token**"
+msgstr "Dans la [console Twilio](https://console.twilio.com), ouvrez le tableau de bord du compte et copiez l'**Account SID** et l'**Auth Token**"
+
+#: lib/phoenix_kit_sms.ex:193
+#, elixir-autogen, elixir-format
+msgid "Paste them above and press **Test Connection** — the check reads your account and changes nothing"
+msgstr "Collez-les ci-dessus et cliquez sur **Tester la connexion** — la vérification lit votre compte et ne modifie rien"
+
+#: lib/phoenix_kit_sms.ex:116
+#: lib/phoenix_kit_sms.ex:245
+#: lib/phoenix_kit_sms.ex:276
+#: lib/phoenix_kit_sms.ex:362
+#: lib/phoenix_kit_sms/notification_channel.ex:53
+#: lib/phoenix_kit_sms/web/log_live.ex:53
+#: lib/phoenix_kit_sms/web/profile_live.ex:60
+#: lib/phoenix_kit_sms/web/settings_live.ex:63
+#, elixir-autogen, elixir-format
+msgid "SMS"
+msgstr "SMS"
+
+#: lib/phoenix_kit_sms.ex:118
+#, elixir-autogen, elixir-format
+msgid "See the SMS log and manage the SMS settings"
+msgstr "Consulter le journal des SMS et gérer leurs paramètres"
+
+#: lib/phoenix_kit_sms.ex:134
+#, elixir-autogen, elixir-format
+msgid "Send SMS through Twilio"
+msgstr "Envoyer des SMS via Twilio"
+
+#: lib/phoenix_kit_sms.ex:162
+#: lib/phoenix_kit_sms/web/log_live.ex:583
+#, elixir-autogen, elixir-format
+msgid "Sender"
+msgstr "Expéditeur"
+
+#: lib/phoenix_kit_sms.ex:212
+#, elixir-autogen, elixir-format
+msgid "Twilio reports delivery to a public https address of this site. The address to use is shown in the SMS settings; on a site that is not public (a local or test stand) no status is reported and messages stay at **sent**"
+msgstr "Twilio signale la livraison à une adresse https publique de ce site. L'adresse à utiliser est indiquée dans les paramètres des SMS ; sur un site non public (environnement local ou de test), aucun statut n'est signalé et les messages restent à **Envoyé**"
+
+#: lib/phoenix_kit_sms.ex:201
+#, elixir-autogen, elixir-format
+msgid "Use a number you bought in Twilio (`+372…`), an alphanumeric sender name your country allows, or a Messaging Service (`MG…`)"
+msgstr "Utilisez un numéro acheté chez Twilio (`+372…`), un nom d'expéditeur alphanumérique autorisé dans votre pays ou un Messaging Service (`MG…`)"
+
+#: lib/phoenix_kit_sms.ex:204
+#, elixir-autogen, elixir-format
+msgid "Whether an alphanumeric sender is allowed depends on the destination country: check Twilio's guidelines for the countries you send to"
+msgstr "L'autorisation d'un expéditeur alphanumérique dépend du pays de destination : consultez les règles de Twilio pour les pays vers lesquels vous envoyez"
+
+#: lib/phoenix_kit_sms/providers/twilio/validator.ex:67
+#, elixir-autogen, elixir-format
+msgid "Could not reach Twilio"
+msgstr "Impossible de joindre Twilio"
+
+#: lib/phoenix_kit_sms/providers/twilio/validator.ex:44
+#, elixir-autogen, elixir-format
+msgid "Enter the Account SID (starts with AC) and the Auth Token"
+msgstr "Saisissez l'Account SID (commence par AC) et l'Auth Token"
+
+#: lib/phoenix_kit_sms/providers/twilio/validator.ex:48
+#, elixir-autogen, elixir-format
+msgid "Enter the Account SID and the Auth Token"
+msgstr "Saisissez l'Account SID et l'Auth Token"
+
+#: lib/phoenix_kit_sms/providers/twilio/validator.ex:72
+#, elixir-autogen, elixir-format
+msgid "The Twilio account is not active"
+msgstr "Le compte Twilio n'est pas actif"
+
+#: lib/phoenix_kit_sms/providers/twilio/validator.ex:64
+#, elixir-autogen, elixir-format
+msgid "Twilio answered with HTTP %{status}"
+msgstr "Twilio a répondu avec le code HTTP %{status}"
+
+#: lib/phoenix_kit_sms/providers/twilio/validator.ex:61
+#, elixir-autogen, elixir-format
+msgid "Twilio does not know this Account SID"
+msgstr "Twilio ne reconnaît pas cet Account SID"
+
+#: lib/phoenix_kit_sms/providers/twilio/validator.ex:58
+#, elixir-autogen, elixir-format
+msgid "Twilio refused the Account SID or the Auth Token"
+msgstr "Twilio a refusé l'Account SID ou l'Auth Token"
+
+#: lib/phoenix_kit_sms/web/log_live.ex:551
+#, elixir-autogen, elixir-format
+msgid "%{count} SMS"
+msgstr "%{count} SMS"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:805
+#, elixir-autogen, elixir-format
+msgid "0 keeps it for ever."
+msgstr "0 : conserver sans limite de durée."
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:658
+#, elixir-autogen, elixir-format
+msgid "Add or check connections in Integrations"
+msgstr "Ajoutez ou vérifiez des connexions dans Intégrations"
+
+#: lib/phoenix_kit_sms.ex:302
+#: lib/phoenix_kit_sms/web/settings_live.ex:668
+#, elixir-autogen, elixir-format
+msgid "Address the provider reports delivery to"
+msgstr "Adresse à laquelle le fournisseur signale la livraison"
+
+#: lib/phoenix_kit_sms.ex:312
+#: lib/phoenix_kit_sms/web/settings_live.ex:556
+#: lib/phoenix_kit_sms/web/settings_live.ex:706
+#, elixir-autogen, elixir-format
+msgid "Allowed numbers"
+msgstr "Numéros autorisés"
+
+#: lib/phoenix_kit_sms.ex:310
+#: lib/phoenix_kit_sms/web/log_live.ex:639
+#: lib/phoenix_kit_sms/web/settings_live.ex:590
+#, elixir-autogen, elixir-format
+msgid "Allowed numbers only"
+msgstr "Numéros autorisés uniquement"
+
+#: lib/phoenix_kit_sms/web/log_live.ex:360
+#, elixir-autogen, elixir-format
+msgid "Any source"
+msgstr "Toute source"
+
+#: lib/phoenix_kit_sms/web/log_live.ex:356
+#, elixir-autogen, elixir-format
+msgid "Any status"
+msgstr "N'importe quel statut"
+
+#: lib/phoenix_kit_sms/web/log_live.ex:365
+#, elixir-autogen, elixir-format
+msgid "Any time"
+msgstr "Toute la période"
+
+#: lib/phoenix_kit_sms/web/settings_form.ex:311
+#, elixir-autogen, elixir-format
+msgid "At most %{max} numbers."
+msgstr "%{max} numéros au maximum."
+
+#: lib/phoenix_kit_sms/web/log_live.ex:589
+#, elixir-autogen, elixir-format
+msgid "Attempts"
+msgstr "Tentatives"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:923
+#, elixir-autogen, elixir-format
+msgid "Cancel"
+msgstr "Annuler"
+
+#: lib/phoenix_kit_sms/web/settings_form.ex:217
+#, elixir-autogen, elixir-format
+msgid "Choose a mode."
+msgstr "Choisissez un mode."
+
+#: lib/phoenix_kit_sms/web/settings_form.ex:353
+#, elixir-autogen, elixir-format
+msgid "Choose a time zone before switching working hours on."
+msgstr "Choisissez un fuseau horaire avant d'activer les heures de travail."
+
+#: lib/phoenix_kit_sms/web/settings_form.ex:236
+#, elixir-autogen, elixir-format
+msgid "Choose a time zone from the list."
+msgstr "Choisissez un fuseau horaire dans la liste."
+
+#: lib/phoenix_kit_sms/web/settings_form.ex:256
+#, elixir-autogen, elixir-format
+msgid "Choose at least one working day."
+msgstr "Choisissez au moins un jour ouvré."
+
+#: lib/phoenix_kit_sms/web/settings_form.ex:212
+#, elixir-autogen, elixir-format
+msgid "Choose one of the connections in the list."
+msgstr "Choisissez l'une des connexions de la liste."
+
+#: lib/phoenix_kit_sms/web/log_live.ex:485
+#, elixir-autogen, elixir-format
+msgid "Clear filters"
+msgstr "Effacer les filtres"
+
+#: lib/phoenix_kit_sms.ex:298
+#: lib/phoenix_kit_sms/web/settings_live.ex:554
+#: lib/phoenix_kit_sms/web/settings_live.ex:638
+#, elixir-autogen, elixir-format
+msgid "Connection"
+msgstr "Connexion"
+
+#: lib/phoenix_kit_sms.ex:301
+#: lib/phoenix_kit_sms/web/settings_live.ex:643
+#, elixir-autogen, elixir-format
+msgid "Connection used for sending"
+msgstr "Connexion utilisée pour l'envoi"
+
+#: lib/phoenix_kit_sms/web/log_live.ex:584
+#, elixir-autogen, elixir-format
+msgid "Created"
+msgstr "Créé"
+
+#: lib/phoenix_kit_sms/web/components.ex:71
+#, elixir-autogen, elixir-format
+msgid "Daily limit for the site reached"
+msgstr "Limite quotidienne du site atteinte"
+
+#: lib/phoenix_kit_sms/web/components.ex:70
+#, elixir-autogen, elixir-format
+msgid "Daily limit for this number reached"
+msgstr "Limite quotidienne de ce numéro atteinte"
+
+#: lib/phoenix_kit_sms/web/components.ex:24
+#: lib/phoenix_kit_sms/web/log_live.ex:586
+#, elixir-autogen, elixir-format
+msgid "Delivered"
+msgstr "Livré"
+
+#: lib/phoenix_kit_sms/web/components.ex:80
+#, elixir-autogen, elixir-format
+msgid "Erased"
+msgstr "Effacé"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:592
+#, elixir-autogen, elixir-format
+msgid "Every message is sent, and paid for."
+msgstr "Chaque message est envoyé, et facturé."
+
+#: lib/phoenix_kit_sms/web/log_live.ex:54
+#, elixir-autogen, elixir-format
+msgid "Every text message the site sent or logged"
+msgstr "Tous les SMS que le site a envoyés ou consignés dans le journal"
+
+#: lib/phoenix_kit_sms/web/components.ex:26
+#, elixir-autogen, elixir-format
+msgid "Failed"
+msgstr "Échec"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:582
+#, elixir-autogen, elixir-format
+msgid "Fri"
+msgstr "Ven"
+
+#: lib/phoenix_kit_sms/web/log_live.ex:587
+#, elixir-autogen, elixir-format
+msgid "Held until"
+msgstr "Différé jusqu'à"
+
+#: lib/phoenix_kit_sms/web/components.ex:21
+#, elixir-autogen, elixir-format
+msgid "Held until working hours"
+msgstr "Différé jusqu'aux heures de travail"
+
+#: lib/phoenix_kit_sms.ex:319
+#: lib/phoenix_kit_sms/web/settings_live.ex:721
+#, elixir-autogen, elixir-format
+msgid "Hold notification SMS outside working hours"
+msgstr "Différer les SMS de notification en dehors des heures de travail"
+
+#: lib/phoenix_kit_sms/web/components.ex:27
+#, elixir-autogen, elixir-format
+msgid "In a summary"
+msgstr "Dans un récapitulatif"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:917
+#, elixir-autogen, elixir-format
+msgid "In the live mode every message is sent to its number and the provider charges for each. Make sure the connection and the limits are right."
+msgstr "En mode réel, chaque message est envoyé à son numéro et le fournisseur facture chacun d'eux. Vérifiez la connexion et les limites."
+
+#: lib/phoenix_kit_sms.ex:331
+#: lib/phoenix_kit_sms/web/settings_live.ex:564
+#: lib/phoenix_kit_sms/web/settings_live.ex:803
+#, elixir-autogen, elixir-format
+msgid "Keep the log, days"
+msgstr "Conserver le journal (jours)"
+
+#: lib/phoenix_kit_sms/web/log_live.ex:366
+#, elixir-autogen, elixir-format
+msgid "Last 24 hours"
+msgstr "24 dernières heures"
+
+#: lib/phoenix_kit_sms/web/log_live.ex:368
+#, elixir-autogen, elixir-format
+msgid "Last 30 days"
+msgstr "30 derniers jours"
+
+#: lib/phoenix_kit_sms/web/log_live.ex:367
+#, elixir-autogen, elixir-format
+msgid "Last 7 days"
+msgstr "7 derniers jours"
+
+#: lib/phoenix_kit_sms.ex:330
+#: lib/phoenix_kit_sms/web/settings_live.ex:563
+#: lib/phoenix_kit_sms/web/settings_live.ex:791
+#, elixir-autogen, elixir-format
+msgid "Limit for the site per day"
+msgstr "Limite quotidienne pour le site"
+
+#: lib/phoenix_kit_sms.ex:329
+#: lib/phoenix_kit_sms/web/settings_live.ex:562
+#: lib/phoenix_kit_sms/web/settings_live.ex:779
+#, elixir-autogen, elixir-format
+msgid "Limit per number per day"
+msgstr "Limite quotidienne par numéro"
+
+#: lib/phoenix_kit_sms/web/components.ex:178
+#, elixir-autogen, elixir-format
+msgid "Limited mode: SMS go only to the allowed numbers"
+msgstr "Mode restreint : les SMS ne partent que vers les numéros autorisés"
+
+#: lib/phoenix_kit_sms.ex:326
+#: lib/phoenix_kit_sms/web/settings_live.ex:769
+#, elixir-autogen, elixir-format
+msgid "Limits and the log"
+msgstr "Limites et journal"
+
+#: lib/phoenix_kit_sms.ex:311
+#: lib/phoenix_kit_sms/web/log_live.ex:640
+#: lib/phoenix_kit_sms/web/settings_live.ex:592
+#, elixir-autogen, elixir-format
+msgid "Live"
+msgstr "Réel"
+
+#: lib/phoenix_kit_sms.ex:309
+#: lib/phoenix_kit_sms/web/log_live.ex:638
+#: lib/phoenix_kit_sms/web/settings_live.ex:588
+#, elixir-autogen, elixir-format
+msgid "Log only"
+msgstr "Journal uniquement"
+
+#: lib/phoenix_kit_sms/web/components.ex:29
+#, elixir-autogen, elixir-format
+msgid "Logged only"
+msgstr "Consigné uniquement"
+
+#: lib/phoenix_kit_sms/web/components.ex:175
+#, elixir-autogen, elixir-format
+msgid "Messages are only written to the log."
+msgstr "Les messages sont seulement écrits dans le journal."
+
+#: lib/phoenix_kit_sms/web/components.ex:181
+#, elixir-autogen, elixir-format
+msgid "Messages to other numbers are stopped."
+msgstr "Les messages vers les autres numéros sont arrêtés."
+
+#: lib/phoenix_kit_sms.ex:306
+#: lib/phoenix_kit_sms/web/settings_live.ex:555
+#: lib/phoenix_kit_sms/web/settings_live.ex:682
+#: lib/phoenix_kit_sms/web/settings_live.ex:683
+#, elixir-autogen, elixir-format
+msgid "Mode"
+msgstr "Mode"
+
+#: lib/phoenix_kit_sms/web/log_live.ex:588
+#, elixir-autogen, elixir-format
+msgid "Mode when written"
+msgstr "Mode à l'enregistrement"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:578
+#, elixir-autogen, elixir-format
+msgid "Mon"
+msgstr "Lun"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:612
+#, elixir-autogen, elixir-format
+msgid "No connection is chosen, so nothing can be sent. Choose one below."
+msgstr "Aucune connexion n'est choisie, donc rien ne peut être envoyé. Choisissez-en une ci-dessous."
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:650
+#, elixir-autogen, elixir-format
+msgid "No connection that can send SMS yet."
+msgstr "Aucune connexion capable d'envoyer des SMS pour l'instant."
+
+#: lib/phoenix_kit_sms/web/log_live.ex:476
+#, elixir-autogen, elixir-format
+msgid "No messages yet"
+msgstr "Aucun message pour l'instant"
+
+#: lib/phoenix_kit_sms/web/log_live.ex:615
+#, elixir-autogen, elixir-format
+msgid "No reports from the provider yet."
+msgstr "Aucun rapport du fournisseur pour l'instant."
+
+#: lib/phoenix_kit_sms/web/components.ex:78
+#, elixir-autogen, elixir-format
+msgid "No time zone is set for working hours"
+msgstr "Aucun fuseau horaire n'est défini pour les heures de travail"
+
+#: lib/phoenix_kit_sms/web/components.ex:73
+#, elixir-autogen, elixir-format
+msgid "No working connection"
+msgstr "Aucune connexion fonctionnelle"
+
+#: lib/phoenix_kit_sms/web/components.ex:25
+#, elixir-autogen, elixir-format
+msgid "Not delivered"
+msgstr "Non livré"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:589
+#, elixir-autogen, elixir-format
+msgid "Nothing is sent; messages are written to the log."
+msgstr "Rien n'est envoyé ; les messages sont écrits dans le journal."
+
+#: lib/phoenix_kit_sms/web/log_live.ex:476
+#, elixir-autogen, elixir-format
+msgid "Nothing matches these filters"
+msgstr "Aucun résultat pour ces filtres"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:191
+#: lib/phoenix_kit_sms/web/settings_live.ex:338
+#, elixir-autogen, elixir-format
+msgid "Nothing to save: the settings are as they were."
+msgstr "Rien à enregistrer : les paramètres n'ont pas changé."
+
+#: lib/phoenix_kit_sms/web/components.ex:60
+#, elixir-autogen, elixir-format
+msgid "Notification"
+msgstr "Notification"
+
+#: lib/phoenix_kit_sms/web/log_live.ex:436
+#: lib/phoenix_kit_sms/web/log_live.ex:437
+#: lib/phoenix_kit_sms/web/log_live.ex:460
+#: lib/phoenix_kit_sms/web/settings_live.ex:880
+#, elixir-autogen, elixir-format
+msgid "Number"
+msgstr "Numéro"
+
+#: lib/phoenix_kit_sms/web/components.ex:61
+#, elixir-autogen, elixir-format
+msgid "Number check"
+msgstr "Vérification du numéro"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:710
+#, elixir-autogen, elixir-format
+msgid "One number per line, with the country code. Used in the “Allowed numbers only” mode."
+msgstr "Un numéro par ligne, avec l'indicatif du pays. Utilisé dans le mode « Numéros autorisés uniquement »."
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:834
+#, elixir-autogen, elixir-format
+msgid "Open the log"
+msgstr "Ouvrir le journal"
+
+#: lib/phoenix_kit_sms/web/log_live.ex:463
+#, elixir-autogen, elixir-format
+msgid "Parts"
+msgstr "Parties"
+
+#: lib/phoenix_kit_sms/web/log_live.ex:423
+#, elixir-autogen, elixir-format
+msgid "Period"
+msgstr "Période"
+
+#: lib/phoenix_kit_sms/web/log_live.ex:592
+#, elixir-autogen, elixir-format
+msgid "Price"
+msgstr "Prix"
+
+#: lib/phoenix_kit_sms/web/components.ex:59
+#, elixir-autogen, elixir-format
+msgid "Program"
+msgstr "Application"
+
+#: lib/phoenix_kit_sms/web/components.ex:93
+#, elixir-autogen, elixir-format
+msgid "Provider error %{code}"
+msgstr "Erreur du fournisseur %{code}"
+
+#: lib/phoenix_kit_sms/web/log_live.ex:591
+#, elixir-autogen, elixir-format
+msgid "Provider's id"
+msgstr "ID chez le fournisseur"
+
+#: lib/phoenix_kit_sms/web/log_live.ex:612
+#, elixir-autogen, elixir-format
+msgid "Provider's reports"
+msgstr "Rapports du fournisseur"
+
+#: lib/phoenix_kit_sms/web/components.ex:20
+#, elixir-autogen, elixir-format
+msgid "Queued"
+msgstr "En file d'attente"
+
+#: lib/phoenix_kit_sms/web/log_live.ex:582
+#, elixir-autogen, elixir-format
+msgid "Recipient"
+msgstr "Destinataire"
+
+#: lib/phoenix_kit_sms/web/log_live.ex:448
+#: lib/phoenix_kit_sms/web/log_live.ex:449
+#, elixir-autogen, elixir-format
+msgid "Recipient's e-mail"
+msgstr "E-mail du destinataire"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:591
+#, elixir-autogen, elixir-format
+msgid "SMS go only to the numbers on the list below; others are stopped."
+msgstr "Les SMS ne partent que vers les numéros de la liste ci-dessous ; les autres sont arrêtés."
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:583
+#, elixir-autogen, elixir-format
+msgid "Sat"
+msgstr "Sam"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:932
+#, elixir-autogen, elixir-format
+msgid "Save and go live"
+msgstr "Enregistrer et passer en mode réel"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:831
+#, elixir-autogen, elixir-format
+msgid "Save settings"
+msgstr "Enregistrer les paramètres"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:830
+#: lib/phoenix_kit_sms/web/settings_live.ex:861
+#: lib/phoenix_kit_sms/web/settings_live.ex:930
+#, elixir-autogen, elixir-format
+msgid "Saving…"
+msgstr "Enregistrement…"
+
+#: lib/phoenix_kit_sms.ex:339
+#: lib/phoenix_kit_sms/web/settings_live.ex:868
+#, elixir-autogen, elixir-format
+msgid "Send a test SMS"
+msgstr "Envoyer un SMS de test"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:887
+#, elixir-autogen, elixir-format
+msgid "Send test SMS"
+msgstr "Envoyer le test"
+
+#: lib/phoenix_kit_sms/web/components.ex:22
+#, elixir-autogen, elixir-format
+msgid "Sending"
+msgstr "Envoi en cours"
+
+#: lib/phoenix_kit_sms/web/profile_live.ex:379
+#: lib/phoenix_kit_sms/web/settings_live.ex:886
+#, elixir-autogen, elixir-format
+msgid "Sending…"
+msgstr "Envoi en cours…"
+
+#: lib/phoenix_kit_sms/web/components.ex:23
+#: lib/phoenix_kit_sms/web/log_live.ex:585
+#, elixir-autogen, elixir-format
+msgid "Sent"
+msgstr "Envoyé"
+
+#: lib/phoenix_kit_sms/web/components.ex:190
+#: lib/phoenix_kit_sms/web/settings_live.ex:65
+#: lib/phoenix_kit_sms/web/settings_live.ex:566
+#, elixir-autogen, elixir-format
+msgid "Settings"
+msgstr "Paramètres"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:64
+#, elixir-autogen, elixir-format
+msgid "Settings of text messages"
+msgstr "Paramètres des SMS"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:217
+#: lib/phoenix_kit_sms/web/settings_live.ex:333
+#, elixir-autogen, elixir-format
+msgid "Settings saved."
+msgstr "Paramètres enregistrés."
+
+#: lib/phoenix_kit_sms/web/log_live.ex:418
+#: lib/phoenix_kit_sms/web/log_live.ex:464
+#, elixir-autogen, elixir-format
+msgid "Source"
+msgstr "Source"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:914
+#, elixir-autogen, elixir-format
+msgid "Start sending real SMS?"
+msgstr "Commencer à envoyer de vrais SMS ?"
+
+#: lib/phoenix_kit_sms/web/log_live.ex:413
+#: lib/phoenix_kit_sms/web/log_live.ex:462
+#, elixir-autogen, elixir-format
+msgid "Status"
+msgstr "Statut"
+
+#: lib/phoenix_kit_sms/web/components.ex:28
+#, elixir-autogen, elixir-format
+msgid "Stopped"
+msgstr "Arrêté"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:584
+#, elixir-autogen, elixir-format
+msgid "Sun"
+msgstr "Dim"
+
+#: lib/phoenix_kit_sms/web/log_live.ex:601
+#, elixir-autogen, elixir-format
+msgid "Tags"
+msgstr "Tags"
+
+#: lib/phoenix_kit_sms/web/components.ex:62
+#, elixir-autogen, elixir-format
+msgid "Test"
+msgstr "Test"
+
+#: lib/phoenix_kit_sms/web/components.ex:172
+#, elixir-autogen, elixir-format
+msgid "Test mode: no SMS are sent"
+msgstr "Mode test : aucun SMS n'est envoyé"
+
+#: lib/phoenix_kit_sms/web/log_live.ex:461
+#, elixir-autogen, elixir-format
+msgid "Text"
+msgstr "Texte"
+
+#: lib/phoenix_kit_sms/web/log_live.ex:480
+#, elixir-autogen, elixir-format
+msgid "Text messages the site sends or logs will appear here."
+msgstr "Les SMS que le site envoie ou consigne apparaîtront ici."
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:397
+#, elixir-autogen, elixir-format
+msgid "That is not a phone number."
+msgstr "Ce n'est pas un numéro de téléphone."
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:454
+#, elixir-autogen, elixir-format
+msgid "The SMS module is switched off."
+msgstr "Le module SMS est désactivé."
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:615
+#, elixir-autogen, elixir-format
+msgid "The chosen connection is not working. Check it in Integrations; until then messages fail."
+msgstr "La connexion choisie ne fonctionne pas. Vérifiez-la dans Intégrations ; d'ici là, les messages échouent."
+
+#: lib/phoenix_kit_sms/web/settings_form.ex:97
+#, elixir-autogen, elixir-format
+msgid "The form could not be read."
+msgstr "Impossible de lire le formulaire."
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:823
+#, elixir-autogen, elixir-format
+msgid "The log is kept for ever: the numbers and texts of every message stay in the database. Set a number of days unless that is needed."
+msgstr "Le journal est conservé sans limite : les numéros et les textes de tous les messages restent dans la base de données. Indiquez un nombre de jours si ce n'est pas souhaité."
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:892
+#, elixir-autogen, elixir-format
+msgid "The message is"
+msgstr "Statut du message :"
+
+#: lib/phoenix_kit_sms/web/components.ex:72
+#, elixir-autogen, elixir-format
+msgid "The number is not on the allowed list"
+msgstr "Le numéro ne figure pas dans la liste des numéros autorisés"
+
+#: lib/phoenix_kit_sms/web/components.ex:74
+#, elixir-autogen, elixir-format
+msgid "The outcome is unknown"
+msgstr "Le résultat est inconnu"
+
+#: lib/phoenix_kit_sms/web/components.ex:75
+#, elixir-autogen, elixir-format
+msgid "The person turned SMS off"
+msgstr "La personne a désactivé les SMS"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:672
+#, elixir-autogen, elixir-format
+msgid "The provider calls it to tell the site that a message was delivered."
+msgstr "Le fournisseur l'appelle pour signaler au site qu'un message a été livré."
+
+#: lib/phoenix_kit_sms/web/components.ex:79
+#, elixir-autogen, elixir-format
+msgid "The provider refused the message"
+msgstr "Le fournisseur a refusé le message"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:230
+#: lib/phoenix_kit_sms/web/settings_live.ex:356
+#, elixir-autogen, elixir-format
+msgid "The settings could not be saved. Try again."
+msgstr "Impossible d'enregistrer les paramètres. Réessayez."
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:618
+#, elixir-autogen, elixir-format
+msgid "The site does not run the “sms” job queue, so messages wait unsent. Run the PhoenixKit update, or add the queue sms: 5 to the Oban settings."
+msgstr "Le site n'exécute pas la file de tâches « sms », donc les messages restent en attente. Lancez la mise à jour de PhoenixKit ou ajoutez la file sms: 5 aux paramètres d'Oban."
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:871
+#, elixir-autogen, elixir-format
+msgid "The test follows the mode and the limits like any other message."
+msgstr "Le test suit le mode et les limites comme n'importe quel autre message."
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:409
+#: lib/phoenix_kit_sms/web/settings_live.ex:459
+#, elixir-autogen, elixir-format
+msgid "The test message could not be made."
+msgstr "Impossible de créer le message de test."
+
+#: lib/phoenix_kit_sms/web/settings_form.ex:227
+#: lib/phoenix_kit_sms/web/settings_form.ex:252
+#, elixir-autogen, elixir-format
+msgid "The value could not be read."
+msgstr "Impossible de lire la valeur."
+
+#: lib/phoenix_kit_sms/web/settings_form.ex:347
+#, elixir-autogen, elixir-format
+msgid "The window must end after it starts."
+msgstr "Les heures de travail doivent se terminer après leur début."
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:675
+#, elixir-autogen, elixir-format
+msgid "This address is not reachable from the internet (it needs https and a public site address). Delivery is not reported; messages stay at “Sent”."
+msgstr "Cette adresse n'est pas accessible depuis Internet (il faut https et une adresse publique du site). La livraison n'est pas signalée ; les messages restent à « Envoyé »."
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:415
+#, elixir-autogen, elixir-format
+msgid "This is a test SMS from the site."
+msgstr "Ceci est un SMS de test envoyé par le site."
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:581
+#, elixir-autogen, elixir-format
+msgid "Thu"
+msgstr "Jeu"
+
+#: lib/phoenix_kit_sms/web/log_live.ex:459
+#, elixir-autogen, elixir-format
+msgid "Time"
+msgstr "Heure"
+
+#: lib/phoenix_kit_sms.ex:322
+#: lib/phoenix_kit_sms/web/settings_live.ex:561
+#: lib/phoenix_kit_sms/web/settings_live.ex:761
+#, elixir-autogen, elixir-format
+msgid "Time zone"
+msgstr "Fuseau horaire"
+
+#: lib/phoenix_kit_sms/web/components.ex:76
+#, elixir-autogen, elixir-format
+msgid "Too many held messages for one person"
+msgstr "Trop de messages différés pour une seule personne"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:579
+#, elixir-autogen, elixir-format
+msgid "Tue"
+msgstr "Mar"
+
+#: lib/phoenix_kit_sms/web/log_live.ex:590
+#, elixir-autogen, elixir-format
+msgid "Type"
+msgstr "Type"
+
+#: lib/phoenix_kit_sms/web/components.ex:77
+#, elixir-autogen, elixir-format
+msgid "Waited too long"
+msgstr "Attente trop longue"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:580
+#, elixir-autogen, elixir-format
+msgid "Wed"
+msgstr "Mer"
+
+#: lib/phoenix_kit_sms/web/settings_form.ex:222
+#, elixir-autogen, elixir-format
+msgid "Window on or off could not be read."
+msgstr "Impossible de lire si les heures de travail sont activées ou non."
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:558
+#: lib/phoenix_kit_sms/web/settings_live.ex:723
+#, elixir-autogen, elixir-format
+msgid "Working days"
+msgstr "Jours ouvrés"
+
+#: lib/phoenix_kit_sms.ex:316
+#: lib/phoenix_kit_sms/web/settings_live.ex:557
+#: lib/phoenix_kit_sms/web/settings_live.ex:715
+#, elixir-autogen, elixir-format
+msgid "Working hours"
+msgstr "Heures de travail"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:623
+#, elixir-autogen, elixir-format
+msgid "Working hours need a time zone, and none is set. Until one is chosen, messages that wait for working hours are held."
+msgstr "Les heures de travail nécessitent un fuseau horaire, et aucun n'est défini. Tant qu'aucun n'est choisi, les messages qui attendent les heures de travail restent différés."
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:393
+#, elixir-autogen, elixir-format
+msgid "Write the number with the country code, like +372 5555 1234."
+msgstr "Saisissez le numéro avec l'indicatif du pays, par exemple +372 5555 1234."
+
+#: lib/phoenix_kit_sms/web/settings_form.ex:281
+#, elixir-autogen, elixir-format
+msgid "Write the time as hours and minutes, like 09:00."
+msgstr "Saisissez l'heure en heures et minutes, par exemple 09:00."
+
+#: lib/phoenix_kit_sms/web/log_live.ex:75
+#: lib/phoenix_kit_sms/web/log_live.ex:171
+#: lib/phoenix_kit_sms/web/log_live.ex:176
+#, elixir-autogen, elixir-format
+msgid "You do not have access to the SMS log."
+msgstr "Vous n'avez pas accès au journal des SMS."
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:79
+#: lib/phoenix_kit_sms/web/settings_live.ex:138
+#, elixir-autogen, elixir-format
+msgid "You do not have access to the SMS settings."
+msgstr "Vous n'avez pas accès aux paramètres des SMS."
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:549
+#, elixir-autogen, elixir-format
+msgid "connected"
+msgstr "connecté"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:551
+#, elixir-autogen, elixir-format
+msgid "error"
+msgstr "erreur"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:550
+#, elixir-autogen, elixir-format
+msgid "not checked yet"
+msgstr "pas encore vérifié"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:552
+#, elixir-autogen, elixir-format
+msgid "not connected"
+msgstr "non connecté"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:646
+#, elixir-autogen, elixir-format
+msgid "— not chosen —"
+msgstr "— non choisi —"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:764
+#, elixir-autogen, elixir-format
+msgid "— not set —"
+msgstr "— non défini —"
+
+#: lib/phoenix_kit_sms/web/settings_form.ex:332
+#, elixir-autogen, elixir-format
+msgid "“%{number}” is not a number in international form. Write it with the country code, like +372 5555 1234."
+msgstr "« %{number} » n'est pas un numéro au format international. Saisissez-le avec l'indicatif du pays, par exemple +372 5555 1234."
+
+#: lib/phoenix_kit_sms.ex:321
+#: lib/phoenix_kit_sms/web/settings_live.ex:560
+#: lib/phoenix_kit_sms/web/settings_live.ex:752
+#, elixir-autogen, elixir-format
+msgid "Closes at"
+msgstr "Fin"
+
+#: lib/phoenix_kit_sms.ex:320
+#: lib/phoenix_kit_sms/web/settings_live.ex:559
+#: lib/phoenix_kit_sms/web/settings_live.ex:743
+#, elixir-autogen, elixir-format
+msgid "Opens at"
+msgstr "Début"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:817
+#, elixir-autogen, elixir-format
+msgid "A person with this many held SMS or more gets one summary instead."
+msgstr "Une personne qui a au moins ce nombre de SMS différés reçoit un seul récapitulatif à la place."
+
+#: lib/phoenix_kit_sms.ex:332
+#: lib/phoenix_kit_sms/web/settings_live.ex:565
+#: lib/phoenix_kit_sms/web/settings_live.ex:816
+#, elixir-autogen, elixir-format
+msgid "Summary from how many held SMS"
+msgstr "Récapitulatif à partir de combien de SMS différés"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:233
+#, elixir-autogen, elixir-format
+msgid "Only some of the settings were saved: %{names}. The rest could not be. Try again."
+msgstr "Seule une partie des paramètres a été enregistrée : %{names}. Les autres n'ont pas pu l'être. Réessayez."
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:248
+#, elixir-autogen, elixir-format
+msgid "Someone else changed this meanwhile, so it stays as they set it: %{names}."
+msgstr "Quelqu'un d'autre l'a modifié entre-temps, la valeur définie par cette personne est donc conservée : %{names}."
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:427
+#, elixir-autogen, elixir-format
+msgid "Too many test messages in a minute. Wait a little."
+msgstr "Trop de messages de test en une minute. Patientez un instant."
+
+#: lib/phoenix_kit_sms/web/settings_form.ex:299
+#, elixir-autogen, elixir-format
+msgid "Write a whole number from %{min} to %{max}."
+msgstr "Saisissez un nombre entier de %{min} à %{max}."
+
+#: lib/phoenix_kit_sms/web/profile_live.ex:399
+#, elixir-autogen, elixir-format
+msgid "A code was sent to %{number}. It is valid for 10 minutes."
+msgstr "Un code a été envoyé au numéro %{number}. Il est valable 10 minutes."
+
+#: lib/phoenix_kit_sms/web/profile_live.ex:414
+#, elixir-autogen, elixir-format
+msgid "Checking…"
+msgstr "Vérification…"
+
+#: lib/phoenix_kit_sms/web/profile_live.ex:344
+#, elixir-autogen, elixir-format
+msgid "Choose notifications"
+msgstr "Choisir les notifications"
+
+#: lib/phoenix_kit_sms/web/profile_live.ex:406
+#, elixir-autogen, elixir-format
+msgid "Code from the message"
+msgstr "Code reçu dans le message"
+
+#: lib/phoenix_kit_sms/web/profile_live.ex:415
+#, elixir-autogen, elixir-format
+msgid "Confirm the number"
+msgstr "Confirmer le numéro"
+
+#: lib/phoenix_kit_sms/web/profile_live.ex:331
+#, elixir-autogen, elixir-format
+msgid "Confirmed on %{date}"
+msgstr "Confirmé le %{date}"
+
+#: lib/phoenix_kit_sms/web/profile_live.ex:270
+#, elixir-autogen, elixir-format
+msgid "No code is waiting. Ask for a new one."
+msgstr "Aucun code n'est en attente. Demandez-en un nouveau."
+
+#: lib/phoenix_kit_sms/web/profile_live.ex:336
+#, elixir-autogen, elixir-format
+msgid "Nothing is sent yet: choose what you want to receive by SMS in the notification settings."
+msgstr "Rien n'est encore envoyé : choisissez dans les paramètres de notification ce que vous souhaitez recevoir par SMS."
+
+#: lib/phoenix_kit_sms/web/profile_live.ex:260
+#, elixir-autogen, elixir-format
+msgid "Number confirmation is not available now."
+msgstr "La confirmation du numéro n'est pas disponible pour le moment."
+
+#: lib/phoenix_kit_sms/web/profile_live.ex:368
+#, elixir-autogen, elixir-format
+msgid "Number for text messages"
+msgstr "Numéro pour les SMS"
+
+#: lib/phoenix_kit_sms/web/profile_live.ex:62
+#, elixir-autogen, elixir-format
+msgid "Profile Settings"
+msgstr "Paramètres du profil"
+
+#: lib/phoenix_kit_sms/web/profile_live.ex:355
+#, elixir-autogen, elixir-format
+msgid "Remove the number"
+msgstr "Supprimer le numéro"
+
+#: lib/phoenix_kit_sms/web/profile_live.ex:313
+#, elixir-autogen, elixir-format
+msgid "Remove the number and confirm it again, or enter another one."
+msgstr "Supprimez le numéro et confirmez-le à nouveau, ou saisissez-en un autre."
+
+#: lib/phoenix_kit_sms/web/profile_live.ex:352
+#, elixir-autogen, elixir-format
+msgid "Remove this number?"
+msgstr "Supprimer ce numéro ?"
+
+#: lib/phoenix_kit_sms/web/profile_live.ex:380
+#, elixir-autogen, elixir-format
+msgid "Send a new code"
+msgstr "Envoyer un nouveau code"
+
+#: lib/phoenix_kit_sms/web/profile_live.ex:380
+#, elixir-autogen, elixir-format
+msgid "Send the code"
+msgstr "Envoyer le code"
+
+#: lib/phoenix_kit_sms/web/profile_live.ex:118
+#, elixir-autogen, elixir-format
+msgid "Something went wrong. Try again."
+msgstr "Une erreur s'est produite. Réessayez."
+
+#: lib/phoenix_kit_sms/web/profile_live.ex:388
+#, elixir-autogen, elixir-format
+msgid "Test mode: no message is sent. Your code is"
+msgstr "Mode test : aucun message n'est envoyé. Votre code :"
+
+#: lib/phoenix_kit_sms/web/profile_live.ex:294
+#, elixir-autogen, elixir-format
+msgid "Text messages are not available on this site now."
+msgstr "Les SMS ne sont pas disponibles sur ce site pour le moment."
+
+#: lib/phoenix_kit_sms/web/profile_live.ex:298
+#, elixir-autogen, elixir-format
+msgid "Text messages are not set up on this site yet. Ask an administrator."
+msgstr "Les SMS ne sont pas encore configurés sur ce site. Contactez un administrateur."
+
+#: lib/phoenix_kit_sms/web/profile_live.ex:310
+#, elixir-autogen, elixir-format
+msgid "Text messages to you are switched off:"
+msgstr "Les SMS qui vous sont destinés sont désactivés :"
+
+#: lib/phoenix_kit_sms/web/profile_live.ex:255
+#, elixir-autogen, elixir-format
+msgid "That does not look like a phone number."
+msgstr "Cela ne ressemble pas à un numéro de téléphone."
+
+#: lib/phoenix_kit_sms/web/profile_live.ex:266
+#, elixir-autogen, elixir-format
+msgid "The code could not be sent. Try again later."
+msgstr "Impossible d'envoyer le code. Réessayez plus tard."
+
+#: lib/phoenix_kit_sms/web/profile_live.ex:268
+#, elixir-autogen, elixir-format
+msgid "The code has expired. Ask for a new one."
+msgstr "Le code a expiré. Demandez-en un nouveau."
+
+#: lib/phoenix_kit_sms/web/profile_live.ex:267
+#, elixir-autogen, elixir-format
+msgid "The code is wrong."
+msgstr "Le code est incorrect."
+
+#: lib/phoenix_kit_sms/web/profile_live.ex:329
+#, elixir-autogen, elixir-format
+msgid "The number %{number} is confirmed."
+msgstr "Le numéro %{number} est confirmé."
+
+#: lib/phoenix_kit_sms/web/profile_live.ex:263
+#, elixir-autogen, elixir-format
+msgid "The number cannot be changed in a borrowed session."
+msgstr "Le numéro ne peut pas être modifié dans une session empruntée."
+
+#: lib/phoenix_kit_sms/web/profile_live.ex:61
+#, elixir-autogen, elixir-format
+msgid "The number your text messages go to"
+msgstr "Le numéro auquel vos SMS sont envoyés"
+
+#: lib/phoenix_kit_sms/web/profile_live.ex:200
+#, elixir-autogen, elixir-format
+msgid "The provider reports that this number cannot receive messages"
+msgstr "Le fournisseur indique que ce numéro ne peut pas recevoir de messages"
+
+#: lib/phoenix_kit_sms/web/profile_live.ex:265
+#: lib/phoenix_kit_sms/web/profile_live.ex:306
+#, elixir-autogen, elixir-format
+msgid "This account cannot receive text messages."
+msgstr "Ce compte ne peut pas recevoir de SMS."
+
+#: lib/phoenix_kit_sms/web/profile_live.ex:251
+#, elixir-autogen, elixir-format
+msgid "This number is not on the list of numbers allowed while the module is being tested."
+msgstr "Ce numéro ne figure pas dans la liste des numéros autorisés pendant la phase de test du module."
+
+#: lib/phoenix_kit_sms/web/profile_live.ex:247
+#, elixir-autogen, elixir-format
+msgid "Too many codes were requested. Try again in an hour."
+msgstr "Trop de codes ont été demandés. Réessayez dans une heure."
+
+#: lib/phoenix_kit_sms/web/profile_live.ex:269
+#, elixir-autogen, elixir-format
+msgid "Too many wrong codes. Ask for a new one."
+msgstr "Trop de codes incorrects. Demandez-en un nouveau."
+
+#: lib/phoenix_kit_sms/web/profile_live.ex:373
+#, elixir-autogen, elixir-format
+msgid "With the country code, for example +372 5555 1234."
+msgstr "Avec l'indicatif du pays, par exemple +372 5555 1234."
+
+#: lib/phoenix_kit_sms/web/profile_live.ex:258
+#, elixir-autogen, elixir-format
+msgid "Write the number with the country code, for example +372 5555 1234."
+msgstr "Saisissez le numéro avec l'indicatif du pays, par exemple +372 5555 1234."
+
+#: lib/phoenix_kit_sms/web/profile_live.ex:302
+#, elixir-autogen, elixir-format
+msgid "You are in someone else's session: the number cannot be changed here."
+msgstr "Vous êtes dans la session d'une autre personne : le numéro ne peut pas être modifié ici."
+
+#: lib/phoenix_kit_sms/summary.ex:24
+#, elixir-autogen, elixir-format
+msgid "You have %{count} new notification: %{url}"
+msgid_plural "You have %{count} new notifications: %{url}"
+msgstr[0] "Vous avez %{count} nouvelle notification : %{url}"
+msgstr[1] "Vous avez %{count} nouvelles notifications : %{url}"
+
+#: lib/phoenix_kit_sms/verification.ex:266
+#, elixir-autogen, elixir-format
+msgid "Your confirmation code: %{code}"
+msgstr "Votre code de confirmation : %{code}"
+
+#: lib/phoenix_kit_sms/web/profile_live.ex:318
+#, elixir-autogen, elixir-format
+msgid "Your number was confirmed in test mode, where no message is sent. Confirm it again with a real code to receive text messages."
+msgstr "Votre numéro a été confirmé en mode test, où aucun message n'est envoyé. Confirmez-le à nouveau avec un vrai code pour recevoir des SMS."
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:197
+#: lib/phoenix_kit_sms/web/settings_live.ex:350
+#, elixir-autogen, elixir-format
+msgid "The settings were changed by someone else. The page shows them now."
+msgstr "Les paramètres ont été modifiés par quelqu'un d'autre. La page les affiche maintenant."
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:434
+#, elixir-autogen, elixir-format
+msgid "Too many test messages today (at most %{max}). Try again tomorrow."
+msgstr "Trop de messages de test aujourd'hui (%{max} au maximum). Réessayez demain."
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:250
+#, elixir-autogen, elixir-format
+msgid "What you typed is still in the form; save again to replace it."
+msgstr "Ce que vous avez saisi est toujours dans le formulaire ; enregistrez à nouveau pour le remplacer."
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:284
+#, elixir-autogen, elixir-format
+msgid "not chosen"
+msgstr "non choisi"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:279
+#, elixir-autogen, elixir-format
+msgid "off"
+msgstr "désactivé"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:278
+#, elixir-autogen, elixir-format
+msgid "on"
+msgstr "activé"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:289
+#, elixir-autogen, elixir-format
+msgid "unknown"
+msgstr "inconnu"
+
+#: lib/phoenix_kit_sms.ex:174
+#, elixir-autogen, elixir-format
+msgid "Template for a trial account"
+msgstr "Modèle pour un compte d'essai"
+
+#: lib/phoenix_kit_sms.ex:179
+#, elixir-autogen, elixir-format
+msgid "Used only on a Twilio trial account, which does not send your own text: this Twilio template goes instead. Confirmation codes are never replaced."
+msgstr "Utilisé uniquement avec un compte d'essai Twilio, qui n'envoie pas votre propre texte : ce modèle Twilio est envoyé à la place. Les codes de confirmation ne sont jamais remplacés."
+
+#: lib/phoenix_kit_sms/web/components.ex:85
+#, elixir-autogen, elixir-format
+msgid "A Twilio trial account does not send your own text"
+msgstr "Un compte d'essai Twilio n'envoie pas votre propre texte"
+
+#: lib/phoenix_kit_sms/web/components.ex:89
+#, elixir-autogen, elixir-format
+msgid "The recipient's number is not verified in Twilio (a trial account sends only to verified numbers)"
+msgstr "Le numéro du destinataire n'est pas vérifié chez Twilio (un compte d'essai n'envoie qu'aux numéros vérifiés)"
+
+#: lib/phoenix_kit_sms/web/components.ex:105
+#, elixir-autogen, elixir-format
+msgid "Twilio trial account: the template “%{template}” was sent instead, your own text was not delivered."
+msgstr "Compte d'essai Twilio : le modèle « %{template} » a été envoyé à la place, votre propre texte n'a pas été livré."
+
+#: lib/phoenix_kit_sms/web/components.ex:112
+#, elixir-autogen, elixir-format
+msgid "Twilio trial account: the template “%{template}” was being sent instead, and whether Twilio took it is not known. Your own text was not delivered."
+msgstr "Compte d'essai Twilio : le modèle « %{template} » était en cours d'envoi à la place, et on ignore si Twilio l'a accepté. Votre propre texte n'a pas été livré."
+
+#: lib/phoenix_kit_sms/providers/twilio/validator.ex:76
+#, elixir-autogen, elixir-format
+msgid "Trial account: a Twilio template is sent instead of your own text"
+msgstr "Compte d'essai : un modèle Twilio est envoyé à la place de votre propre texte"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:343
+#, elixir-autogen, elixir-format
+msgid "Choose people from the list."
+msgstr "Choisissez des personnes dans la liste."
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:845
+#, elixir-autogen, elixir-format
+msgid "Everyone chosen is deactivated: every Owner is told"
+msgstr "Toutes les personnes choisies sont désactivées : tous les propriétaires sont prévenus"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:842
+#, elixir-autogen, elixir-format
+msgid "Nobody chosen: every Owner is told"
+msgstr "Personne n'est choisi : tous les propriétaires sont prévenus"
+
+#: lib/phoenix_kit_sms/alerts.ex:183
+#, elixir-autogen, elixir-format
+msgid "SMS are not being sent: the SMS provider refused a message (check the account)"
+msgstr "Les SMS ne partent pas : le fournisseur de SMS a refusé un message (vérifiez le compte)"
+
+#: lib/phoenix_kit_sms/alerts.ex:177
+#, elixir-autogen, elixir-format
+msgid "SMS are not being sent: the site's daily SMS limit was reached"
+msgstr "Les SMS ne partent pas : la limite quotidienne de SMS du site est atteinte"
+
+#: lib/phoenix_kit_sms.ex:384
+#: lib/phoenix_kit_sms/alerts.ex:180
+#, elixir-autogen, elixir-format
+msgid "SMS are not being sent: there is no working SMS connection"
+msgstr "Les SMS ne partent pas : il n'y a aucune connexion SMS fonctionnelle"
+
+#: lib/phoenix_kit_sms.ex:379
+#, elixir-autogen, elixir-format
+msgid "SMS sending problems"
+msgstr "Problèmes d'envoi de SMS"
+
+#: lib/phoenix_kit_sms/alerts.ex:174
+#, elixir-autogen, elixir-format
+msgid "SMS to one number are not being sent: its daily limit was reached"
+msgstr "Les SMS vers un numéro ne partent pas : sa limite quotidienne est atteinte"
+
+#: lib/phoenix_kit_sms/web/settings_live.ex:862
+#, elixir-autogen, elixir-format
+msgid "Save"
+msgstr "Enregistrer"
+
+#: lib/phoenix_kit_sms.ex:381
+#, elixir-autogen, elixir-format
+msgid "The site's SMS stop going out: a daily limit is reached, there is no working connection, or the provider refused a message"
+msgstr "Les SMS du site ne partent plus : une limite quotidienne est atteinte, aucune connexion ne fonctionne ou le fournisseur a refusé un message"
+
+#: lib/phoenix_kit_sms.ex:336
+#: lib/phoenix_kit_sms/web/settings_live.ex:840
+#: lib/phoenix_kit_sms/web/settings_live.ex:848
+#, elixir-autogen, elixir-format
+msgid "Who is told when SMS stop going out"
+msgstr "Qui est prévenu quand les SMS ne partent plus"
+
+#: lib/phoenix_kit_sms.ex:294
+#, elixir-autogen, elixir-format
+msgid "The connection, the mode, working hours and daily limits of text messages"
+msgstr "Connexion, mode, heures de travail et limites quotidiennes des SMS"
+
+#: lib/phoenix_kit_sms/web/components.ex:81
+#, elixir-autogen, elixir-format
+msgid "The confirmation code was not sent"
+msgstr "Le code de confirmation n'a pas été envoyé"

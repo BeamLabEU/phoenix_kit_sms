@@ -26,7 +26,7 @@ msgstr "SID аккаунта"
 msgid "Auth Token"
 msgstr "Auth Token"
 
-#: lib/phoenix_kit_sms/text.ex:145
+#: lib/phoenix_kit_sms/text.ex:147
 #, elixir-autogen, elixir-format
 msgid "Characters: %{chars} · SMS: %{parts} (%{encoding})"
 msgstr "Символов: %{chars} · SMS: %{parts} (%{encoding})"
@@ -99,37 +99,37 @@ msgstr "Используйте номер, купленный в Twilio (`+372�
 msgid "Whether an alphanumeric sender is allowed depends on the destination country: check Twilio's guidelines for the countries you send to"
 msgstr "Разрешено ли буквенно-цифровое имя, зависит от страны получателя: проверьте правила Twilio для стран, в которые вы отправляете"
 
-#: lib/phoenix_kit_sms/providers/twilio/validator.ex:66
+#: lib/phoenix_kit_sms/providers/twilio/validator.ex:67
 #, elixir-autogen, elixir-format
 msgid "Could not reach Twilio"
 msgstr "Не удалось связаться с Twilio"
 
-#: lib/phoenix_kit_sms/providers/twilio/validator.ex:43
+#: lib/phoenix_kit_sms/providers/twilio/validator.ex:44
 #, elixir-autogen, elixir-format
 msgid "Enter the Account SID (starts with AC) and the Auth Token"
 msgstr "Введите Account SID (начинается с AC) и Auth Token"
 
-#: lib/phoenix_kit_sms/providers/twilio/validator.ex:47
+#: lib/phoenix_kit_sms/providers/twilio/validator.ex:48
 #, elixir-autogen, elixir-format
 msgid "Enter the Account SID and the Auth Token"
 msgstr "Введите Account SID и Auth Token"
 
-#: lib/phoenix_kit_sms/providers/twilio/validator.ex:71
+#: lib/phoenix_kit_sms/providers/twilio/validator.ex:72
 #, elixir-autogen, elixir-format
 msgid "The Twilio account is not active"
 msgstr "Аккаунт Twilio не активен"
 
-#: lib/phoenix_kit_sms/providers/twilio/validator.ex:63
+#: lib/phoenix_kit_sms/providers/twilio/validator.ex:64
 #, elixir-autogen, elixir-format
 msgid "Twilio answered with HTTP %{status}"
 msgstr "Twilio ответил кодом HTTP %{status}"
 
-#: lib/phoenix_kit_sms/providers/twilio/validator.ex:60
+#: lib/phoenix_kit_sms/providers/twilio/validator.ex:61
 #, elixir-autogen, elixir-format
 msgid "Twilio does not know this Account SID"
 msgstr "Twilio не знает этот Account SID"
 
-#: lib/phoenix_kit_sms/providers/twilio/validator.ex:57
+#: lib/phoenix_kit_sms/providers/twilio/validator.ex:58
 #, elixir-autogen, elixir-format
 msgid "Twilio refused the Account SID or the Auth Token"
 msgstr "Twilio отклонил Account SID или Auth Token"
@@ -1111,7 +1111,7 @@ msgstr "Введите номер с кодом страны, например +
 msgid "You are in someone else's session: the number cannot be changed here."
 msgstr "Вы в чужом сеансе: номер здесь изменить нельзя."
 
-#: lib/phoenix_kit_sms/summary.ex:22
+#: lib/phoenix_kit_sms/summary.ex:24
 #, elixir-autogen, elixir-format
 msgid "You have %{count} new notification: %{url}"
 msgid_plural "You have %{count} new notifications: %{url}"
@@ -1119,7 +1119,7 @@ msgstr[0] "У вас %{count} новое уведомление: %{url}"
 msgstr[1] "У вас %{count} новых уведомления: %{url}"
 msgstr[2] "У вас %{count} новых уведомлений: %{url}"
 
-#: lib/phoenix_kit_sms/verification.ex:243
+#: lib/phoenix_kit_sms/verification.ex:266
 #, elixir-autogen, elixir-format
 msgid "Your confirmation code: %{code}"
 msgstr "Ваш код подтверждения: %{code}"
@@ -1195,7 +1195,7 @@ msgstr "Пробный аккаунт Twilio: вместо вашего текс
 msgid "Twilio trial account: the template “%{template}” was being sent instead, and whether Twilio took it is not known. Your own text was not delivered."
 msgstr "Пробный аккаунт Twilio: вместо вашего текста отправлялся шаблон «%{template}», принял ли его Twilio — неизвестно. Ваш текст не доставлен."
 
-#: lib/phoenix_kit_sms/providers/twilio/validator.ex:75
+#: lib/phoenix_kit_sms/providers/twilio/validator.ex:76
 #, elixir-autogen, elixir-format
 msgid "Trial account: a Twilio template is sent instead of your own text"
 msgstr "Пробный аккаунт: вместо вашего текста уйдёт шаблон Twilio"

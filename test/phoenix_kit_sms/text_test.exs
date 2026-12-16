@@ -346,4 +346,22 @@ defmodule PhoenixKitSms.TextTest do
       assert Text.note("Tere", "et-EE") == Text.note("Tere", "et")
     end
   end
+
+  describe "note/2 — the editor's line in the person's language" do
+    test "each shipped language, a dialect reduced to its base" do
+      for {locale, start} <- [
+            {"en", "Characters: 5 · SMS: 1"},
+            {"et", "Märke: 5 · SMS-e: 1"},
+            {"ru", "Символов: 5 · SMS: 1"},
+            {"uk", "Символів: 5 · SMS: 1"},
+            {"uk-UA", "Символів: 5 · SMS: 1"},
+            {"de", "Zeichen: 5 · SMS: 1"},
+            {"de-AT", "Zeichen: 5 · SMS: 1"},
+            {"fr", "Caractères : 5 · SMS : 1"},
+            {"fr_CA", "Caractères : 5 · SMS : 1"}
+          ] do
+        assert Text.note("Hello", locale) =~ start, locale
+      end
+    end
+  end
 end

@@ -49,7 +49,7 @@ defmodule PhoenixKitSms.Verification do
 
   alias PhoenixKit.Notifications.ChannelConfig
   alias PhoenixKit.RepoHelper
-  alias PhoenixKitSms.{Account, Config, Phone}
+  alias PhoenixKitSms.{Account, Config, Locale, Phone}
   alias PhoenixKitSms.Schemas.Message
   alias PhoenixKitWeb.Users.MultiSession
 
@@ -240,7 +240,7 @@ defmodule PhoenixKitSms.Verification do
   # ── asking ────────────────────────────────────────────────────────────
 
   defp send_code(user, number, code) do
-    text = gettext("Your confirmation code: %{code}", code: code)
+    text = confirmation_text(code)
 
     opts = [
       source: "verification",
@@ -255,6 +255,16 @@ defmodule PhoenixKitSms.Verification do
       {:error, :disabled} -> {:error, :unavailable}
       {:error, _other} -> {:error, :send_failed}
     end
+  end
+
+  # In the language of the process (the person's own, set by the page that asked
+  # for the code), reduced to its base language: a dialect would read as English.
+  defp confirmation_text(code) do
+    locale = PhoenixKitSms.Gettext |> Gettext.get_locale() |> Locale.base()
+
+    Gettext.with_locale(PhoenixKitSms.Gettext, locale, fn ->
+      gettext("Your confirmation code: %{code}", code: code)
+    end)
   end
 
   # What the row says about the message: only one that went out counts, or the

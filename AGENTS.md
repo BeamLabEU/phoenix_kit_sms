@@ -98,13 +98,23 @@ off it. Use `PHOENIX_KIT_FLOOR=1 mix deps.update --all` instead;
   a revoked role or a logged-out session stops the page. Live updates check
   before they push.
 - **Gettext.** The module's own backend is `PhoenixKitSms.Gettext`. The
-  catalogue in `priv/gettext` holds `default.pot`, plus `en` (empty: the msgid
-  is the English text), `et` and `ru`.
-  - After changing a string: `mix gettext.extract --merge`, fill `et` and `ru`,
-    and clear every `#, fuzzy`.
+  catalogue in `priv/gettext` holds `default.pot`, plus `en` (its `msgstr`
+  repeats the msgid, the English text), `et`, `ru`, `uk`, `de` and `fr`.
+  - After changing a string: `mix gettext.extract --merge`, fill `et`, `ru`,
+    `uk`, `de` and `fr`, and clear every `#, fuzzy`. A new language is
+    `mix gettext.merge priv/gettext --locale <code>`, then its code in
+    `gettext_catalogue_test.exs`.
+  - A text for a person (the confirmation code, the summary, a note) is read
+    under the base language of their locale, `PhoenixKitSms.Locale.base/1`:
+    Gettext does not reduce `uk-UA` to `uk` itself. Texts that go out as SMS
+    keep to GSM-7 where the language allows (no `ʼ`, no non-breaking space),
+    which is why `de` and `fr` stay GSM-7 while `uk` and `ru` are always UCS-2
+    (and `et` whenever it needs `õ`).
   - `precommit` fails on an out-of-date `default.pot`. Moving code changes its
     `#:` references, so re-extract after any edit to a file with strings.
-  - `gettext_catalogue_test.exs` fails on any msgid without a translation.
+  - `gettext_catalogue_test.exs` fails on any msgid without a translation, an
+    empty or fuzzy `msgstr`, an obsolete entry, a wrong `Plural-Forms`, or a
+    `%{placeholder}` that differs from the English text.
 - **daisyUI 5 only** (`fieldset`, `fieldset-legend`, `fieldset-label`, no
   `*-bordered`). Checkboxes use core's `<.checkbox>`.
 - **Content-Security-Policy.** No inline `<script>` or `<style>`, no inline
@@ -190,6 +200,7 @@ lib/phoenix_kit_sms/
   notification_channel.ex         PhoenixKit.Notifications.Channel implementation
   alerts.ex                       once-a-day "SMS stopped going out" to the watchers (sms_alerts)
   text.ex / phone.ex / summary.ex GSM-7/UCS-2 segments and fitting / E.164 / the summary text
+  locale.ex                       the base language a person's locale is read under (uk-UA → uk)
   user_deletion.ex                the before_user_delete/1 erasure
   migrations.ex / expected_schema.ex   the chain / its generated manifest
   paths.ex                        every page path
