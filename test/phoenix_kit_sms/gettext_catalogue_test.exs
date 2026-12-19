@@ -148,13 +148,20 @@ defmodule PhoenixKitSms.GettextCatalogueTest do
     end
   end
 
+  # `{:ok, _}` only: a msgid the catalogue does not have comes back as
+  # `{:default, msgid}`, the English text, which is GSM-7 and would pass. The
+  # msgids below are copies of the ones in the code, so one that was reworded
+  # there must fail here rather than leave its translations unchecked.
   defp lookup(locale, msgid, bindings \\ %{}) do
-    PhoenixKitSms.Gettext.lgettext(locale, "default", nil, msgid, bindings) |> elem(1)
+    {:ok, text} = PhoenixKitSms.Gettext.lgettext(locale, "default", nil, msgid, bindings)
+    text
   end
 
   defp lookup_plural(locale, msgid, plural, n, bindings) do
-    PhoenixKitSms.Gettext.lngettext(locale, "default", nil, msgid, plural, n, bindings)
-    |> elem(1)
+    {:ok, text} =
+      PhoenixKitSms.Gettext.lngettext(locale, "default", nil, msgid, plural, n, bindings)
+
+    text
   end
 
   defp bodies(locale) do
@@ -179,8 +186,9 @@ defmodule PhoenixKitSms.GettextCatalogueTest do
         do: {msgid, lookup(locale, msgid)}
   end
 
-  # Every `%{name}` and markdown token of a text, in order, repeats included:
-  # a translation must keep exactly the ones of the English text.
+  # Every `%{name}` and markdown token of a text, repeats included, sorted (a
+  # translation may move them): it must keep exactly the ones of the English
+  # text.
   defp tokens(text) do
     ~r/%\{\w+\}|\*\*|`|\]\([^)]*\)|\[/
     |> Regex.scan(text)
