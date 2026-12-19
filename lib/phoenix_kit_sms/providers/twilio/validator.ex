@@ -19,6 +19,7 @@ defmodule PhoenixKitSms.Providers.Twilio.Validator do
 
   use Gettext, backend: PhoenixKitSms.Gettext
 
+  alias PhoenixKitSms.Locale
   alias PhoenixKitSms.Providers.Twilio
 
   # Core cuts a probe off at 15 s; answer before that, in the module's words.
@@ -30,7 +31,7 @@ defmodule PhoenixKitSms.Providers.Twilio.Validator do
 
   @impl true
   def validate_connection(data) do
-    locale = PhoenixKitWeb.Gettext |> Gettext.get_locale() |> base_locale()
+    locale = PhoenixKitWeb.Gettext |> Gettext.get_locale() |> Locale.base()
     Gettext.with_locale(PhoenixKitSms.Gettext, locale, fn -> verdict(data) end)
   end
 
@@ -75,7 +76,4 @@ defmodule PhoenixKitSms.Providers.Twilio.Validator do
       {:ok, %{fact: gettext("Trial account: a Twilio template is sent instead of your own text")}}
 
   defp account_status(_body), do: :ok
-
-  # `Gettext.get_locale/1` always answers a string.
-  defp base_locale(locale), do: locale |> String.split(["-", "_"]) |> hd()
 end

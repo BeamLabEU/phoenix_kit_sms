@@ -68,6 +68,42 @@ defmodule PhoenixKitSms.VerificationTest do
       refute hash == Verification.code_hash(user.uuid, "+37255550000", code)
     end
 
+    test "the text is in the language of the person asking, a dialect included" do
+      expected = [
+        {"en", "Your confirmation code: "},
+        {"et", "Sinu kinnituskood: "},
+        {"ru", "Ваш код подтверждения: "},
+        {"uk", "Ваш код підтвердження: "},
+        {"uk-UA", "Ваш код підтвердження: "},
+        {"de", "Ihr Bestätigungscode: "},
+        {"de_AT", "Ihr Bestätigungscode: "},
+        {"fr", "Votre code de confirmation : "},
+        {"fr-CA", "Votre code de confirmation : "}
+      ]
+
+      for {{locale, prefix}, i} <- Enum.with_index(expected) do
+        # one person per language: the budget of codes is per person
+        user = user_fixture("lang#{i}")
+        Gettext.put_locale(PhoenixKitSms.Gettext, locale)
+        age_all!(3600)
+        assert {:ok, :sent} = request(user)
+        assert_received {:twilio_request, %{form: %{"Body" => body}}}
+        assert body =~ ~r/\A#{Regex.escape(prefix)}\d{6}\z/, "#{locale}: #{body}"
+      end
+    end
+
+    test "the German and French texts are GSM-7, the Ukrainian one is not" do
+      for {{locale, encoding}, i} <-
+            Enum.with_index([{"de", :gsm7}, {"fr", :gsm7}, {"uk", :ucs2}]) do
+        user = user_fixture("enc#{i}")
+        Gettext.put_locale(PhoenixKitSms.Gettext, locale)
+        age_all!(3600)
+        assert {:ok, :sent} = request(user)
+        assert_received {:twilio_request, %{form: %{"Body" => body}}}
+        assert PhoenixKitSms.Text.encoding(body) == encoding
+      end
+    end
+
     test "the row holds the text with the code masked, and nothing keeps the code", %{user: user} do
       assert {:ok, :sent} = request(user)
       code = sent_code()

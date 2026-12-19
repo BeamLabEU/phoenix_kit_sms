@@ -244,7 +244,10 @@ defmodule PhoenixKitSms.ConcurrencyTest do
             tags: %{"_test_actor" => actor},
             guard: fn -> Limits.check_test_send(actor) end
           })
-        end, max_concurrency: 10, timeout: 30_000)
+        end,
+        max_concurrency: 10,
+        timeout: 30_000
+      )
       |> Enum.map(fn {:ok, result} -> result end)
 
     assert Enum.count(results, &match?({:ok, %Message{}}, &1)) == 5
