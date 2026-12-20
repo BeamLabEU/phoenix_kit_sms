@@ -45,7 +45,7 @@ notification channel next to e-mail, browser push and Telegram.
 Add the package to the host's `mix.exs`:
 
 ```elixir
-{:phoenix_kit_sms, "~> 0.1.1"}
+{:phoenix_kit_sms, "~> 0.2.0"}
 ```
 
 Run `mix deps.get`, then `mix phoenix_kit.update`. It generates and applies the

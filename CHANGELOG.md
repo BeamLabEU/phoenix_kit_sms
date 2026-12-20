@@ -4,6 +4,22 @@ All notable changes to **PhoenixKitSms** are documented here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 project adheres to [Semantic Versioning](https://semver.org/).
 
+## 0.2.0 - 2026-12-20
+
+### Upgrade
+
+- Requires `phoenix_kit` 3.13.0 or later (`>= 3.13.0 and < 4.0.0`, was
+  `>= 3.12.0`). The module is now built and tested against core 3.13.0. Update
+  core first (`mix deps.update phoenix_kit`), then run `mix phoenix_kit.update`
+  for core's migrations V240 and V241. The module has no new migration: its
+  chain stays at V1.
+
+### Changed
+
+- The README now covers the module's routes and permissions (including the
+  Twilio status callback path), the Content-Security-Policy and
+  troubleshooting.
+
 ## 0.1.1 - 2026-12-20
 
 ### Added
