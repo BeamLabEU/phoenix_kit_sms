@@ -21,8 +21,8 @@ defmodule PhoenixKitSms.NotificationChannel do
   The operator's wording for the type and language
   (`PhoenixKit.Notifications.Messages.for_message/3`, Settings → Notifications →
   Messages), else the default `{{title}}: {{text}} {{url}}`. Rendered as one clean line
-  (`PhoenixKitSms.Text.render/2`) and cut to the module's limit with the link
-  kept whole (`PhoenixKitSms.Text.fit/2`, R16, R29).
+  and fitted to the module's limit with the link kept whole
+  (`PhoenixKitSms.Text.render_fitted/2`, R16, R29).
 
   ## Calls from core
 
@@ -112,7 +112,7 @@ defmodule PhoenixKitSms.NotificationChannel do
   end
 
   defp send_text(envelope, number) do
-    text = text(envelope)
+    text = render_text(template(envelope), envelope)
 
     opts =
       [
@@ -152,17 +152,12 @@ defmodule PhoenixKitSms.NotificationChannel do
 
   defp dedup(_envelope), do: []
 
-  defp text(envelope) do
-    template = template(envelope)
-    url = envelope[:url]
-
-    template
-    |> Text.render(vars(envelope))
-    |> Text.fit(if(is_binary(url) and url != "", do: url))
-  end
-
-  defp vars(envelope) do
-    %{"title" => envelope[:title], "text" => envelope[:text], "url" => envelope[:url]}
+  defp render_text(template, envelope) do
+    Text.render_fitted(template, %{
+      "title" => envelope[:title],
+      "text" => envelope[:text],
+      "url" => envelope[:url]
+    })
   end
 
   # The operator's wording for this type and language, else the default.
@@ -196,21 +191,7 @@ defmodule PhoenixKitSms.NotificationChannel do
 
   @impl true
   def message_preview(parts, sample, _locale) do
-    safely(
-      fn ->
-        template = parts |> part() |> Kernel.||(@default)
-        url = sample[:url]
-
-        template
-        |> Text.render(%{
-          "title" => sample[:title],
-          "text" => sample[:text],
-          "url" => url
-        })
-        |> Text.fit(if(is_binary(url) and url != "", do: url))
-      end,
-      nil
-    )
+    safely(fn -> render_text(part(parts) || @default, sample) end, nil)
   end
 
   # `locale` is the language being edited. The note is interface text, so it is

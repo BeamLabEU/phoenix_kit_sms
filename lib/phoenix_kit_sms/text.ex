@@ -33,6 +33,7 @@ defmodule PhoenixKitSms.Text do
 
   @separator_chars ":;,-–—|·•"
   @closers [")", "]", "}", ">", "\"", "'", "»", "“", "”", "’"]
+  @link_end ~r/\A[#{Regex.escape(@separator_chars)}.!?]*(?:[\s\p{Z}]|\z)/u
 
   @doc "The encoding the text needs."
   @spec encoding(String.t()) :: :gsm7 | :ucs2
@@ -97,9 +98,28 @@ defmodule PhoenixKitSms.Text do
     literals
     |> Enum.map(&clean_value_keep_edges/1)
     |> assemble(values)
-    |> String.replace(~r/[\s\p{Z}]+/u, " ")
-    |> String.trim()
+    |> collapse_spaces()
     |> String.normalize(:nfc)
+  end
+
+  @doc """
+  Renders and fits a notification for preview or delivery. A link too long
+  for an SMS is an empty value during rendering, so its template wrappers
+  and separators disappear with it.
+  """
+  @spec render_fitted(String.t(), %{optional(String.t()) => term()}) :: String.t()
+  def render_fitted(template, vars) do
+    url = vars["url"] |> to_text() |> clean_value() |> String.normalize(:nfc)
+
+    # The notification text can itself be a copy of the same URL.
+    vars =
+      if fits?(url) do
+        vars
+      else
+        Map.reject(vars, fn {_key, value} -> value == vars["url"] end)
+      end
+
+    template |> render(vars) |> fit(url)
   end
 
   @doc """
@@ -113,6 +133,8 @@ defmodule PhoenixKitSms.Text do
   stays GSM-7 (a Unicode ellipsis would turn the whole text into UCS-2 and cut
   the room to 268 characters). Only when the link alone does not fit is it
   removed (a prefix of an address can be another address) and the rest cut.
+  If a message needs shortening and the link appears several times, the
+  last copy stays and earlier copies are removed before cutting any text.
   """
   @spec fit(String.t(), String.t() | nil) :: String.t()
   def fit(text, url) when is_binary(text) do
@@ -171,8 +193,12 @@ defmodule PhoenixKitSms.Text do
   # A value: format characters out, control characters to spaces, one line.
   defp clean_value(text) do
     text
-    |> String.replace(~r/\p{Cf}/u, "")
-    |> String.replace(~r/[\p{Cc}\p{Zl}\p{Zp}]/u, " ")
+    |> clean_value_keep_edges()
+    |> collapse_spaces()
+  end
+
+  defp collapse_spaces(text) do
+    text
     |> String.replace(~r/[\s\p{Z}]+/u, " ")
     |> String.trim()
   end
@@ -280,22 +306,34 @@ defmodule PhoenixKitSms.Text do
   defp descending(n), do: n..0//-1
 
   defp fit_around_url(text, url) do
-    # Removing a link may leave a complete short message, or nothing to send.
-    # Only mark a cut when the remaining text itself needs shortening.
-    if fits?(url), do: keep_url(text, url), else: text |> without_url(url) |> fit(nil)
+    if fits?(url) do
+      case String.split(text, url) do
+        [before, after_url] -> keep_url(before, url, after_url)
+        literals -> fit_copies(literals, url)
+      end
+    else
+      text |> String.replace(url, "") |> collapse_spaces() |> fit(nil)
+    end
   end
 
-  defp without_url(text, url) do
-    text
-    |> String.replace(url, "")
-    |> String.replace(~r/[\s\p{Z}]+/u, " ")
-    |> String.trim()
+  # Only discard a complete copy. The same bytes may start a longer path,
+  # query or fragment. Keep the final link in place while merging separators.
+  defp fit_copies(literals, url) do
+    {[_ | suffixes] = earlier, [after_url]} = Enum.split(literals, -1)
+    values = Enum.map(suffixes, &if(link_end?(&1), do: "", else: url))
+
+    if "" in values do
+      assemble(literals, values ++ [url]) |> collapse_spaces() |> fit(url)
+    else
+      keep_url(Enum.join(earlier, url), url, after_url)
+    end
   end
+
+  defp link_end?(suffix), do: String.starts_with?(suffix, @closers) or suffix =~ @link_end
 
   # The link fits on its own: it stays whole, and the text around it gives way
   # — first the text before it, then the text after it.
-  defp keep_url(text, url) do
-    [before, after_url] = split_at_last(text, url)
+  defp keep_url(before, url, after_url) do
     spacing = trailing_whitespace(before)
     head = before |> String.trim_trailing() |> String.slice(0, @max_chars)
 
@@ -363,13 +401,6 @@ defmodule PhoenixKitSms.Text do
     plain = kept <> "..." <> tail
 
     if encoding(plain) == :gsm7, do: plain, else: kept <> "…" <> tail
-  end
-
-  defp split_at_last(text, url) do
-    {index, _} = :binary.matches(text, url) |> List.last()
-    before = binary_part(text, 0, index)
-    rest = binary_part(text, index + byte_size(url), byte_size(text) - index - byte_size(url))
-    [before, rest]
   end
 
   defp trailing_whitespace(text) do

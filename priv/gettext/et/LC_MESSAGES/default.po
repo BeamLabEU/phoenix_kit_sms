@@ -26,7 +26,7 @@ msgstr "Account SID"
 msgid "Auth Token"
 msgstr "Auth Token"
 
-#: lib/phoenix_kit_sms/text.ex:149
+#: lib/phoenix_kit_sms/text.ex:171
 #, elixir-autogen, elixir-format
 msgid "Characters: %{chars} · SMS: %{parts} (%{encoding})"
 msgstr "Märke: %{chars} · SMS-e: %{parts} (%{encoding})"

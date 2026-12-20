@@ -207,6 +207,27 @@ defmodule PhoenixKitSms.TextTest do
     test "a text that fits is returned unchanged" do
       assert Text.fit("Short text #{@url}", @url) == "Short text #{@url}"
       assert Text.fit("Short text", nil) == "Short text"
+      assert Text.fit("#{@url} - #{@url}", @url) == "#{@url} - #{@url}"
+    end
+
+    test "an overflowing text drops earlier copies before cutting around the last link" do
+      url = "https://x.y/" <> String.duplicate("a", 250)
+      assert Text.fit("Order: #{url} #{url} #{url} thanks", url) == "Order: #{url} thanks"
+      assert Text.fit("#{url}, #{url}", url) == url
+
+      result = Text.fit("See #{url} " <> String.duplicate("слово ", 100) <> url, url)
+      assert String.ends_with?(result, url)
+      refute String.replace(result, url, "") =~ "https"
+      assert Text.segments(result) <= 4
+      assert String.length(result) <= 480
+    end
+
+    test "a longer address with the same prefix is not a redundant copy" do
+      longer = @url <> "/details"
+      text = "#{longer} " <> String.duplicate("word ", 100) <> @url
+      result = Text.fit(text, @url)
+      assert String.starts_with?(result, longer <> " ")
+      assert String.ends_with?(result, @url)
     end
 
     test "a long Cyrillic text keeps the whole url and shows it was cut" do

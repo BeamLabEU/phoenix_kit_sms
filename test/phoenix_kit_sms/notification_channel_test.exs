@@ -18,6 +18,19 @@ defmodule PhoenixKitSms.NotificationChannelTest do
 
   defp rows(user), do: Repo.all(from(m in Message, where: m.user_uuid == ^user.uuid))
 
+  defp wording!(template) do
+    parts = %{"text" => template}
+
+    {:ok, _} =
+      PhoenixKit.Settings.update_json_setting_with_module(
+        "notification_message:test.type:sms:en",
+        parts,
+        "notifications"
+      )
+
+    parts
+  end
+
   # The whole database unreadable: core's setting reads answer their defaults
   # then, the same as for a module that is off.
   defp database_down! do
@@ -325,15 +338,61 @@ defmodule PhoenixKitSms.NotificationChannelTest do
       assert rows(user) == []
     end
 
+    test "an oversized link takes its template wrappers with it and queues no job", %{user: user} do
+      live!()
+      url = "https://sms.example.org/" <> String.duplicate("x", 480)
+
+      for template <- ["({{url}})", "[{{url}}]"] do
+        parts = wording!(template)
+        env = envelope(user, %{url: url})
+
+        assert :ok = NotificationChannel.deliver(env, sms_config(user))
+        assert rows(user) == []
+        assert all_enqueued(worker: SendWorker) == []
+        assert NotificationChannel.message_preview(parts, env, "en") == ""
+      end
+    end
+
+    test "a link over four Unicode parts leaves the title without its separator", %{user: user} do
+      live!()
+      parts = wording!("{{title}}: {{url}}")
+      url = "https://sms.example.org/" <> String.duplicate("ж", 250)
+      env = envelope(user, %{url: url})
+
+      assert NotificationChannel.message_preview(parts, env, "en") == "Order 7"
+      assert :ok = NotificationChannel.deliver(env, sms_config(user))
+      assert [%{body: "Order 7"}] = rows(user)
+    end
+
+    test "a link repeated in the default text reaches Twilio once and whole", %{user: user} do
+      live!()
+      url = "https://sms.example.org/" <> String.duplicate("x", 250)
+      env = envelope(user, %{text: url, url: url})
+      expected = "Order 7: " <> url
+
+      assert NotificationChannel.message_preview(%{}, env, "en") == expected
+      assert :ok = NotificationChannel.deliver(env, sms_config(user))
+      assert [%{body: ^expected, segments: 2, uuid: uuid}] = rows(user)
+      assert :ok = perform_job(SendWorker, %{"message_uuid" => uuid})
+      assert_received {:twilio_request, %{form: %{"Body" => ^expected}}}
+    end
+
+    test "repeated link placeholders lose the redundant link and separator on overflow", %{
+      user: user
+    } do
+      live!()
+      parts = wording!("{{url}} - {{url}}")
+      url = "https://sms.example.org/" <> String.duplicate("x", 250)
+      env = envelope(user, %{url: url})
+
+      assert NotificationChannel.message_preview(parts, env, "en") == url
+      assert :ok = NotificationChannel.deliver(env, sms_config(user))
+      assert [%{body: ^url}] = rows(user)
+    end
+
     test "the operator's wording replaces the default", %{user: user} do
       live!()
-
-      {:ok, _} =
-        PhoenixKit.Settings.update_json_setting_with_module(
-          "notification_message:test.type:sms:en",
-          %{"text" => "Hey: {{text}}"},
-          "notifications"
-        )
+      wording!("Hey: {{text}}")
 
       assert :ok = NotificationChannel.deliver(envelope(user), sms_config(user))
       assert [%{body: "Hey: Moved to production"}] = rows(user)
