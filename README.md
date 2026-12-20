@@ -1,19 +1,34 @@
 # PhoenixKitSms
 
+[![Elixir](https://img.shields.io/badge/Elixir-~%3E_1.18-4B275F)](https://elixir-lang.org)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 SMS module for [PhoenixKit](https://github.com/BeamLabEU/phoenix_kit): sends text
 messages through a provider (Twilio first) that the site's administrator connects
 under Settings → Integrations, keeps a log of every message, and works as a
 notification channel next to e-mail, browser push and Telegram.
 
-The module has settings, the database tables, the Twilio provider (send, status
-callbacks, signature check, connection test), the text rules (phone numbers, SMS
-length, working hours), the send API with its workers, the admin pages, the
-notification channel and each person's own SMS tab.
+## Features
 
-The module includes English, Estonian, Russian, Ukrainian, German and French
-translations. Regional preferences such as `fr-CA` use the base language for
-message text. Links to the inbox and SMS settings keep the regional language
-when the site serves it separately.
+- **A send API**, `PhoenixKitSms.send/3`, with a dedup key, the host's own tags
+  and a queue on the host's Oban.
+- **The Twilio provider**: send, status callbacks with a signature check, and a
+  connection test. The Auth Token stays in PhoenixKit's encrypted integration.
+- **A log of every message** with filters, the provider's status reports and
+  live status changes.
+- **A notification channel**: a person confirms a number with a code, then ticks
+  which notification types come by SMS.
+- **Safe by default**: a fresh install sends nothing real (`log_only`), then an
+  allowlist, then `live`.
+- **Working hours and daily caps**: notifications outside the window are held
+  and sent, or summarised, when it opens; limits per number and for the site.
+- **Text rules**: international numbers, GSM-7 and UCS-2 length, at most four
+  SMS parts.
+- **Alerts** to chosen people when SMS stop going out.
+- **Six languages**: English, Estonian, Russian, Ukrainian, German and French.
+  Regional preferences such as `fr-CA` use the base language for message text.
+  Links to the inbox and SMS settings keep the regional language when the site
+  serves it separately.
 
 ## Requirements
 
@@ -182,6 +197,28 @@ Both are behind the `sms` permission (core mounts them from the tabs' `live_view
   `live` mode, no working connection, the host's Oban does not run the `sms`
   queue, no time zone for the working hours.
 
+## Routes and permissions
+
+Every link goes through `PhoenixKitSms.Paths`, so the host's URL prefix and
+locale are applied.
+
+| Path | What | Who |
+|---|---|---|
+| `/admin/sms` | the log | the `sms` permission |
+| `/admin/settings/sms` | the settings | the `sms` permission |
+| `/profile/settings/sms` | a person's own number | the signed-in person |
+| `POST /webhooks/sms/twilio/:integration_uuid` | Twilio's status callback | public; Twilio's signature is checked |
+
+The module has one permission, `sms`, granted in the roles and permissions
+matrix like every other module's. It also adds one notification type, "SMS
+sending problems" (`sms_alerts`).
+
+### JavaScript and Content-Security-Policy
+
+The module ships no JavaScript and renders no inline `<script>`, `<style>`,
+`style="…"` attribute or event handler, so its pages work under a nonce-only
+Content-Security-Policy with nothing to configure.
+
 ## Notification channel and the profile tab
 
 `PhoenixKitSms.NotificationChannel` registers the channel `sms` through
@@ -232,6 +269,24 @@ logged and no provider is called. `allowlist` sends only to the listed numbers;
 `live` sends to anyone. Switch modes only on a site where real messages are
 meant to leave.
 
+## Troubleshooting
+
+Start with the banners on Settings → SMS: they name what is wrong around the
+module. Then look at the message's row in the log: it says why in words.
+
+| What you see | Why | What to do |
+|---|---|---|
+| Rows end as `logged` and nothing arrives | The mode is `log_only`, the default | Switch to `allowlist` or `live` (see "Test mode") |
+| Rows end as `blocked`: "The number is not on the allowed list" | `allowlist` mode, and the number is not on the list | Add the number, or switch to `live` |
+| Rows end as `blocked`: "Daily limit for this number reached" or "Daily limit for the site reached" | A daily cap was reached | Raise the limit on Settings → SMS, or wait: the caps roll over 24 hours |
+| Rows end as `failed`: "No working connection" | No connection is chosen, or the chosen one does not work | Choose the connection on Settings → SMS and press **Test Connection** under Settings → Integrations |
+| Rows stay `queued` | The host's Oban does not run the `sms` queue | See "Oban setup" |
+| Rows stay `held` | The message waits for the working hours, or the window has no time zone | Check the working hours and the time zone on Settings → SMS |
+| Rows stay `sent` and never become `delivered` | Twilio cannot reach the callback | Set a public HTTPS `site_url` and keep it stable (see "Installation") |
+| Your text is replaced by a template | A Twilio trial account | See "Twilio trial accounts" |
+| A person's SMS channel switched itself off | The provider reported that the number cannot receive messages | On their SMS tab the person removes the number and confirms it again, or enters another one |
+| A row stays `queued` in the host's test suite | Oban's `:inline` testing mode | Use `:manual` and run the job afterwards (see "Usage") |
+
 ## Removing this module
 
 Removing the dependency leaves the tables and their rows in place. The host
@@ -255,7 +310,7 @@ mix deps.get
 mix test.setup   # once: creates phoenix_kit_sms_test
 mix test         # never touches the network: Twilio is stubbed with Req.Test
 PK_SMS_SKIP_DB=1 mix test  # unit tests only, without PostgreSQL
-mix precommit    # format, compile --warnings-as-errors, gettext, unused deps, hex.audit, credo --strict, dialyzer
+mix precommit    # format, compile --warnings-as-errors, gettext, unused deps, hex.audit, credo --strict, dialyzer, docs
 ```
 
 Connection settings come from `PGHOST`, `PGUSER`, `PGPASSWORD`, `PGDATABASE`

@@ -11,7 +11,7 @@ defmodule PhoenixKitSmsTest do
       assert PhoenixKitSms.module_name() == "SMS"
       assert PhoenixKitSms.oban_queues() == [sms: 5]
       assert PhoenixKitSms.migration_module() == PhoenixKitSms.Migrations
-      assert PhoenixKitSms.version() =~ ~r/^\d+\.\d+\.\d+/
+      assert PhoenixKitSms.version() == Mix.Project.config()[:version]
     end
 
     test "permission metadata uses the module key" do

@@ -20,18 +20,39 @@ defmodule PhoenixKitSms.MixProject do
       package: package(),
 
       # Dialyzer
-      dialyzer: [plt_add_apps: [:phoenix_kit, :mix], ignore_warnings: ".dialyzer_ignore.exs"],
+      dialyzer: [
+        plt_add_apps: [:phoenix_kit, :mix],
+        ignore_warnings: ".dialyzer_ignore.exs",
+        # An entry of .dialyzer_ignore.exs that no longer matches a warning is
+        # reported, so the list cannot outlive what it excuses.
+        list_unused_filters: true
+      ],
 
       # Docs
       name: "PhoenixKitSms",
       source_url: @source_url,
       docs: docs(),
-      test_coverage: [ignore_modules: [~r/^PhoenixKitSms\.Test\./, PhoenixKitSms.DataCase]]
+      test_coverage: [
+        ignore_modules: [
+          ~r/^PhoenixKitSms\.Test\./,
+          PhoenixKitSms.DataCase,
+          PhoenixKitSms.LiveCase,
+          PhoenixKitSms.SmsCase,
+          PhoenixKitSms.Fixtures
+        ]
+      ]
     ]
   end
 
   def application do
     [extra_applications: [:logger, :gettext, :phoenix_kit]]
+  end
+
+  # The test repo is compiled only in :test (test/support), so the aliases that
+  # name it run there. Without this `mix test.setup` runs in :dev and stops on
+  # "Could not load PhoenixKitSms.Test.Repo".
+  def cli do
+    [preferred_envs: ["test.setup": :test, "test.reset": :test]]
   end
 
   # test/support/ is compiled only in :test so DataCase and the test repo
@@ -54,7 +75,10 @@ defmodule PhoenixKitSms.MixProject do
         # process: the hex.* archive tasks aren't resolvable via Mix.Task.run
         # inside an alias.
         "cmd mix hex.audit",
-        "quality.ci"
+        "quality.ci",
+        # `mix hex.publish` builds the docs: a broken reference fails here,
+        # not in the middle of a release.
+        "docs --warnings-as-errors"
       ],
       # The test database (`createdb phoenix_kit_sms_test`); test_helper.exs builds
       # the schema on every run. The preflight's error message names this alias.

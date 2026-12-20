@@ -54,12 +54,22 @@ with a code, then ticks which notification types come by SMS.
 mix deps.get
 mix test.setup         # once: creates phoenix_kit_sms_test (mix test.reset drops and recreates it)
 mix test               # aborts if the database is unreachable; PK_SMS_SKIP_DB=1 runs unit tests only
-mix precommit          # format, compile --warnings-as-errors, gettext up to date, unused deps, hex.audit, credo --strict, dialyzer
+mix precommit          # format, compile --warnings-as-errors, gettext up to date, unused deps, hex.audit, credo --strict, dialyzer, docs --warnings-as-errors
 ```
+
+`test.setup` and `test.reset` run in the test environment (`cli/0` in `mix.exs`):
+the test repo they name is compiled only there.
+
+Repo-local aliases:
+
+- `mix quality`: `format` + `credo --strict` + `dialyzer` (applies formatting).
+- `mix quality.ci`: the same with `format --check-formatted`. It checks the
+  formatting and does not apply it, so run `mix format` first.
 
 `test_helper.exs` builds the schema on every run: core's chain through
 `PhoenixKit.Migration.ensure_current/2`, then this module's chain. Connection
-settings come from `PGHOST`, `PGUSER`, `PGPASSWORD`, `PGDATABASE` and `PGPOOL`.
+settings come from `PGHOST`, `PGUSER`, `PGPASSWORD`, `PGDATABASE` and `PGPOOL`;
+`MIX_TEST_PARTITION` is appended to the default database name.
 To run many suites at once on a shared server, lower the pool and the case count
 together: `PGPOOL=8 mix test --max-cases 6`.
 
@@ -232,6 +242,35 @@ lib/phoenix_kit_sms/
   - from the settings page: `sms.settings_changed`, `sms.mode_changed`,
     `sms.test_sent`.
 
+### Data model
+
+| Table | Holds | Keys and constraints |
+|---|---|---|
+| `phoenix_kit_sms_messages` | one row per message: `to`, `body`, `status`, `source`, `mode`, `provider`, `integration_uuid`, `provider_message_id`, `notification_uuid`, `type_key`, `tags`, `error_code`, `hold_until`, `summary_uuid`, `summary_count`, `dedup_key`, `attempts`, `price`, and a time per stage (`queued_at`, `sent_at`, `delivered_at`, `failed_at`) | `user_uuid` → `phoenix_kit_users`, `ON DELETE SET NULL`; a `CHECK` on `status`; unique `(provider, provider_message_id)` where the id is set; unique `dedup_key`; a GIN index on `tags` |
+| `phoenix_kit_sms_events` | the provider's status reports for a message: `event_type`, `provider_status`, `error_code`, `payload`, `occurred_at` (no `updated_at`) | `message_uuid` → messages, `ON DELETE CASCADE` |
+
+Both use UUIDv7 primary keys named `uuid` and `utc_datetime_usec` timestamps.
+A person's channel state (the confirmed number, on or off) is not in these
+tables: it is core's, in the user's `custom_fields["notification_channel:sms"]`.
+
+### Settings keys
+
+Module `"sms"`, read and written only through `PhoenixKitSms.Config`, whose
+moduledoc has the defaults and bounds: `sms_enabled` (the module switch),
+`sms_integration_uuid`, `sms_mode`, `sms_allowlist`, `sms_window_enabled`,
+`sms_window_days`, `sms_window_from`, `sms_window_to`, `sms_timezone`,
+`sms_limit_user_day`, `sms_limit_global_day`, `sms_retention_days`,
+`sms_summary_threshold` and `sms_alert_watchers`. The Auth Token is in the
+integration, never in a setting.
+
+### Permissions
+
+One key, `"sms"` (`permission_metadata/0`), with no sub-permissions: it opens
+the log and the settings page, and `Web.Access.allowed?/1` checks it again on
+every event. The profile tab needs no permission, only the signed-in person's
+own session. The webhook is public and is authenticated by the provider's
+signature.
+
 Every rule in the code is referenced as `R1`–`R30` in moduledocs and comments.
 They are the module's design rules from its original specification, which is
 not in this repository; the moduledoc that cites one states the rule it
@@ -282,6 +321,9 @@ extend `migrations_test.exs`. Hosts pick it up with `mix phoenix_kit.update`.
 - **Concurrency tests** (`concurrency_test.exs`) run outside the sandbox against
   real transactions and clean up after themselves. Keep them that way when
   touching the locks.
+- **Known noise:** `[warning] [PhoenixKitSms] the outcome of message <uuid> is
+  unknown; left to the callback` lines in a green run come from the tests that
+  exercise unknown outcomes.
 - **A fix comes with a test that fails without it.**
 - **Guards:**
   - `core_pin_conformance_test.exs`: the pin, and the lock at the floor;
@@ -291,29 +333,35 @@ extend `migrations_test.exs`. Hosts pick it up with `mix phoenix_kit.update`.
   - `paths_test.exs`;
   - `integration/expected_schema_test.exs`.
 
+## Feature notes
+
+None. The module has no `dev_docs/guides/` yet: its rules are in Conventions and
+in the moduledocs. A guide added there gets one line here that states the
+constraint, then the link.
+
 ## Versioning & releases
 
-- **Tags are bare version numbers** (`0.1.0`, no `v`), as in the module template.
-  `docs/0`'s `source_ref` assumes the same, and a mismatched tag 404s every
-  HexDocs source link.
-- **The version lives in `mix.exs` only.** `version/0` reads it through
-  `Mix.Project.config()`.
-- **Release:**
-  1. Bump the version and add the `CHANGELOG.md` entry.
-  2. `mix precommit` and `mix test` clean.
-  3. Commit `Bump version to x.y.z` and push to `main`. Verify the push.
-  4. `mix hex.publish --yes`.
-  5. `git tag x.y.z && git push origin x.y.z`.
-  6. `gh release create x.y.z`.
+SemVer. The version is single-sourced in `mix.exs` (`@version`); `version/0`
+reads it at compile time and the behaviour test asserts against
+`Mix.Project.config()[:version]`, so nothing else needs bumping.
 
-  Never tag before the commit is pushed.
+Release procedure (the steps the maintainer runs):
+
+1. Bump `@version` in `mix.exs`; add a `CHANGELOG.md` entry headed `## x.y.z - YYYY-MM-DD`.
+2. `mix precommit` clean.
+3. Commit (`"Bump version to x.y.z"`) and push; verify the push landed.
+4. `mix hex.publish`.
+5. Tag, matching the form of the newest existing tag (`git tag --sort=-creatordate | head -1` shows it), and push the tag.
+6. GitHub release via `gh release create` if the repo does those (`gh release list` shows whether it does).
+
+Tags are immutable pointers: never tag before the commit is pushed and the
+publish has succeeded.
 
 ## Pull requests & commits
 
-- Commit messages start with an action verb: `Add`, `Update`, `Fix`, `Remove`,
-  `Merge`.
-- Reviews go in `dev_docs/pull_requests/{year}/{number}-{slug}/{AGENT}_REVIEW.md`
-  (see that folder's README); never edit another agent's review file.
+- Commit messages start with an action verb (`Add`, `Update`, `Fix`, `Remove`, `Merge`).
+- Version bumps and CHANGELOG entries land with the release commit on upstream, not in feature PRs.
+- Review files live in `dev_docs/pull_requests/{year}/{pr_number}-{slug}/{AGENT}_REVIEW.md`, one file per reviewing agent, never edited by another agent; `FOLLOW_UP.md` records how each finding was resolved. Severities: `BUG - CRITICAL/HIGH/MEDIUM`, `IMPROVEMENT - HIGH/MEDIUM`, `NITPICK`.
 
 ## TODOs
 
