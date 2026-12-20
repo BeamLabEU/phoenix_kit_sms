@@ -26,7 +26,7 @@ msgstr "Account SID"
 msgid "Auth Token"
 msgstr "Auth Token"
 
-#: lib/phoenix_kit_sms/text.ex:147
+#: lib/phoenix_kit_sms/text.ex:149
 #, elixir-autogen, elixir-format
 msgid "Characters: %{chars} · SMS: %{parts} (%{encoding})"
 msgstr "Märke: %{chars} · SMS-e: %{parts} (%{encoding})"
@@ -114,7 +114,7 @@ msgstr "Sisesta Account SID (algab AC-ga) ja Auth Token"
 msgid "Enter the Account SID and the Auth Token"
 msgstr "Sisesta Account SID ja Auth Token"
 
-#: lib/phoenix_kit_sms/providers/twilio/validator.ex:72
+#: lib/phoenix_kit_sms/providers/twilio/validator.ex:80
 #, elixir-autogen, elixir-format
 msgid "The Twilio account is not active"
 msgstr "Twilio konto ei ole aktiivne"
@@ -1190,7 +1190,7 @@ msgstr "Twilio proovikonto: sinu teksti asemel saadeti mall „%{template}“, s
 msgid "Twilio trial account: the template “%{template}” was being sent instead, and whether Twilio took it is not known. Your own text was not delivered."
 msgstr "Twilio proovikonto: sinu teksti asemel oli saatmisel mall „%{template}“; kas Twilio selle vastu võttis, pole teada. Sinu teksti kohale ei toimetatud."
 
-#: lib/phoenix_kit_sms/providers/twilio/validator.ex:76
+#: lib/phoenix_kit_sms/providers/twilio/validator.ex:73
 #, elixir-autogen, elixir-format
 msgid "Trial account: a Twilio template is sent instead of your own text"
 msgstr "Proovikonto: sinu teksti asemel saadetakse Twilio mall"
@@ -1210,18 +1210,18 @@ msgstr "Kõik valitud on deaktiveeritud: teavitatakse kõiki omanikke"
 msgid "Nobody chosen: every Owner is told"
 msgstr "Kedagi pole valitud: teavitatakse kõiki omanikke"
 
-#: lib/phoenix_kit_sms/alerts.ex:183
+#: lib/phoenix_kit_sms/alerts.ex:178
 #, elixir-autogen, elixir-format
 msgid "SMS are not being sent: the SMS provider refused a message (check the account)"
 msgstr "SMS-e ei saadeta: SMS-teenuse pakkuja lükkas sõnumi tagasi (kontrolli kontot)"
 
-#: lib/phoenix_kit_sms/alerts.ex:177
+#: lib/phoenix_kit_sms/alerts.ex:172
 #, elixir-autogen, elixir-format
 msgid "SMS are not being sent: the site's daily SMS limit was reached"
 msgstr "SMS-e ei saadeta: saidi SMS-ide päevalimiit on täis"
 
 #: lib/phoenix_kit_sms.ex:384
-#: lib/phoenix_kit_sms/alerts.ex:180
+#: lib/phoenix_kit_sms/alerts.ex:175
 #, elixir-autogen, elixir-format
 msgid "SMS are not being sent: there is no working SMS connection"
 msgstr "SMS-e ei saadeta: töötav SMS-ühendus puudub"
@@ -1231,7 +1231,7 @@ msgstr "SMS-e ei saadeta: töötav SMS-ühendus puudub"
 msgid "SMS sending problems"
 msgstr "SMS-ide saatmise probleemid"
 
-#: lib/phoenix_kit_sms/alerts.ex:174
+#: lib/phoenix_kit_sms/alerts.ex:169
 #, elixir-autogen, elixir-format
 msgid "SMS to one number are not being sent: its daily limit was reached"
 msgstr "Ühele numbrile SMS-e ei saadeta: selle numbri päevalimiit on täis"
@@ -1262,3 +1262,8 @@ msgstr "SMS-ide ühendus, režiim, tööaeg ja päevalimiidid"
 #, elixir-autogen, elixir-format
 msgid "The confirmation code was not sent"
 msgstr "Kinnituskoodi ei saadetud"
+
+#: lib/phoenix_kit_sms/providers/twilio/validator.ex:86
+#, elixir-autogen, elixir-format
+msgid "Twilio did not return an account status"
+msgstr "Twilio ei tagastanud konto olekut"

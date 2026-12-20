@@ -213,6 +213,27 @@ defmodule PhoenixKitSms.SmsCase do
     ExUnit.Callbacks.on_exit(fn -> :telemetry.detach(handler) end)
   end
 
+  @doc """
+  Stops the supervised `Oban` instance and waits for `Oban.Registry` to drop
+  its entry, so the next `Oban.insert/1` or `start_supervised!(Oban)` cannot
+  race the registry's asynchronous `:DOWN` cleanup.
+  """
+  def stop_oban! do
+    ExUnit.Callbacks.stop_supervised!(Oban)
+    wait_oban_unregistered(50)
+  end
+
+  defp wait_oban_unregistered(0), do: :ok
+
+  defp wait_oban_unregistered(tries) do
+    if Oban.Registry.lookup(Oban) do
+      Process.sleep(2)
+      wait_oban_unregistered(tries - 1)
+    else
+      :ok
+    end
+  end
+
   def callback_signature(url, params, token \\ @token) do
     pairs =
       params

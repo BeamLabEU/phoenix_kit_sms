@@ -483,7 +483,7 @@ defmodule PhoenixKitSms.Web.SettingsLiveTest do
       refute has_element?(view, "#sms-queue-banner")
 
       # the host runs queues, but not the module's
-      stop_supervised!(Oban)
+      stop_oban!()
 
       start_supervised!(
         {Oban,

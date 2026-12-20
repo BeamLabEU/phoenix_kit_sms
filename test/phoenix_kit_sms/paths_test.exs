@@ -25,7 +25,7 @@ defmodule PhoenixKitSms.PathsTest do
       for path <- Path.wildcard("lib/**/*.ex"),
           path != "lib/phoenix_kit_sms/paths.ex",
           {line, number} <- path |> File.read!() |> String.split("\n") |> Enum.with_index(1),
-          line =~ ~r/Routes\.path\(\s*"/,
+          line =~ ~r/Routes\.(?:path|url)\(\s*"/,
           do: "#{path}:#{number}"
 
     assert offenders == [], "use PhoenixKitSms.Paths:\n" <> Enum.join(offenders, "\n")

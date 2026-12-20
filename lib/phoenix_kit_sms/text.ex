@@ -130,9 +130,9 @@ defmodule PhoenixKitSms.Text do
   A one-line note for the editor: characters, SMS parts and encoding, in
   `locale`.
   """
-  @spec note(String.t(), String.t()) :: String.t()
+  @spec note(String.t(), String.t() | nil) :: String.t()
   def note(text, locale) when is_binary(text) do
-    Gettext.with_locale(PhoenixKitSms.Gettext, Locale.base(locale), fn -> note(text) end)
+    Gettext.with_locale(PhoenixKitSms.Gettext, Locale.base(locale), fn -> format_note(text) end)
   end
 
   @doc """
@@ -141,7 +141,9 @@ defmodule PhoenixKitSms.Text do
   language: the editor of a notification's wording.
   """
   @spec note(String.t()) :: String.t()
-  def note(text) when is_binary(text) do
+  def note(text) when is_binary(text), do: note(text, Gettext.get_locale(PhoenixKitSms.Gettext))
+
+  defp format_note(text) do
     encoding = if encoding(text) == :gsm7, do: "GSM-7", else: "Unicode"
 
     gettext("Characters: %{chars} · SMS: %{parts} (%{encoding})",

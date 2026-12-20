@@ -49,6 +49,10 @@ defmodule PhoenixKitSms.Paths do
   @spec notification_settings() :: String.t()
   def notification_settings, do: Routes.path("/profile/settings/notifications")
 
+  @doc "The absolute link to the recipient's notification inbox for summary messages."
+  @spec notifications_url(String.t()) :: String.t()
+  def notifications_url(locale), do: Routes.url("/admin/notifications", locale: locale)
+
   @doc "Core's log-in page."
   @spec log_in() :: String.t()
   def log_in, do: Routes.path("/users/log-in")

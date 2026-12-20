@@ -4,14 +4,22 @@ All notable changes to **PhoenixKitSms** are documented here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 project adheres to [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.1.1 - 2026-12-20
 
-- **Translations:** Ukrainian (`uk`), German (`de`) and French (`fr`)
-  catalogues, next to `en`, `et` and `ru`. The English entries now all repeat
-  their msgid.
-- A text written for a person (the confirmation code, the summary SMS, the
-  editor note, the connection check) is read under the base language of their
-  locale, so a dialect such as `uk-UA` or `de_AT` reaches its catalogue.
+### Added
+
+- Ukrainian, German and French translations join English, Estonian and Russian.
+  Every English catalogue entry now repeats the source text.
+
+### Fixed
+
+- Confirmation codes, summary messages, editor notes and Twilio connection
+  checks use the base language of regional locales such as `uk-UA` and `de_AT`.
+- Summary and alert links respect the site's enabled regional languages.
+  Long summaries now keep the inbox link whole or omit it if the link alone
+  exceeds the SMS limits.
+- **Test Connection** reports an inconclusive result when Twilio returns
+  HTTP 200 without an account status. Only an active account passes the check.
 
 ## 0.1.0 - 2026-12-12
 

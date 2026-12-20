@@ -1,12 +1,11 @@
 defmodule PhoenixKitSms.Workers.ReleaseWorkerTest do
   use PhoenixKitSms.SmsCase
 
-  alias PhoenixKitSms.Messages
-
   import Ecto.Query
   import PhoenixKitSms.Fixtures
 
-  alias PhoenixKitSms.Held
+  alias PhoenixKit.Modules.Languages
+  alias PhoenixKitSms.{Held, Messages}
   alias PhoenixKitSms.Workers.{ReleaseWorker, SendWorker}
 
   setup do
@@ -155,6 +154,34 @@ defmodule PhoenixKitSms.Workers.ReleaseWorkerTest do
       assert :ok = release(et)
       assert [%{body: body}] = rows(et, "queued")
       assert body =~ "Sul on 2 uut teavitust"
+    end
+
+    test "the summary keeps the recipient's enabled dialect in the inbox link" do
+      {:ok, _} = Languages.enable_system()
+      {:ok, _} = Languages.add_language("fr-FR")
+      {:ok, _} = Languages.add_language("fr-CA")
+
+      for locale <- ["fr-CA", "FR_ca"] do
+        user = sms_user(locale: locale)
+        for _ <- 1..2, do: held!(user)
+        assert :ok = release(user)
+        assert [%{body: body}] = rows(user, "queued")
+
+        assert body ==
+                 "Vous avez 2 nouvelles notifications : https://sms.example.org/fr-ca/admin/notifications"
+      end
+    end
+
+    test "a long Unicode summary keeps the entire link inside the four-part limit" do
+      site = "https://" <> String.duplicate("subdomain.", 21) <> "example.org"
+      site_url!(site)
+      user = sms_user(locale: "uk-UA")
+      for _ <- 1..2, do: held!(user)
+      assert :ok = release(user)
+      assert [%{body: body, segments: segments}] = rows(user, "queued")
+      assert String.starts_with?(body, "У вас 2")
+      assert String.ends_with?(body, site <> "/admin/notifications")
+      assert segments <= 4
     end
 
     test "the process locale does not decide the language" do

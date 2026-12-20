@@ -35,7 +35,7 @@ defmodule PhoenixKitSms.Alerts do
   alias PhoenixKit.RepoHelper
   alias PhoenixKit.Users.{Auth, Permissions, Roles}
   alias PhoenixKit.Utils.RecipientLocale
-  alias PhoenixKitSms.{Config, Paths}
+  alias PhoenixKitSms.{Config, Locale, Paths}
 
   require Logger
 
@@ -151,7 +151,7 @@ defmodule PhoenixKitSms.Alerts do
       metadata: %{"type" => "sms_alerts"},
       text: text_in(locale, kind),
       icon: "hero-device-phone-mobile",
-      link: Paths.settings(locale: locale)
+      link: Paths.settings(locale: Locale.for_url(locale))
     })
   rescue
     error ->
@@ -162,12 +162,7 @@ defmodule PhoenixKitSms.Alerts do
   end
 
   defp text_in(locale, kind) do
-    RecipientLocale.in_locale(locale, fn ->
-      # A locale set on this backend itself would win over `in_locale/2`.
-      Gettext.with_locale(PhoenixKitSms.Gettext, RecipientLocale.global_locale(locale), fn ->
-        text(kind)
-      end)
-    end)
+    Gettext.with_locale(PhoenixKitSms.Gettext, Locale.base(locale), fn -> text(kind) end)
   end
 
   defp text("limit_user"),

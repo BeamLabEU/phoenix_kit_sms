@@ -19,11 +19,11 @@ defmodule PhoenixKitSms.Verification do
 
   ## Budget
 
-  Counted from the message log (the rows of `source: "verification"`, those
-  that did not fail or get stopped), in the transaction that writes the next row
-  (`:guard` of `PhoenixKitSms.send/3`) under one advisory lock — so two requests
-  cannot both take the last place, and removing a number or changing it does not
-  reset anything: 3 codes an hour per person **and** per number (across all
+  The budget counts verification rows, including failed attempts. It excludes
+  blocked rows except as described below. The transaction that writes the next row
+  counts them under one advisory lock in the `:guard` of `PhoenixKitSms.send/3`.
+  Two requests cannot take the last place. Removing or changing a number preserves
+  the limits of 3 codes an hour per person **and** per number (across all
   accounts), 10 a day per person, 50 a day for the site. They are outside the
   cap per number (R2) but count against the site's daily cap
   (`sms_limit_global_day`) and are stopped by it. A request stopped that way

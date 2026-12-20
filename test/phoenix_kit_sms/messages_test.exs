@@ -67,7 +67,7 @@ defmodule PhoenixKitSms.MessagesTest do
 
     test "a job that cannot be inserted rolls the row back (one Multi)" do
       # No Oban instance running: the job insert raises inside the transaction.
-      stop_supervised!(Oban)
+      stop_oban!()
 
       assert_raise RuntimeError, fn -> Messages.create(attrs()) end
       assert Repo.aggregate(Message, :count) == 0

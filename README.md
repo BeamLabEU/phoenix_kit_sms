@@ -10,6 +10,11 @@ callbacks, signature check, connection test), the text rules (phone numbers, SMS
 length, working hours), the send API with its workers, the admin pages, the
 notification channel and each person's own SMS tab.
 
+The module includes English, Estonian, Russian, Ukrainian, German and French
+translations. Regional preferences such as `fr-CA` use the base language for
+message text. Links to the inbox and SMS settings keep the regional language
+when the site serves it separately.
+
 ## Requirements
 
 | Dependency | Version |
@@ -25,7 +30,7 @@ notification channel and each person's own SMS tab.
 Add the package to the host's `mix.exs`:
 
 ```elixir
-{:phoenix_kit_sms, "~> 0.1.0"}
+{:phoenix_kit_sms, "~> 0.1.1"}
 ```
 
 Run `mix deps.get`, then `mix phoenix_kit.update`. It generates and applies the

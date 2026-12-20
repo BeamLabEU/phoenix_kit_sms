@@ -428,8 +428,19 @@ defmodule PhoenixKitSms.AlertsTest do
                notifications(ru)
     end
 
+    test "an underscore dialect in a watcher's preference uses the site's URL spelling" do
+      {:ok, _} = Languages.enable_system()
+      watcher = speaking(user_fixture(), "DE_at")
+      watch!([watcher])
+
+      Alerts.notice("no_connection")
+
+      assert [%{metadata: %{"notification_link" => "/de/admin/settings/sms"}}] =
+               notifications(watcher)
+    end
+
     test "every language has every sentence" do
-      for locale <- ~w(et ru) do
+      for locale <- ~w(et ru uk de fr) do
         user = speaking(user_fixture(), locale)
         watch!([user])
 
@@ -530,7 +541,7 @@ defmodule PhoenixKitSms.AlertsTest do
       assert type.label == "SMS sending problems"
       assert type.example == "SMS are not being sent: there is no working SMS connection"
 
-      for locale <- ~w(et ru), field <- [:label, :description, :example] do
+      for locale <- ~w(et ru uk de fr), field <- [:label, :description, :example] do
         Gettext.with_locale(PhoenixKitSms.Gettext, locale, fn ->
           assert Types.translate(type, field) != Map.fetch!(type, field)
         end)

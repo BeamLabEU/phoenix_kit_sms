@@ -63,6 +63,21 @@ defmodule PhoenixKitSms.Providers.Twilio.ValidatorTest do
     assert {:error, _} = Validator.validate_connection(data())
   end
 
+  test "a 200 without a usable account status is inconclusive, even for a trial" do
+    for body <- [
+          %{},
+          %{"status" => nil},
+          %{"status" => ""},
+          %{"status" => "   "},
+          %{"type" => "Trial"},
+          "body-secret-do-not-log"
+        ] do
+      Req.Test.stub(Twilio, fn conn -> Req.Test.json(conn, body) end)
+      assert {:inconclusive, message} = Validator.validate_connection(data())
+      refute message =~ "body-secret-do-not-log"
+    end
+  end
+
   test "401 is an error with a readable message" do
     Req.Test.stub(Twilio, fn conn ->
       conn
@@ -154,17 +169,22 @@ defmodule PhoenixKitSms.Providers.Twilio.ValidatorTest do
     end
 
     test "follow the operator's locale (the one core's probe sets on its own backend)" do
-      Gettext.put_locale(PhoenixKitWeb.Gettext, "en")
-      english = refusal()
+      messages =
+        for locale <- ~w(en et ru uk de fr) do
+          Gettext.put_locale(PhoenixKitWeb.Gettext, locale)
+          refusal()
+        end
 
-      Gettext.put_locale(PhoenixKitWeb.Gettext, "et")
-      estonian = refusal()
+      assert length(Enum.uniq(messages)) == 6
+      assert hd(messages) =~ "Twilio"
 
-      Gettext.put_locale(PhoenixKitWeb.Gettext, "ru")
-      russian = refusal()
+      for {dialect, base} <- [{"uk-UA", "uk"}, {"de_AT", "de"}, {"fr-CA", "fr"}] do
+        Gettext.put_locale(PhoenixKitWeb.Gettext, base)
+        expected = refusal()
 
-      assert Enum.uniq([english, estonian, russian]) |> length() == 3
-      assert english =~ "Twilio"
+        Gettext.put_locale(PhoenixKitWeb.Gettext, dialect)
+        assert refusal() == expected
+      end
     end
 
     test "an inactive account says so in fixed words, not with the response's own text" do

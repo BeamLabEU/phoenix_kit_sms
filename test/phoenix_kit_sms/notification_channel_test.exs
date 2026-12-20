@@ -462,6 +462,17 @@ defmodule PhoenixKitSms.NotificationChannelTest do
       assert is_binary(NotificationChannel.message_note(%{}, nil))
     end
 
+    test "the editor note uses the operator's base language and restores their dialect" do
+      for {locale, base} <- [{"fr-CA", "fr"}, {"DE_at", "de"}, {"uk-UA", "uk"}] do
+        Gettext.with_locale(PhoenixKitSms.Gettext, locale, fn ->
+          assert NotificationChannel.message_note(%{"text" => "Hello"}, "en") ==
+                   PhoenixKitSms.Text.note("Hello", base)
+
+          assert Gettext.get_locale(PhoenixKitSms.Gettext) == locale
+        end)
+      end
+    end
+
     test "the note is interface text: in the operator's locale, not the edited language" do
       parts = %{"text" => "Tere"}
 

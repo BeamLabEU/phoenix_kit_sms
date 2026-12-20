@@ -68,12 +68,20 @@ defmodule PhoenixKitSms.Providers.Twilio.Validator do
     end
   end
 
-  defp account_status(%{"status" => status}) when is_binary(status) and status != "active",
-    do: {:error, gettext("The Twilio account is not active")}
-
-  defp account_status(%{"type" => "Trial"}),
+  defp account_status(%{"status" => "active", "type" => "Trial"}),
     do:
       {:ok, %{fact: gettext("Trial account: a Twilio template is sent instead of your own text")}}
 
-  defp account_status(_body), do: :ok
+  defp account_status(%{"status" => "active"}), do: :ok
+
+  defp account_status(%{"status" => status}) when is_binary(status) do
+    if String.trim(status) == "",
+      do: missing_status(),
+      else: {:error, gettext("The Twilio account is not active")}
+  end
+
+  defp account_status(_body), do: missing_status()
+
+  defp missing_status,
+    do: {:inconclusive, gettext("Twilio did not return an account status")}
 end

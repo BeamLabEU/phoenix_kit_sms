@@ -26,7 +26,7 @@ msgstr "Account SID"
 msgid "Auth Token"
 msgstr "Auth Token"
 
-#: lib/phoenix_kit_sms/text.ex:147
+#: lib/phoenix_kit_sms/text.ex:149
 #, elixir-autogen, elixir-format
 msgid "Characters: %{chars} · SMS: %{parts} (%{encoding})"
 msgstr "Символів: %{chars} · SMS: %{parts} (%{encoding})"
@@ -114,7 +114,7 @@ msgstr "Введіть Account SID (починається з AC) і Auth Token"
 msgid "Enter the Account SID and the Auth Token"
 msgstr "Введіть Account SID і Auth Token"
 
-#: lib/phoenix_kit_sms/providers/twilio/validator.ex:72
+#: lib/phoenix_kit_sms/providers/twilio/validator.ex:80
 #, elixir-autogen, elixir-format
 msgid "The Twilio account is not active"
 msgstr "Обліковий запис Twilio неактивний"
@@ -1191,7 +1191,7 @@ msgstr "Пробний обліковий запис Twilio: замість ва
 msgid "Twilio trial account: the template “%{template}” was being sent instead, and whether Twilio took it is not known. Your own text was not delivered."
 msgstr "Пробний обліковий запис Twilio: замість вашого тексту надсилався шаблон «%{template}», чи прийняв його Twilio — невідомо. Ваш текст не доставлено."
 
-#: lib/phoenix_kit_sms/providers/twilio/validator.ex:76
+#: lib/phoenix_kit_sms/providers/twilio/validator.ex:73
 #, elixir-autogen, elixir-format
 msgid "Trial account: a Twilio template is sent instead of your own text"
 msgstr "Пробний обліковий запис: замість вашого тексту буде надіслано шаблон Twilio"
@@ -1211,18 +1211,18 @@ msgstr "Усі вибрані деактивовані: повідомлення
 msgid "Nobody chosen: every Owner is told"
 msgstr "Нікого не вибрано: повідомлення отримають усі власники"
 
-#: lib/phoenix_kit_sms/alerts.ex:183
+#: lib/phoenix_kit_sms/alerts.ex:178
 #, elixir-autogen, elixir-format
 msgid "SMS are not being sent: the SMS provider refused a message (check the account)"
 msgstr "SMS не надсилаються: SMS-провайдер відхилив повідомлення (перевірте обліковий запис)"
 
-#: lib/phoenix_kit_sms/alerts.ex:177
+#: lib/phoenix_kit_sms/alerts.ex:172
 #, elixir-autogen, elixir-format
 msgid "SMS are not being sent: the site's daily SMS limit was reached"
 msgstr "SMS не надсилаються: досягнуто добового ліміту SMS для всього сайту"
 
 #: lib/phoenix_kit_sms.ex:384
-#: lib/phoenix_kit_sms/alerts.ex:180
+#: lib/phoenix_kit_sms/alerts.ex:175
 #, elixir-autogen, elixir-format
 msgid "SMS are not being sent: there is no working SMS connection"
 msgstr "SMS не надсилаються: немає робочого SMS-підключення"
@@ -1232,7 +1232,7 @@ msgstr "SMS не надсилаються: немає робочого SMS-пі�
 msgid "SMS sending problems"
 msgstr "Проблеми з надсиланням SMS"
 
-#: lib/phoenix_kit_sms/alerts.ex:174
+#: lib/phoenix_kit_sms/alerts.ex:169
 #, elixir-autogen, elixir-format
 msgid "SMS to one number are not being sent: its daily limit was reached"
 msgstr "SMS на один номер не надсилаються: досягнуто його добового ліміту"
@@ -1263,3 +1263,8 @@ msgstr "Підключення, режим, робочий час і добов�
 #, elixir-autogen, elixir-format
 msgid "The confirmation code was not sent"
 msgstr "Код підтвердження не було надіслано"
+
+#: lib/phoenix_kit_sms/providers/twilio/validator.ex:86
+#, elixir-autogen, elixir-format
+msgid "Twilio did not return an account status"
+msgstr "Twilio не повернув статус облікового запису"

@@ -50,8 +50,21 @@ defmodule PhoenixKitSms.Workers.ReleaseWorker do
 
   alias PhoenixKit.RepoHelper
   alias PhoenixKit.Utils.RecipientLocale
-  alias PhoenixKit.Utils.Routes
-  alias PhoenixKitSms.{Account, Config, Gate, Held, Messages, Summary, UUID, Window}
+
+  alias PhoenixKitSms.{
+    Account,
+    Config,
+    Gate,
+    Held,
+    Locale,
+    Messages,
+    Paths,
+    Summary,
+    Text,
+    UUID,
+    Window
+  }
+
   alias PhoenixKitSms.Schemas.Message
   alias PhoenixKitSms.Workers.SendWorker
 
@@ -251,8 +264,8 @@ defmodule PhoenixKitSms.Workers.ReleaseWorker do
     count = live |> Enum.map(&(&1.summary_count || 1)) |> Enum.sum()
     locale = RecipientLocale.for_rendering(user)
 
-    link =
-      RecipientLocale.in_locale(locale, fn -> Routes.url("/admin/notifications") end)
+    link = Paths.notifications_url(Locale.for_url(locale))
+    body = count |> Summary.text(link, locale) |> Text.fit(link)
 
     opts = [
       source: "notification",
@@ -261,7 +274,7 @@ defmodule PhoenixKitSms.Workers.ReleaseWorker do
       summary_count: count
     ]
 
-    case PhoenixKitSms.send(number, Summary.text(count, link, locale), opts) do
+    case PhoenixKitSms.send(number, body, opts) do
       {:ok, %Message{} = summary} ->
         merged =
           Enum.flat_map(live, fn row ->
