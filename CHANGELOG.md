@@ -34,8 +34,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
   exceeds the SMS limits.
 - **Test Connection** reports an inconclusive result when Twilio returns
   HTTP 200 without an account status. Only an active account passes the check.
-- A notification containing only an oversized link no longer sends an SMS
-  consisting of three dots.
+- A link too long for an SMS is left out together with the brackets and
+  separators around it, such as `({{url}})` or `: {{url}}`. A notification
+  left with nothing else sends nothing; it used to send `...`.
+- A link that appears twice in an overlong notification is no longer cut in
+  the middle: the earlier copy is removed first.
 - Phone numbers with a trunk prefix written as `( 0 )` are rejected like `(0)`.
 - A blank Twilio message ID leaves the send outcome unknown. A pending or
   invalid segment count preserves the estimated count in the log.
