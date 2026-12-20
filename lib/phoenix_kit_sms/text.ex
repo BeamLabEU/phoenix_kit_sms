@@ -280,7 +280,9 @@ defmodule PhoenixKitSms.Text do
   defp descending(n), do: n..0//-1
 
   defp fit_around_url(text, url) do
-    if fits?(url), do: keep_url(text, url), else: text |> without_url(url) |> cut()
+    # Removing a link may leave a complete short message, or nothing to send.
+    # Only mark a cut when the remaining text itself needs shortening.
+    if fits?(url), do: keep_url(text, url), else: text |> without_url(url) |> fit(nil)
   end
 
   defp without_url(text, url) do

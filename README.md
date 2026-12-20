@@ -48,21 +48,31 @@ Add the package to the host's `mix.exs`:
 {:phoenix_kit_sms, "~> 0.2.0"}
 ```
 
-Run `mix deps.get`, then `mix phoenix_kit.update`. It generates and applies the
-module's migration (two tables, `phoenix_kit_sms_messages` and
-`phoenix_kit_sms_events`) and adds the `sms` queue to the host's Oban config.
+Run `mix deps.get`, then `mix phoenix_kit.update` in development. The updater
+requires Igniter in the host app (`{:igniter, "~> 0.7", only: [:dev, :test]}`).
+Apply the generated migration when prompted to create `phoenix_kit_sms_messages`
+and `phoenix_kit_sms_events`. The updater also adds the `sms` queue to Oban.
 
 Then:
 
 1. Enable the module in Admin → Modules.
 2. Add a Twilio connection under Settings → Integrations: Account SID, Auth
    Token, Sender and, for a trial account, the template.
-3. Press **Test Connection**.
+3. Save the connection and press **Test Connection**.
+4. Open Settings → SMS, select the connection and save. This step is also
+   required to test number confirmation in `log_only` mode.
 
 Nothing real is sent until you leave `log_only` mode (see "Test mode").
 To receive delivery updates, set a public HTTPS `site_url` and make sure Twilio
 can reach the callback shown in Settings → SMS. Keep the URL stable while
 messages are in flight. Changing it can invalidate callback signatures.
+
+### Upgrading from 0.1.0
+
+Change the SMS requirement to `~> 0.2.0` and check that the host's
+`phoenix_kit` requirement allows 3.13.0. Run
+`mix deps.update phoenix_kit phoenix_kit_sms`, then `mix phoenix_kit.update`.
+Core 3.13.0 adds migrations V240 and V241. SMS still uses its V1 tables.
 
 ### Oban setup
 
@@ -105,11 +115,13 @@ Sending from the host's own code:
 
 message.status
 #=> "queued" — or "held" (outside working hours, with respect_window: true),
-#   "logged" (log_only mode), "blocked" (allowlist miss, a cap, …)
+#   "logged" (log_only mode), "blocked" (allowlist miss, held queue full)
 ```
 
 - The number is international (`+372…` or `00372…`; spaces, dashes and
-  brackets are ignored).
+  round brackets are ignored). Omit the local trunk prefix `(0)`.
+- The worker checks daily caps just before sending. A `queued` message can
+  become `blocked` at that point.
 - The text is cut to 480 characters and 4 SMS parts.
 - Input errors include `:invalid_number`, `:empty_body`, `:invalid_body`,
   `:invalid_tags`, `:invalid_mask` and validation changesets, returned as
@@ -207,7 +219,7 @@ locale are applied.
 | `/admin/sms` | the log | the `sms` permission |
 | `/admin/settings/sms` | the settings | the `sms` permission |
 | `/profile/settings/sms` | a person's own number | the signed-in person |
-| `POST /webhooks/sms/twilio/:integration_uuid` | Twilio's status callback | public; Twilio's signature is checked |
+| `POST /webhooks/sms/twilio/:integration_uuid?message=<message_uuid>` | Twilio's status callback | public, signed by Twilio |
 
 The module has one permission, `sms`, granted in the roles and permissions
 matrix like every other module's. It also adds one notification type, "SMS
@@ -280,7 +292,7 @@ module. Then look at the message's row in the log: it says why in words.
 | Rows end as `blocked`: "The number is not on the allowed list" | `allowlist` mode, and the number is not on the list | Add the number, or switch to `live` |
 | Rows end as `blocked`: "Daily limit for this number reached" or "Daily limit for the site reached" | A daily cap was reached | Raise the limit on Settings → SMS, or wait: the caps roll over 24 hours |
 | Rows end as `failed`: "No working connection" | No connection is chosen, or the chosen one does not work | Choose the connection on Settings → SMS and press **Test Connection** under Settings → Integrations |
-| Rows stay `queued` | The host's Oban does not run the `sms` queue | See "Oban setup" |
+| Rows stay `queued` | The worker may be waiting for a connection or the `sms` queue may be stopped | Check the selected connection and the queue. The worker retries a missing connection for up to an hour. |
 | Rows stay `held` | The message waits for the working hours, or the window has no time zone | Check the working hours and the time zone on Settings → SMS |
 | Rows stay `sent` and never become `delivered` | Twilio cannot reach the callback | Set a public HTTPS `site_url` and keep it stable (see "Installation") |
 | Your text is replaced by a template | A Twilio trial account | See "Twilio trial accounts" |

@@ -55,6 +55,8 @@ defmodule PhoenixKitSms.PhoneTest do
       assert Phone.normalize("+372 (0) 5555 1234") == {:error, :invalid}
       assert Phone.normalize("+372(0)55551234") == {:error, :invalid}
       assert Phone.normalize("0044 (0) 20 7946 0958") == {:error, :invalid}
+      assert Phone.normalize("+44 ( 0 ) 20 7946 0958") == {:error, :invalid}
+      assert Phone.normalize("+44 (\u00A00\u00A0) 20 7946 0958") == {:error, :invalid}
     end
 
     test "invalid UTF-8 is invalid, not a crash" do

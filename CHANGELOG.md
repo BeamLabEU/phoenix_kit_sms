@@ -8,24 +8,22 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Upgrade
 
-- Requires `phoenix_kit` 3.13.0 or later (`>= 3.13.0 and < 4.0.0`, was
-  `>= 3.12.0`). The module is now built and tested against core 3.13.0. Update
-  core first (`mix deps.update phoenix_kit`), then run `mix phoenix_kit.update`
-  for core's migrations V240 and V241. The module has no new migration: its
-  chain stays at V1.
+- Requires `phoenix_kit` `>= 3.13.0 and < 4.0.0`. When upgrading from SMS
+  0.1.0, change the SMS requirement to `~> 0.2.0` and make sure the host's
+  core requirement allows 3.13.0. Run `mix deps.update phoenix_kit phoenix_kit_sms`
+  and then `mix phoenix_kit.update`. Moving from core 3.12.0 to 3.13.0
+  applies core migrations V240 and V241. The SMS schema stays at V1.
+
+### Added
+
+- Ukrainian, German and French translations join English, Estonian and Russian.
+  Every English catalogue entry now repeats the source text.
 
 ### Changed
 
 - The README now covers the module's routes and permissions (including the
   Twilio status callback path), the Content-Security-Policy and
   troubleshooting.
-
-## 0.1.1 - 2026-12-20
-
-### Added
-
-- Ukrainian, German and French translations join English, Estonian and Russian.
-  Every English catalogue entry now repeats the source text.
 
 ### Fixed
 
@@ -36,6 +34,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
   exceeds the SMS limits.
 - **Test Connection** reports an inconclusive result when Twilio returns
   HTTP 200 without an account status. Only an active account passes the check.
+- A notification containing only an oversized link no longer sends an SMS
+  consisting of three dots.
+- Phone numbers with a trunk prefix written as `( 0 )` are rejected like `(0)`.
+- A blank Twilio message ID leaves the send outcome unknown. A pending or
+  invalid segment count preserves the estimated count in the log.
 
 ## 0.1.0 - 2026-12-12
 

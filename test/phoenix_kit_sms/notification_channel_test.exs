@@ -316,6 +316,15 @@ defmodule PhoenixKitSms.NotificationChannelTest do
       assert String.length(row.body) <= 480
     end
 
+    test "a link that cannot fit on its own does not queue a punctuation-only SMS", %{user: user} do
+      live!()
+      url = "https://sms.example.org/" <> String.duplicate("x", 480)
+      env = envelope(user, %{title: nil, text: nil, url: url})
+
+      assert :ok = NotificationChannel.deliver(env, sms_config(user))
+      assert rows(user) == []
+    end
+
     test "the operator's wording replaces the default", %{user: user} do
       live!()
 

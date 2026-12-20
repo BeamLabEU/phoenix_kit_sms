@@ -630,6 +630,8 @@ defmodule PhoenixKitSms.Providers.TwilioTest do
     test "anything else is ignored" do
       assert Twilio.parse_callback(%{}) == :ignore
       assert Twilio.parse_callback(%{"MessageSid" => "SM1"}) == :ignore
+      assert Twilio.parse_callback(%{"MessageSid" => " ", "MessageStatus" => "sent"}) == :ignore
+      assert Twilio.parse_callback(%{"MessageSid" => "SM1", "MessageStatus" => " "}) == :ignore
       assert Twilio.parse_callback(%{"MessageStatus" => "sent"}) == :ignore
       assert Twilio.parse_callback(nil) == :ignore
     end

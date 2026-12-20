@@ -32,7 +32,7 @@ defmodule PhoenixKitSms.Phone do
       byte_size(input) > @max_input -> {:error, :invalid}
       not String.valid?(input) -> {:error, :invalid}
       # A trunk prefix written as "(0)" is not part of the number.
-      String.contains?(input, "(0)") -> {:error, :invalid}
+      Regex.match?(~r/\(\s*0\s*\)/u, input) -> {:error, :invalid}
       true -> input |> String.replace(@separators, "") |> classify()
     end
   end

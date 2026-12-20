@@ -112,6 +112,17 @@ defmodule PhoenixKitSms.Workers.SendWorkerTest do
       assert [_] = activity("sms.account_failure")
     end
 
+    test "a pending or invalid segment count preserves the estimate and the accepted SID" do
+      for count <- [0, "0", -1, 2_147_483_648, "2147483648"] do
+        msg = queued!()
+        sid = "SM" <> String.replace(msg.uuid, "-", "")
+        stub_twilio(fn _ -> {201, %{"sid" => sid, "num_segments" => count}} end)
+
+        assert :ok = run(msg)
+        assert %Message{status: "sent", segments: 1, provider_message_id: ^sid} = reload(msg)
+      end
+    end
+
     test "Twilio's own words are mapped to the module's (queued -> sent, delivered stays delivered)" do
       stub_twilio(fn _ ->
         {201, %{"sid" => "SM1", "status" => "delivered", "num_segments" => "2"}}
@@ -336,6 +347,16 @@ defmodule PhoenixKitSms.Workers.SendWorkerTest do
   end
 
   describe "the provider answers" do
+    test "a blank SID leaves the outcome unknown and a second job cannot send again" do
+      stub_twilio(fn _ -> {201, %{"sid" => "  ", "status" => "queued"}} end)
+      msg = queued!()
+      assert :ok = capture_log_result(fn -> run(msg) end)
+      assert :ok = run(msg)
+      assert %Message{status: "sending", provider_message_id: nil} = reload(msg)
+      assert_received {:twilio_request, _}
+      refute_received {:twilio_request, _}
+    end
+
     test "unknown outcome (timeout): the row stays sending, no retry" do
       stub_twilio(fn _ -> {:transport_error, :timeout} end)
       msg = queued!()

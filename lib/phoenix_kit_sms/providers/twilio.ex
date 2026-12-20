@@ -175,18 +175,16 @@ defmodule PhoenixKitSms.Providers.Twilio do
   defp callback_field(_url), do: []
 
   defp handle_send({:ok, %Req.Response{status: status, body: body}}) when status in 200..299 do
-    case body do
-      %{"sid" => sid} when is_binary(sid) and sid != "" ->
-        {:ok,
-         %{
-           provider_message_id: sid,
-           status: to_string(body["status"] || "queued"),
-           segments: segments(body["num_segments"])
-         }
-         |> with_error_code(body["error_code"])}
-
-      _ ->
-        {:error, {:unknown_outcome, %{http_status: status, message: "unreadable answer"}}}
+    with %{"sid" => sid} <- body, true <- nonblank?(sid) do
+      {:ok,
+       %{
+         provider_message_id: sid,
+         status: to_string(body["status"] || "queued"),
+         segments: segments(body["num_segments"])
+       }
+       |> with_error_code(body["error_code"])}
+    else
+      _ -> {:error, {:unknown_outcome, %{http_status: status, message: "unreadable answer"}}}
     end
   end
 
@@ -273,11 +271,13 @@ defmodule PhoenixKitSms.Providers.Twilio do
 
   defp error_message(_body), do: nil
 
-  defp segments(value) when is_integer(value), do: value
+  # Zero means the count is still pending. Ignore counts that cannot fit the
+  # integer column so writing the provider's SID can still succeed.
+  defp segments(value) when value in 1..2_147_483_647, do: value
 
   defp segments(value) when is_binary(value) do
     case Integer.parse(value) do
-      {n, ""} when n > 0 -> n
+      {n, ""} -> segments(n)
       _ -> nil
     end
   end
@@ -339,7 +339,7 @@ defmodule PhoenixKitSms.Providers.Twilio do
     sid = params["MessageSid"] || params["SmsSid"]
     status = params["MessageStatus"] || params["SmsStatus"]
 
-    if is_binary(sid) and sid != "" and is_binary(status) and status != "" do
+    if nonblank?(sid) and nonblank?(status) do
       {:ok,
        %{
          provider_message_id: sid,
@@ -353,6 +353,8 @@ defmodule PhoenixKitSms.Providers.Twilio do
   end
 
   def parse_callback(_params), do: :ignore
+
+  defp nonblank?(value), do: is_binary(value) and String.trim(value) != ""
 
   defp blank_to_nil(value) when is_binary(value) and value != "", do: value
   defp blank_to_nil(value) when is_integer(value), do: Integer.to_string(value)

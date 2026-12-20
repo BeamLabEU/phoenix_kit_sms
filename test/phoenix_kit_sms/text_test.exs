@@ -256,9 +256,11 @@ defmodule PhoenixKitSms.TextTest do
       url = "https://x.y/" <> String.duplicate("a", 500)
       result = Text.fit("Order paid " <> url, url)
 
-      refute result =~ "https://x.y/a"
-      assert result =~ "Order paid"
-      assert String.length(result) <= 480
+      assert result == "Order paid"
+      assert Text.fit(url, url) == ""
+
+      assert Text.fit(String.duplicate("a", 490) <> " " <> url, url) ==
+               String.duplicate("a", 477) <> "..."
     end
 
     test "the link first: it stays whole and the text after it is cut" do
