@@ -5,21 +5,21 @@ defmodule PhoenixKitSms.CorePinConformanceTest do
   Guards the `:phoenix_kit` requirement against being narrowed to a single
   core MINOR, and `mix.lock` against drifting off the floor.
 
-  The trap is the three-segment form: `~> 3.12.0` expands to
-  `>= 3.12.0 and < 3.13.0`, so no 3.13 or later core satisfies it. The
+  The trap is the three-segment form: `~> 3.13.0` expands to
+  `>= 3.13.0 and < 3.14.0`, so no 3.14 or later core satisfies it. The
   breakage lands on consumers, not here: a host on a newer core minor gets an
   unsolvable dependency set and `mix deps.get` fails, while this repo's own
   test run notices nothing.
 
-  The requirement is `>= 3.12.0 and < 4.0.0`: the floor is the first core the
+  The requirement is `>= 3.13.0 and < 4.0.0`: the floor is the first core the
   module is built against, the ceiling open through every core 3.x.
   """
 
   alias Mix.Dep.Lock
 
-  @floor "3.12.0"
-  @must_admit ["3.12.0", "3.12.1", "3.13.0", "3.99.9"]
-  @must_reject ["2.65.0", "3.0.0", "3.11.9", "4.0.0"]
+  @floor "3.13.0"
+  @must_admit ["3.13.0", "3.13.1", "3.14.0", "3.99.9"]
+  @must_reject ["2.65.0", "3.0.0", "3.12.0", "3.12.9", "4.0.0"]
 
   test "the phoenix_kit requirement admits every core 3.x at or above the floor" do
     requirement = core_requirement()

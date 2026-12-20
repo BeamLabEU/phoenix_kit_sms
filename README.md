@@ -35,7 +35,7 @@ notification channel next to e-mail, browser push and Telegram.
 | Dependency | Version |
 |---|---|
 | Elixir | `~> 1.18` |
-| PhoenixKit | `>= 3.12.0 and < 4.0.0` |
+| PhoenixKit | `>= 3.13.0 and < 4.0.0` |
 | Phoenix LiveView | `~> 1.1` |
 | Oban | the host's, through PhoenixKit (queue `sms`) |
 | A Twilio account | Account SID, Auth Token and a sender number |

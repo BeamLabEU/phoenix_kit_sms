@@ -11,7 +11,7 @@ channel next to e-mail, browser push and Telegram: a person confirms a number
 with a code, then ticks which notification types come by SMS.
 
 - **Depends on:**
-  - `phoenix_kit` `>= 3.12.0 and < 4.0.0` (Hex);
+  - `phoenix_kit` `>= 3.13.0 and < 4.0.0` (Hex);
   - `phoenix_live_view` `~> 1.1`;
   - `req` `~> 0.5` (the provider's HTTP client; no vendor SDK);
   - `gettext` `~> 1.0` (the module's own backend).
@@ -77,7 +77,7 @@ together: `PGPOOL=8 mix test --max-cases 6`.
 `PHOENIX_KIT_PATH=../phoenix_kit`: `pk_dep/3` in `mix.exs` swaps in a `path:`
 dep at resolve time. Never commit a hand-edited `path:` tuple.
 
-`mix.lock` pins core at the **floor** (3.12.0), so the suite proves the code
+`mix.lock` pins core at the **floor** (3.13.0), so the suite proves the code
 against the oldest core it admits. A plain `mix deps.update --all` moves core
 off it. Use `PHOENIX_KIT_FLOOR=1 mix deps.update --all` instead;
 `core_pin_conformance_test.exs` fails on a lock that is off the floor.
@@ -86,7 +86,7 @@ off it. Use `PHOENIX_KIT_FLOOR=1 mix deps.update --all` instead;
 
 - **Module key** `"sms"` is the same in `module_key/0`, the permission, both
   tabs' `:permission` and the settings prefix (`sms_*`).
-- **The core floor is what the code may use.** Anything newer than core 3.12.0
+- **The core floor is what the code may use.** Anything newer than core 3.13.0
   means raising the floor in the same change (`mix.exs`, the README, this file,
   the CHANGELOG and `core_pin_conformance_test.exs`, then
   `PHOENIX_KIT_FLOOR=1 mix deps.get`). Nothing in the code asks which core is
