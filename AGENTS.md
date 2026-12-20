@@ -361,7 +361,27 @@ publish has succeeded.
 
 - Commit messages start with an action verb (`Add`, `Update`, `Fix`, `Remove`, `Merge`).
 - Version bumps and CHANGELOG entries land with the release commit on upstream, not in feature PRs.
-- Review files live in `dev_docs/pull_requests/{year}/{pr_number}-{slug}/{AGENT}_REVIEW.md`, one file per reviewing agent, never edited by another agent; `FOLLOW_UP.md` records how each finding was resolved. Severities: `BUG - CRITICAL/HIGH/MEDIUM`, `IMPROVEMENT - HIGH/MEDIUM`, `NITPICK`.
+- Use `BUG - CRITICAL/HIGH/MEDIUM`, `IMPROVEMENT - HIGH/MEDIUM` or `NITPICK` for findings.
+
+## Review files
+
+Follow PhoenixKit core's layout. See [dev_docs/README.md](dev_docs/README.md)
+for examples and [the PR guide](dev_docs/pull_requests/README.md) for the
+required PR summary and optional follow-up.
+
+| Scope | File |
+|---|---|
+| One numbered pull request | `dev_docs/pull_requests/{year}/{pr_number}-{slug}/{AGENT}_REVIEW.md` |
+| Everything since the last release | `dev_docs/release_reviews/{version}/{AGENT}_REVIEW.md` |
+| Direct commits, a batch of merges, a topic or a period | `dev_docs/reviews/{YYYY-MM-DD}-{topic}/{AGENT}_REVIEW.md` |
+
+- Only pull requests use a year directory. Use the target version for a release review.
+- For several PRs, write a review per PR and put the combined summary in `dev_docs/reviews/`.
+- Save each review in the repository. Reviewers share the folder and write
+  separate files. Never edit another reviewer's file. For a repeat review,
+  append a section to your own file or add `{AGENT}_REVIEW_{YYYY-MM-DD}.md`.
+- Cite the commits that fixed findings once available. Use `git mv` to move
+  tracked documents and update references to the old paths.
 
 ## TODOs
 
