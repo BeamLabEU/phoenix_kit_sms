@@ -226,7 +226,7 @@ defmodule PhoenixKitSms.Messages do
     clean = clean_tags(tags)
 
     with true <- map_size(clean) <= @max_tag_keys,
-         {:ok, json} <- Jason.encode(clean),
+         json = JSON.encode!(clean),
          true <- byte_size(json) <= @max_tags_bytes,
          # JSONB cannot store NUL, even nested. Ignore escaped backslashes.
          false <- String.contains?(String.replace(json, "\\\\", ""), "\\u0000") do

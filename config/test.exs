@@ -37,7 +37,7 @@ config :phoenix_kit_sms, PhoenixKitSms.Test.Repo,
 # Wire repo for PhoenixKit.RepoHelper — without this, all DB calls crash.
 config :phoenix_kit, repo: PhoenixKitSms.Test.Repo
 
-config :phoenix, :json_library, Jason
+config :phoenix, :json_library, JSON
 
 # PhoenixKit mounted at the root: admin paths are `/en/admin/...`, which is what
 # the test router mounts (it reads the prefix at compile time, so it is set here

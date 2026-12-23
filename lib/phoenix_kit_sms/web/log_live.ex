@@ -385,10 +385,9 @@ defmodule PhoenixKitSms.Web.LogLive do
   defp tag_value(value) when is_binary(value), do: String.slice(value, 0, 200)
 
   defp tag_value(value) do
-    case Jason.encode(value) do
-      {:ok, json} -> String.slice(json, 0, 200)
-      _ -> ""
-    end
+    value |> JSON.encode!() |> String.slice(0, 200)
+  rescue
+    _error in [ErlangError, Protocol.UndefinedError] -> ""
   end
 
   # ── render ────────────────────────────────────────────────────────────
