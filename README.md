@@ -35,7 +35,7 @@ notification channel next to e-mail, browser push and Telegram.
 | Dependency | Version |
 |---|---|
 | Elixir | `~> 1.18` |
-| PhoenixKit | `>= 3.13.0 and < 4.0.0` |
+| PhoenixKit | `>= 3.14.1 and < 4.0.0` |
 | Phoenix LiveView | `~> 1.1` |
 | Oban | the host's, through PhoenixKit (queue `sms`) |
 | A Twilio account | Account SID, Auth Token and a sender number |
@@ -70,9 +70,9 @@ messages are in flight. Changing it can invalidate callback signatures.
 ### Upgrading from 0.1.0
 
 Change the SMS requirement to `~> 0.2.0` and check that the host's
-`phoenix_kit` requirement allows 3.13.0. Run
+`phoenix_kit` requirement allows 3.14.1. Run
 `mix deps.update phoenix_kit phoenix_kit_sms`, then `mix phoenix_kit.update`.
-Core 3.13.0 adds migrations V240 and V241. SMS still uses its V1 tables.
+Core 3.14.0 adds migrations V242 and V243. SMS still uses its V1 tables.
 
 ### Oban setup
 
