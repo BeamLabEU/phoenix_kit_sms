@@ -4,6 +4,14 @@ All notable changes to **PhoenixKitSms** are documented here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 project adheres to [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+
+- A notification type that is on by SMS by default (`channel_defaults: %{"sms" => true}`, on a
+  core that has them) is sent without the person having switched it on. What they choose
+  themselves still wins. On an older core nothing changes.
+
 ## 0.2.0 - 2026-12-20
 
 ### Upgrade

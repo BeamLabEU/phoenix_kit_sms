@@ -140,15 +140,28 @@ defmodule PhoenixKitSms.Account do
 
   @doc """
   Whether the channel is switched on for the type in `config` (core's two
-  switches). A notification with no type (core delivers those at once, on the
-  channel's switch alone) is only stopped by the channel's own switch.
+  switches): what the person chose, else what the type does on this channel by
+  default (`channel_defaults`, on a core that has them). A notification with no
+  type (core delivers those at once, on the channel's switch alone) is only
+  stopped by the channel's own switch.
   """
   @spec routed?(map(), String.t() | nil) :: boolean()
   def routed?(config, nil), do: ChannelConfig.enabled?(config)
 
   def routed?(config, type_key) do
-    ChannelConfig.enabled?(config) and is_binary(type_key) and
+    ChannelConfig.enabled?(config) and is_binary(type_key) and type_on?(config, type_key)
+  end
+
+  # `type_enabled?/3` knows the type's default for the channel. A core without
+  # it (3.14.1 and older) has no such defaults, so the stored choice is all.
+  defp type_on?(config, type_key) do
+    if Code.ensure_loaded?(ChannelConfig) and function_exported?(ChannelConfig, :type_enabled?, 3) do
+      # A plain call would be a compile warning on a core without the function.
+      # credo:disable-for-next-line Credo.Check.Refactor.Apply
+      apply(ChannelConfig, :type_enabled?, [config, type_key, @channel])
+    else
       ChannelConfig.type_enabled?(config, type_key)
+    end
   end
 
   @doc "Rechecks routing for a stored notification. A summary follows the channel switch."
