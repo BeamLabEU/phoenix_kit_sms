@@ -4,7 +4,13 @@ All notable changes to **PhoenixKitSms** are documented here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 project adheres to [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.2.1 - 2027-01-01
+
+### Changed
+
+- Requires `phoenix_kit` `>= 3.14.1 and < 4.0.0` (was `>= 3.13.0`). A host on an older core updates
+  core together with this release.
+- JSON goes through Elixir's built-in `JSON` instead of Jason.
 
 ### Added
 
